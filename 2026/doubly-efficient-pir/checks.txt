@@ -1,0 +1,153 @@
+Lean (version 4.36.0, arm64-apple-darwin24.6.0, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
+'Ordered.orderedGap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Majority.accuracy' depends on axioms: [propext, Quot.sound]
+'Short.shortGap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Short.fits' depends on axioms: [propext, Quot.sound]
+'Pass.inversion' depends on axioms: [propext, Quot.sound]
+'Pass.separate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Intervals.coefficients' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Intervals.maskedSplit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PadTape.tapePermutation' depends on axioms: [propext]
+'Coalition.sameView' depends on axioms: [propext]
+'Coalition.identicalLaw' depends on axioms: [propext, Quot.sound]
+'Slots.exactContraction' depends on axioms: [propext]
+'Lookup.retrieve' depends on axioms: [propext, Quot.sound]
+'Decode.decode' depends on axioms: [propext, Quot.sound]
+'Decode.onePass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Budget.total' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cutoff.existsCut' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cutoff.inPrefix' depends on axioms: [propext, Quot.sound]
+'Cutoff.unique' depends on axioms: [propext, Quot.sound]
+'Cutoff.noFrozen' depends on axioms: [propext]
+'Review.Layer.layers' depends on axioms: [propext, Quot.sound]
+'Review.Layer.inversion' does not depend on any axioms
+'Review.Layer.pascal_binomial' depends on axioms: [propext, Quot.sound]
+'Review.Layer.aw_range' depends on axioms: [propext, Quot.sound]
+'Review.Digits.complement' depends on axioms: [propext, Quot.sound]
+'Review.Digits.low_high' depends on axioms: [propext, Quot.sound]
+'Review.Digits.degree_fits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Review.Arith.split' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Review.Views.view_eq' depends on axioms: [propext]
+'Review.Views.coupling' depends on axioms: [propext]
+'Review.Layer.aw_binomial' depends on axioms: [propext, Quot.sound]
+'Review.Layer.bw_binomial' depends on axioms: [propext, Quot.sound]
+'Review.Layer.bw_range' depends on axioms: [propext]
+'Review.Layer.exchange' depends on axioms: [propext]
+'Review.Layer.translate_degree' depends on axioms: [propext, Quot.sound]
+'Review.Layer.superSum_sym' does not depend on any axioms
+'Review.Digits.complement_le' depends on axioms: [propext, Quot.sound]
+'Review.Digits.gap_low' depends on axioms: [propext, Quot.sound]
+'Review.Digits.high_only' depends on axioms: [propext, Quot.sound]
+'Review.Arith.firstPass' depends on axioms: [propext, Quot.sound]
+'Review.Arith.treeCost_closed' depends on axioms: [propext, Quot.sound]
+replaying Review
+replaying Cutoff
+replaying Budget
+replaying Decode
+replaying Lookup
+replaying Contraction
+replaying Privacy
+replaying Intervals
+replaying Pass
+replaying Short
+replaying Majority
+replaying Ordered
+Exporting 138 named theorems and their dependencies.
+Lean default kernel accepts the solution
+axiom propext {a b : Prop} : Iff a b → Eq a b
+
+axiom Quot.sound.{u} {α : Sort u} {r : α → α → Prop} {a b : α} : r a b → Eq (Quot.mk r a) (Quot.mk r b)
+
+axiom Classical.choice.{u} {α : Sort u} : Nonempty α → α
+
+Checked 4042 declarations with no errors
+ANF  d=1 h=4  35 words: all coefficients of orders 0..3 exact
+ANF  d=2 h=2  7 words: all coefficients of orders 0..1 exact
+ANF  d=2 h=4  179 words: all coefficients of orders 0..3 exact
+ANF  d=3 h=3  91 words: all coefficients of orders 0..2 exact
+ANF  d=4 h=3  153 words: all coefficients of orders 0..2 exact
+ANF  d=5 h=3  231 words: all coefficients of orders 0..2 exact
+ANF  d=8 h=2  31 words: all coefficients of orders 0..1 exact
+ANF  d=9 h=3  703 words: all coefficients of orders 0..2 exact
+Two old slots, four incoming slots: 16384 complete assignments OK
+Arbitrary position-dependent errors and unequal lengths: 300 cases OK
+Precomputed products, including overlapping supports: 21760 comparisons OK
+Layer identity: 81920 support-size cases, U = 2..512
+Flag h=1 D=4: 1 evaluations, 1 records, full tensor and slot counts OK
+Flag h=2 D=2: 7 evaluations, 7 records, full tensor and slot counts OK
+Flag h=2 D=6: 199 evaluations, 197 records, full tensor and slot counts OK
+Flag h=2 D=9: 3343 evaluations, 1277 records, full tensor and slot counts OK
+Flag h=3 D=3: 35 evaluations, 35 records, full tensor and slot counts OK
+Flag h=3 D=4: 99 evaluations, 99 records, full tensor and slot counts OK
+Flag h=3 D=5: 259 evaluations, 259 records, full tensor and slot counts OK
+Flag h=4 D=3: 43 evaluations, 43 records, full tensor and slot counts OK
+All global guesses h=2 D=4: 21971 descriptions filtered to 31 evaluations OK
+All global guesses h=3 D=3: 95253 descriptions filtered to 35 evaluations OK
+Projection interpolation: 600 exact products OK
+Reduced gap-two instance: every word, count grid, and every translated monomial OK
+Gap-two row on five incoming bits: all 131072 assignments, top two layers OK
+Three-party pad reuse: exact equality for all three two-party views, 32 seeds/target
+Three-party retrieval: 8 targets x 8 database basis vectors, one coin sample per target
+First passes: 9728 field passes: 23808
+100 two-stage branching contractions with repeated names match full expansion in GF(8)
+1.
+  Lemma 2.2 d=1 h=1 s=1: 1 words, accuracy holds as a polynomial identity
+  Lemma 2.2 d=1 h=2 s=3: 5 words, accuracy holds as a polynomial identity
+  Lemma 2.2 d=2 h=1 s=2: 1 words, accuracy holds as a polynomial identity
+  Lemma 2.2 d=2 h=2 s=4: 9 words, accuracy holds as a polynomial identity
+  Lemma 2.2 d=3 h=2 s=5: 13 words, accuracy holds as a polynomial identity
+  Lemma 2.2 d=2 h=3 s=6: 61 words, accuracy holds as a polynomial identity
+  Lemma 2.2 d=1 h=3 s=5: 23 words, accuracy holds as a polynomial identity
+  Lemma 2.2 d=3 h=3 s=7: 115 words, accuracy holds as a polynomial identity
+  Lemma 2.2 d=4 h=2 s=6: 17 words, accuracy holds as a polynomial identity
+2.
+  explicit pass d=h=2: GU = F(u,v) + old output on all 16384 assignments (this includes every identification of repeated labels)
+3.
+  (A.2) holds with the printed a_l, b_l for all 1 <= u,d <= 4 (40 random f each)
+4.
+  flag expansion h=1 D=3 m=30: 1 summands, 0 splits, top level 0; identity (A.1) on 400 random g, at most 0 detecting forms
+  flag expansion h=2 D=2 m=51: 5 summands, 1 splits, top level 10; identity (A.1) on 400 random g, at most 1 detecting forms
+  flag expansion h=2 D=3 m=54: 11 summands, 3 splits, top level 12; identity (A.1) on 400 random g, at most 1 detecting forms
+  flag expansion h=2 D=4 m=54: 23 summands, 7 splits, top level 13; identity (A.1) on 400 random g, at most 1 detecting forms
+  flag expansion h=2 D=5 m=57: 47 summands, 15 splits, top level 13; identity (A.1) on 400 random g, at most 1 detecting forms
+  flag expansion h=2 D=6 m=57: 145 summands, 46 splits, top level 14; identity (A.1) on 400 random g, at most 1 detecting forms
+  flag expansion h=3 D=2 m=75: 5 summands, 1 splits, top level 10; identity (A.1) on 400 random g, at most 2 detecting forms
+  flag expansion h=3 D=3 m=78: 19 summands, 4 splits, top level 28; identity (A.1) on 400 random g, at most 2 detecting forms
+  flag expansion h=3 D=4 m=78: 59 summands, 12 splits, top level 29; identity (A.1) on 400 random g, at most 2 detecting forms
+5.
+  two-slot row example over F_32: accuracy 2 on five positions, 131072 evaluations
+6.
+  (B.1): pi(c1 c2 c3) over F_8 equals the 7-point sum over F_16 for all 512 triples
+ALL CHECKS PASSED
+  h=2 D=4: 23 summands, each removal breaks (A.1) for some of 600 random g
+  h=2 D=5: 47 summands, each removal breaks (A.1) for some of 600 random g
+  h=2 D=6: 145 summands, each removal breaks (A.1) for some of 600 random g
+  h=3 D=3: 19 summands, each removal breaks (A.1) for some of 600 random g
+  h=3 D=4: 59 summands, each removal breaks (A.1) for some of 600 random g
+MUTATION CHECKS PASSED
+Ordered example: 9 occurrences, 7 words after cancellation
+Two independent word lists agree in all 48 comparisons, including padding
+  h=2 D=2 m=51: 7 branches, 7 records (0 with several branches), longest slot list 1; local descriptions reproduce every record; 942 perturbed records give nothing
+  h=2 D=3 m=54: 15 branches, 15 records (0 with several branches), longest slot list 2; local descriptions reproduce every record; 1318 perturbed records give nothing
+  h=2 D=4 m=54: 31 branches, 31 records (0 with several branches), longest slot list 3; local descriptions reproduce every record; 1564 perturbed records give nothing
+  h=2 D=5 m=57: 63 branches, 63 records (0 with several branches), longest slot list 4; local descriptions reproduce every record; 1716 perturbed records give nothing
+  h=2 D=6 m=57: 199 branches, 197 records (2 with several branches), longest slot list 4; local descriptions reproduce every record; 1794 perturbed records give nothing
+  h=2 D=7 m=57: 391 branches, 389 records (2 with several branches), longest slot list 5; local descriptions reproduce every record; 1892 perturbed records give nothing
+  h=2 D=8 m=57: 1207 branches, 689 records (266 with several branches), longest slot list 5; local descriptions reproduce every record; 1880 perturbed records give nothing
+  h=2 D=9 m=60: 3343 branches, 1277 records (784 with several branches), longest slot list 6; local descriptions reproduce every record; 2005 perturbed records give nothing
+  h=3 D=2 m=75: 11 branches, 11 records (0 with several branches), longest slot list 1; local descriptions reproduce every record; 987 perturbed records give nothing
+  h=3 D=3 m=78: 35 branches, 35 records (0 with several branches), longest slot list 2; local descriptions reproduce every record; 1361 perturbed records give nothing
+  h=3 D=4 m=78: 99 branches, 99 records (0 with several branches), longest slot list 3; local descriptions reproduce every record; 1533 perturbed records give nothing
+  h=3 D=5 m=81: 259 branches, 259 records (0 with several branches), longest slot list 4; local descriptions reproduce every record; 1711 perturbed records give nothing
+  h=4 D=3 m=102: 43 branches, 43 records (0 with several branches), longest slot list 2; local descriptions reproduce every record; 1343 perturbed records give nothing
+LOCAL DESCRIPTION CHECKS PASSED
+Frozen-slot regression h=3 D=6: 1339 branches in 1213 valid records, 3360 distinct invalid records rejected
+  h=2 D=2 m=51: 5 list entries; property 1 on 1 words, property 2, property 3 on 153 fixings (sets of size <= 2); 82/300 random fixings have nonzero total weight
+  h=2 D=3 m=54: 11 list entries; property 1 on 163 words, property 2, property 3 on 483 fixings (sets of size <= 3); 101/300 random fixings have nonzero total weight
+  h=2 D=4 m=54: 23 list entries; property 1 on 17713 words, property 2, property 3 on 1176 fixings (sets of size <= 3); 115/300 random fixings have nonzero total weight
+  h=2 D=5 m=57: 47 list entries; property 1 on 52776 words, property 2, property 3 on 855 fixings (sets of size <= 2); 121/300 random fixings have nonzero total weight
+  h=3 D=2 m=75: 5 list entries; property 1 on 0 words, property 2, property 3 on 5775 fixings (sets of size <= 2); 0/300 random fixings have nonzero total weight
+  h=3 D=3 m=78: 19 list entries; property 1 on 1 words, property 2, property 3 on 18486 fixings (sets of size <= 2); 37/300 random fixings have nonzero total weight
+  h=3 D=4 m=78: 59 list entries; property 1 on 313 words, property 2, property 3 on 36816 fixings (sets of size <= 2); 85/300 random fixings have nonzero total weight
+  h=4 D=3 m=102: 19 list entries; property 1 on 0 words, property 2, property 3 on 31518 fixings (sets of size <= 2); 0/300 random fixings have nonzero total weight
+ROW WEIGHT CHECKS PASSED

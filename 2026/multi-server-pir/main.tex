@@ -1,0 +1,1252 @@
+% The complete submission consists of this one file. Run pdfLaTeX twice.
+\documentclass[11pt,letterpaper]{article}
+\usepackage[letterpaper,margin=1in,top=0.94in,bottom=0.96in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,amsthm,microtype}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Quasi-Polylogarithmic Multi-Server PIR at the Cost of Two},pdfauthor={Guy Zyskind}}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}[theorem]{Proposition}
+\newcommand{\F}{\mathbb F_2}
+\newcommand{\wt}{\operatorname{wt}}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\ceil}[1]{\lceil #1\rceil}
+\newcommand{\floor}[1]{\lfloor #1\rfloor}
+\newcommand{\Eval}{\mathsf{Eval}}
+\newcommand{\pa}[1]{\par\medskip\noindent\textbf{#1.}\enspace}
+\newcommand{\aaA}{\mathcal A}
+\newcommand{\calM}{\mathcal M}
+\setlength{\emergencystretch}{2em}
+\setlength{\abovedisplayskip}{7pt plus 2pt minus 3pt}
+\setlength{\belowdisplayskip}{7pt plus 2pt minus 3pt}
+\clubpenalty=8000
+\widowpenalty=8000
+\raggedbottom
+\numberwithin{equation}{section}
+\title{\bfseries\fontsize{17}{20}\selectfont Quasi-Polylogarithmic Multi-Server PIR\\[2pt]
+at the Cost of Two}
+\author{Guy Zyskind\\[-1pt]\normalsize University of Miami\\[-1pt]
+\normalsize\href{mailto:guyzyskind@miami.edu}{\texttt{guyzyskind@miami.edu}}}
+\date{}
+\IfFileExists{lmmi5.pfb}{}{\DeclareMathSizes{10}{10}{7}{6}}
+\begin{document}
+\pagenumbering{roman}
+\maketitle
+\thispagestyle{plain}
+\vspace{0.25em}
+\begingroup
+\renewenvironment{abstract}{\begin{center}\bfseries Abstract\end{center}
+  \begin{list}{}{\setlength{\leftmargin}{1.1em}\setlength{\rightmargin}{1.1em}
+                 \setlength{\listparindent}{1.3em}\setlength{\parsep}{0pt}}
+  \item\relax}{\end{list}}
+\begin{abstract}
+Ragavan gave a two-server protocol for private information retrieval
+(PIR) that communicates $2^{O((\log\log N)^2)}$ bits to retrieve one
+bit of an $N$-bit database. Ball, Podolskii and Prior obtained the
+same bound in concurrent work. We extend Ragavan's method to match
+the two-server communication bound for every fixed number of servers,
+even when all but one collude.
+
+For $t+1$ servers with privacy against any $t$, the power of
+$\log\log N$ in the exponent of Ragavan's communication bound is
+$1+\ceil{\log_2(t+1)}$. We reduce this power to two for every fixed
+$t\ge2$.
+
+Our protocol takes one round, requires no database preprocessing and
+has perfect privacy and correctness. For every fixed $t\ge1$ and
+$\eps>0$, total communication and client time are
+$2^{O_{t,\eps}((\log\log N)^2)}$, and each server answers in
+$O_{t,\eps}(N^{1+\eps})$ time. For two servers we give a single
+protocol with $N^{1+o(1)}$ server time.
+
+We also construct binary distributed point functions for $2t+1$
+parties with perfect privacy against any $t$. Keys have
+$2^{O_{t,\eps}((\log\log N)^2)}$ bits, and evaluating a key at one
+point takes $O_{t,\eps}(N^\eps)$ time. For a fixed family of allowed
+coalitions, we achieve these bounds with XOR reconstruction exactly
+when no two coalitions cover all parties.
+
+We add servers one at a time. At each step we express a product of
+query bits held by two servers as a sum of local answers weighted by
+coefficients known to the client. We control the degrees of both
+servers' answers so that we can repeat the step. To reduce server
+time, we first run the protocol on short blocks of the address and
+expand only those factors that survive several steps of degree
+reduction.
+\end{abstract}
+\endgroup
+\clearpage
+\section*{Statement on AI Use}\label{sec:ai}
+\pdfbookmark[1]{Statement on AI Use}{ai-use}
+AI models developed the constructions and proofs in this paper and
+wrote most of the text. The author chose the research questions,
+directed the work and takes responsibility for the paper.
+
+\pa{Research}
+The author asked whether Ragavan's PIR construction and the
+three-party distributed point functions of Bunn et al.~\cite{BKKO}
+and Zyskind, Yanai and Pentland~\cite{ZYP} shared an idea that
+could lead to more efficient protocols. The overlapping pairs in
+those constructions suggested how to distribute a PIR query among
+several parties. The author chose to pursue two questions together.
+Can PIR match the two-server communication bound when all but one
+server collude? What key lengths and evaluation times would this
+give for distributed point functions with an honest majority?
+
+\pa{Models}
+OpenAI's ChatGPT and Codex developed the method for adding a server,
+the degree bounds that allow the method to be iterated, and the
+algorithm that delays the expansion of block answers. They also
+developed the reduction to distributed point functions and the
+argument for general families of coalitions. Anthropic's Claude
+Fable~5.2 reviewed the proofs independently.
+
+\pa{Checking}
+Two separate sessions of Claude Fable~5.2 each began with a draft
+of the paper and no previous review. Both took Ragavan's row
+polynomial theorem as given. The first reviewer also wrote programs
+to test small instances of the polynomial identities, the distribution
+of the queries and the two-server construction. The second reviewer
+checked a revised draft and then examined the changes to the proofs
+in subsequent versions. These included a more precise description
+of the random bits needed to simulate a coalition's view and an
+explicit choice of parameters for the server time bound. ChatGPT
+and Codex also wrote programs that enumerated the views of small
+coalitions and checked the parameter choices in the running time
+analysis.
+
+\pa{Writing}
+ChatGPT and Codex drafted the manuscript and revised it in response
+to the author's directions and the mathematical reviews. The author
+chose to lead with the comparison to two-server PIR and to present
+the application to distributed point functions in the same paper.
+
+\clearpage
+\pagenumbering{arabic}
+\section{Introduction}
+
+Three servers hold copies of the same $N$-bit database. A client
+wants to read one bit while hiding its location from any two of the
+servers. Must the client communicate more than in two-server private
+information retrieval (PIR)~\cite{CGKS}, where the index must remain
+hidden from either server alone?
+
+The two-server problem gives a benchmark. In any PIR protocol for
+$t+1$ servers with privacy against $t$, one machine can simulate the
+first $t$ servers and another can simulate the last. Neither machine
+learns the index. This gives a two-server protocol with exactly the
+same total communication.
+
+We match the best known two-server communication bound for every
+fixed $t$. Ragavan~\cite{R} and Ball, Podolskii and Prior~\cite{BPP}
+obtained $2^{O((\log\log N)^2)}$ bits for two servers. Ragavan's
+extension to three servers with privacy against two used
+$2^{O((\log\log N)^3)}$ bits. Our protocol keeps the power of
+$\log\log N$ at two for every fixed number of servers. The constant
+in the exponent may depend on $t$.
+
+To see the difficulty, return to three servers. The client can
+send three uniformly random words conditioned on their XOR being
+the desired index $\alpha$. Any two words are independent of
+$\alpha$. But expanding the test $[y=\alpha]$ for a public position
+$y$ produces terms involving bits of all three words. No server can
+evaluate such a term alone. We extend the queries so that each term
+splits into a sum of functions of a single server's query, with
+coefficients known to the client.
+
+\subsection{Results}
+
+Write $[N]=\{0,\ldots,N-1\}$, $w=\ceil{\log N}$ and
+$J=\ceil{\log(w+2)}$, where $N\ge2$ and logarithms are binary.
+The client sends one query to each server and uses the replies to
+recover $f_\alpha$ from the replicated database $f\in\F^N$.
+A server's \emph{unit answer} at $y$ is its reply on the unit vector
+$e_y$. For linear answers this is the contribution of a set bit at $y$.
+
+\begin{theorem}[PIR]\label{thm:pir}
+Fix $p\ge2$ and $\eps>0$. There is a one-round $p$-server PIR protocol
+with perfect correctness and perfect privacy against any $p-1$ servers.
+Total communication and client time are $2^{O_{p,\eps}(J^2)}$.
+Each server computes a unit answer in $O_{p,\eps}(N^\eps)$ time and
+answers a database in $O_{p,\eps}(N^{1+\eps})$ time. Over $\F$, each
+answer is linear in the database for a fixed query, and decoding is
+linear in the answers for a fixed target and client coins.
+\end{theorem}
+
+The PIR client retains its decoding coefficients. In a distributed
+point function (DPF)~\cite{GI}, the client disappears after distributing
+keys. We give copies of each query to several parties and share its
+decoding coefficients among them. The holder sets have to intersect
+in a way that leaves at least one share of each coefficient hidden.
+
+\begin{theorem}[Honest-majority DPFs]\label{thm:dpf}
+Fix $t\ge1$ and $\eps>0$. There is a $(2t+1)$-party DPF for
+$y\mapsto\beta[y=\alpha]$, with $\beta\in\F$, in which the XOR of the
+outputs is always correct. Any $t$ keys jointly hide $(\alpha,\beta)$
+perfectly. Key length and generation time are $2^{O_{t,\eps}(J^2)}$.
+Evaluating one key at one point takes $O_{t,\eps}(N^\eps)$ time.
+\end{theorem}
+
+Section~\ref{sec:dpf} gives the exact condition on a family of
+coalitions for such keys to exist. Both theorems use a fixed protocol
+for each choice of the parameters, including $\eps$. We count the
+construction of the polynomials and charge bit operations for
+extension-field arithmetic on a word RAM with $O_{p,\eps}(\log N)$-bit
+words, with the analogous convention for $t$. The protocols use no
+advice or database preprocessing. For two servers,
+Appendix~\ref{sec:two} gives a single protocol with $N^{o(1)}$ time
+per unit answer. All our constructions use Ragavan's row theorem
+(Theorem~\ref{thm:row}). The converse in Theorem~\ref{thm:general}
+is independent of it.
+
+\subsection{How to separate a product}
+
+The client will extend the initial words to queries $q_i$ using fresh
+random bits. For each public position $y$, we seek an identity
+\begin{equation}\label{eq:goal}
+ [y=\alpha]=\sum_{i=1}^p\sum_m c_{i,m}\,A_{i,m,y}(q_i).
+\end{equation}
+The local polynomials $A_{i,m,y}$ may depend on $y$. The queries,
+indices $m$ and coefficients $c_{i,m}$ are common to all records. Server $i$ can then send $\sum_y f_y A_{i,m,y}(q_i)$ for
+each $m$, and the client takes the indicated linear combination.
+
+Consider a product $G_1G_2G_3$ with one monomial in each word. The
+first step uses only servers 1 and 2. It puts the product in the form
+\[
+       \left(P_2(q_2)+\sum_S u_2^S B_{1,S}(q_1)\right)G_3,
+\]
+where $u_2^S$ is a short product of bits known to the client. Now
+$G_3$ needs to meet just one other server's monomial at a time. We
+separate $P_2G_3$ on the pair $(2,3)$ and each $B_{1,S}G_3$ on the
+pair $(1,3)$, carrying the client coefficient $u_2^S$ along unchanged.
+Repeating this step adds one server at a time.
+
+Two costs govern this procedure. First, both $P_2$ and $B_{1,S}$ must
+have small degree, since either can enter the next product.
+Sections~\ref{sec:row} and~\ref{sec:separate} bound both degrees and
+show how to use the same random masks for every term at every position.
+Second, there can be too many terms to list quickly. The direct
+expansion in Section~\ref{sec:basic} already gives the communication
+bound, but can take polynomial time in $N$ per record.
+Section~\ref{sec:fast} uses this protocol on short addresses. It keeps
+each block answer as a single bit until only a small fraction of the
+answers still need to be expanded.
+
+\subsection{Relation to previous work}
+
+For $p$ servers and privacy against $p-1$ of them, Alman, Huang and
+Yeo~\cite{AHY} obtain communication
+$2^{O_p(\sqrt{\log N\log\log N})}$. Adapting the server tree of
+Barkol, Ishai and Weinreb~\cite{BIW}, Ragavan~\cite[Theorem~8.8]{R}
+obtains $2^{O_p(J^{1+r})}$, where $r=\ceil{\log p}$. In particular,
+three servers with privacy against two cost $2^{O(J^3)}$ bits in
+this construction. Theorem~\ref{thm:pir} reduces the exponent of $J$
+to two for all fixed $p$, answering the question in
+Section~12 of~\cite{R}.
+
+The communication and running time bounds hold simultaneously.
+Ragavan~\cite[Theorem~5.1]{R} proves the two-server communication
+bound without a bound on server time. Ball, Podolskii and
+Prior~\cite[Theorem~22]{BPP} achieve it with polynomial server time.
+Wang~\cite{W} treats arithmetic PIR over arbitrary finite fields.
+For $p$ servers, Ragavan's protocol with $O_{p,\eps}(N^{1+\eps})$
+server time and no preprocessing~\cite[Theorem~9.16 and
+Corollary~9.37]{R} communicates $2^{O_{p,\eps}(J^{2r+1})}$ bits.
+We achieve the same server time with $2^{O_{p,\eps}(J^2)}$ bits.
+
+The two-server calculation uses Ragavan's row polynomials and
+homogenization identity~\cite[Theorem~5.3 and Lemma~5.6]{R} with the
+masked products of Ball, Podolskii and Prior~\cite[Appendix~A.2]{BPP}.
+Bhattacharyya~\cite[Lemmas~4--6]{Bha} combines these ideas over $\F$
+and proves a sharper bound on the row's entry degree. We use Ragavan's
+parameters and keep track of the degree of the polynomial computed
+from the masked products, since it will enter later separations.
+
+Boyle, Gilboa, Ishai and Kolobov~\cite{BGIK} give statistically private
+three-party DPFs with subpolynomial keys. With privacy against one party,
+Ragavan~\cite[Corollary~10.8]{R} and Ball, Podolskii and
+Prior~\cite[Theorem~30]{BPP} give perfect binary DPFs with
+$2^{O(J^3)}$-bit keys. For a suitable prime field as the output
+group, Ball et al.~\cite[Theorem~27]{BPP} obtain $2^{O(J^2)}$ bits.
+For binary outputs and one corruption this last key bound follows
+from Bhattacharyya's code~\cite[Lemma~2 and Proposition~3]{Bha}.
+Give each party one of the three uniform block locations and evaluate
+the encoding of $e_y$ at that location. An extra message coordinate
+serves as a dummy target for payload zero. Theorem~\ref{thm:dpf}
+extends the bound to all fixed honest-majority thresholds and bounds
+the cost per point.
+
+The use of overlapping pairs in three-party DPFs~\cite{BKKO,ZYP}
+motivated our choice of holder sets. For example, the branch assignment
+in~\cite[Figure~3]{ZYP} lets parties reuse keys from two instances.
+Here we replicate a PIR query among its holders and give each of them
+a fresh share of its decoding vector.
+
+\section{Separating one product}\label{sec:row}
+
+Call the server that holds the current monomial the \emph{old} server
+and the one we are adding the \emph{incoming} server. Write $g_i$ for
+the old bits and $u_a$ for the incoming bits. The client samples an
+independent uniform bit $b_{ai}$ for each pair of coordinates. It
+gives the old server $b$ and the incoming server the array
+\begin{equation}\label{eq:mask}
+                  v_{ai}=b_{ai}+(1+u_a)g_i .
+\end{equation}
+Ball et al.~\cite[Appendix~A.2]{BPP} use this masked product. The two arrays
+will be reused across all monomials in a single step. The underlying
+bits $g$ and $u$ can have any joint distribution.
+
+For instance, suppose the old server has just one bit $g$. Write $b_a$
+and $v_a$ for its pads and masks. Direct substitution gives
+\[
+ u_1u_2g=
+ \underbrace{(u_1+u_2)v_1+(1+u_2)v_2}_{\text{incoming answer}}
+ +\underbrace{(g+b_2)+u_1 b_1+u_2(b_1+b_2)}_{\text{old answers with client coefficients}}.
+\]
+The old server supplies $g+b_2,b_1,b_1+b_2$ and the client multiplies
+them by $1,u_1,u_2$, respectively. The initial product has degree two
+in $u$. Each coefficient the client must keep has degree at most one.
+The lemma below makes a larger drop possible for long products.
+
+\pa{Row polynomials}
+We write $\wt(a)$ for the number of ones in the binary expansion of $a$.
+For a multi-index $\nu$ put $|\nu|=\sum_i\nu_i$. The quantity $\wt(|\nu|)$
+counts ones after carrying, whereas $\sum_i\wt(\nu_i)$ counts ones
+before carrying. For example, $\nu=(1,1)$ gives one and two, respectively.
+We use the following theorem in an ordinary polynomial ring. Later,
+for polynomials in bits, we reduce each variable modulo $X^2=X$.
+
+\begin{theorem}[Ragavan~{\cite[Definition~5.2 and Theorem~5.3]{R}}]\label{thm:row}
+For $d,h\ge1$ there is $R(Z)=\sum_\alpha c_\alpha Z^\alpha$ in
+$\F[Z_1,\ldots,Z_d]$ of degree at most $2^{24h}d^3$ with
+$\sum_i\wt(\alpha_i)\le d+8h$ on its support. For each $g\in\F^d$ write
+\[
+ R(g+Z)=\sum_\nu\kappa_\nu(g)Z^\nu .
+\]
+Then $\kappa_0(g)=\prod_i g_i$ and $\kappa_\nu(g)=0$ whenever
+$0<\wt(|\nu|)<h$. We call $h$ the gap.
+\end{theorem}
+
+A pass splits a monomial into a polynomial $P$ the incoming server
+can compute and a residual $D$ of smaller degree in $u$.
+
+\begin{lemma}[One pass]\label{lem:pass}
+Let $\mu=u^S\prod_{i\in I}g_i$, where $u^S=\prod_{a\in S}u_a$,
+$s=|S|$, and $d=|I|\ge1$. If $h\ge1$ and $24h+3\log d<s$, then there
+are Boolean polynomials $P$ and $D$ with
+\[
+ \mu=P(u,v)+D(u,g,b),\qquad
+ \deg P\le s+d+8h,\quad \deg_u D\le s-h,\quad \deg_{g,b}D\le d+8h
+\]
+on every assignment satisfying~\eqref{eq:mask}. Only the selected
+coordinates and their corresponding masks are needed.
+\end{lemma}
+
+\begin{proof}
+Relabel $I$ as $1,\ldots,d$. In $E=\mathbb F_{2^s}$ fix a binary basis
+$(e_a)_{a\in S}$ and a binary linear map $\pi:E\to\F$ with $\pi(1)=1$.
+Set $Q=2^s-1$ and
+\[
+ \zeta=\sum_{a\in S}e_a(1+u_a),\qquad \rho_i=\sum_{a\in S}e_a b_{ai},
+ \qquad V_i=\sum_{a\in S}e_a v_{ai}=\rho_i+\zeta g_i.
+\]
+The hypothesis gives $\deg R\le 2^{24h}d^3<2^s$ for the row of
+Theorem~\ref{thm:row}. Thus the homogenization
+\begin{equation}\label{eq:hom}
+ P=\pi\left(\sum_\alpha c_\alpha\zeta^{Q-|\alpha|}V^\alpha\right)
+  =\pi\left(\sum_\nu\kappa_\nu(g)\zeta^{Q-|\nu|}\rho^\nu\right)
+\end{equation}
+has nonnegative exponents. Every term of the expansion of $V^\alpha$
+has $|\nu|\le|\alpha|\le Q$. Expanding $V_i=\rho_i+\zeta g_i$ gives
+the second equality even at $\zeta=0$. We use the polynomial convention
+$X^0=1$ throughout. The constant term in $\rho$ is
+$(1+u^S)\prod_i g_i$ because $\zeta=0$ exactly when all selected $u_a$
+are one. After substituting~\eqref{eq:mask}, define
+\[
+ D=\mu+P=\prod_i g_i+
+ \pi\left(\sum_{\nu\ne0}\kappa_\nu(g)\zeta^{Q-|\nu|}\rho^\nu\right).
+\]
+Subtracting from $Q$ complements the $s$ binary digits, so for each
+nonzero summand inside the projection we have
+$\wt(Q-|\nu|)=s-\wt(|\nu|)\le s-h$.
+Every Frobenius power of an affine form in bits is affine, so this
+bounds the $u$-degree. For the other two bounds use the first expression
+in~\eqref{eq:hom}. Each set bit of an $\alpha_i$ contributes a linear
+form in $v$ or, after substitution, a form of degree at most one in
+$(g,b)$ with coefficients depending on $u$. The factor involving $\zeta$
+contributes at most $s$ to total degree and zero to $(g,b)$-degree.
+Both bounds on $D$ hold for the same multilinear polynomial.
+Indeed, for each fixed $g,b$ the coefficients of $u$-monomials of
+degree above $s-h$ vanish. As multilinear polynomials in $g,b$
+these coefficients are therefore zero. Every term of $D$ contains
+an old variable, since setting $g=b=0$ gives zero.
+\end{proof}
+
+To recover the two-bit example, take $R(Z)=Z$ and use the basis
+$1,\theta$ of $\mathbb F_4$ with $\theta^2=\theta+1$. The constant
+coordinate of $\zeta^2 V_1$ is $(u_1+u_2)v_1+(1+u_2)v_2$. Here the
+row has degree one, so $\deg R\le Q$ holds directly.
+
+\begin{lemma}[Cost of a pass]\label{lem:rowcost}
+Suppose $s,d,h=O_p(L)$, $L\le w$, and Lemma~\ref{lem:pass} applies.
+Finding the row and listing both output polynomials takes time
+$2^{O_p(LJ)}$ for coordinate names of length polynomial in $w$.
+The constant in the exponent depends only on the degree bounds,
+up to polynomial overhead for the names.
+\end{lemma}
+
+\begin{proof}
+Each individual exponent is at most $Q$, so a multi-index uses $ds$
+binary positions. Enumerate sets of at
+most $d+8h$ positions and reject ordinary degrees above $2^{24h}d^3$.
+This gives at most $(1+ds)^{d+8h}=2^{O_p(LJ)}$ unknown binary coefficients.
+For every Boolean center impose the required constant term and the
+forbidden zero coefficients. In characteristic two every exponent of a
+translated term is a coordinatewise binary submask of its input exponent,
+by expanding the Frobenius factors. Thus the same enumeration suffices
+for the equations, with a further $2^d$ choices of center. For a submask $\nu$ of $\alpha$ the entry is $g^{\alpha-\nu}$.
+All other entries are zero. Binary elimination
+with a fixed column order and zero free variables succeeds by
+Theorem~\ref{thm:row}.
+
+Use the first monic irreducible of degree $s$ in a fixed order, a
+polynomial basis and projection to the constant coordinate. Trial
+division costs $2^{O(s)}$. In the first expression in~\eqref{eq:hom},
+both before and after substitution, there are $O_p(L)$ Frobenius
+factors per monomial, each with $O(s+1)$ summands. Expand, reduce
+Boolean powers, project and sort to cancel equal terms locally.
+Add $\mu$ after substitution to form $D$ and cancel again. The
+$u$-degree bound holds for this sum, so we finish the cancellation
+before passing on any residual term.
+\end{proof}
+
+\section{Adding servers}\label{sec:separate}
+
+We want to extend $p$ initial strings $r_1,\ldots,r_p$ to queries
+$q_1,\ldots,q_p$ once, so that we can separate many different products
+using these queries. First we describe the algebra of one insertion.
+Then we prove privacy for the shared arrays and bound the degrees
+through all insertions.
+
+\subsection{Which server evaluates a term?}
+
+Each server starts with a sequence of lists of bits, or \emph{labels},
+computed from its own string $r_i$. The client includes the string
+and the lists in the query. All list lengths are fixed before it draws
+its coins. A typical label is a product of bits in
+a block of $r_i$. Splitting the block in half writes the label as a
+product of two labels in the next list. We call this a \emph{refinement}.
+In Section~\ref{sec:fast} we also use a sum of such products. All list positions and all
+refinement formulas are public. The formulas need only hold on lists
+computed from actual strings.
+
+Start with a product $\prod_{\ell=1}^p G_\ell(r_\ell)$, where $G_\ell$
+is a monomial in the first list of server $\ell$. After processing
+servers $1,\ldots,j$, every term has the form
+\begin{equation}\label{eq:term}
+ c\,G(q_i)\prod_{\ell>j}G_\ell(r_\ell),\qquad i\le j .
+\end{equation}
+We call $i$ the owner of the term because its query suffices to
+evaluate $G$. The client knows the coefficient $c$. Initially
+$i=j=1$, $G=G_1$ and $c=1$. We allow empty products.
+
+To insert server $j+1$, leave $c$ and the factors beyond $j+1$ alone.
+Apply Lemma~\ref{lem:pass} repeatedly to the pair $(i,j+1)$. Each pass
+produces a polynomial for the incoming server and a residual. We keep
+the former and apply the next pass only to monomials of the residual.
+Between groups of passes we refine the incoming labels. For a cutoff $H$ specified below, we arrange
+that every surviving monomial uses fewer than $H$ bits of the last
+incoming list, denoted by $u_{j+1}^{\rm last}$. Grouping these terms gives
+\begin{equation}\label{eq:separation}
+ G(q_i)G_{j+1}(r_{j+1})=
+ P(q_{j+1})+\sum_{|S|<H}(u_{j+1}^{\rm last})^S B_S(q_i).
+\end{equation}
+Here and below a query on the right includes all bits appended during
+the insertion. Expanding $P$ and the $B_S$ restores~\eqref{eq:term}
+at $j+1$. The monomials of $P$ now belong to $j+1$. Those of $B_S$
+stay with $i$, and the client multiplies $c$ by $(u_{j+1}^{\rm last})^S$.
+
+Record $S$ on the old server's branch and $\varnothing$ on the
+incoming server's branch. A final index
+$m=(S_2,\ldots,S_p)$ specifies the coefficient
+\begin{equation}\label{eq:coeff}
+                c_m=\prod_{j=2}^p (u_j^{\rm last})^{S_j}.
+\end{equation}
+We use the same indices for every server and every $y$. For each
+$i,m,y$, define $A_{i,m,y}$ to be the sum of the monomials with
+owner $i$ and index $m$ in the expansion at $y$, or zero if there
+are none. Since every step distributes over sums, this gives
+\eqref{eq:goal} for any initial expansion of equality into such products.
+
+\subsection{One query for all records}
+
+At each pass on $(i,j+1)$, take $g$ to be \emph{all} current query
+coordinates of server $i$, including every pad from earlier passes.
+Take $u$ to be the entire current list of server $j+1$. Append $b$
+only to $q_i$ and $v$ only to $q_{j+1}$ as in~\eqref{eq:mask}.
+Each pair and pass gets a uniform pad array of public dimensions,
+independent of the initial strings and all other arrays. Use one
+array for all monomials, slots and records of that pass, even when
+there are no terms to process.
+
+During its insertion, server $j+1$ uses as $u$ only lists computed
+from $r_{j+1}$. In particular, a mask it receives from one old server
+never enters its list for another old server. At the next insertion
+$j+1$ is itself an old server, and all its masks become available as
+coordinates of $g$.
+
+\begin{lemma}[Visible queries]\label{lem:privacy}
+For every set $T$ of servers there is a deterministic map $\Phi_T$
+such that $(q_i)_{i\in T}=\Phi_T((r_i)_{i\in T},\xi_T)$.
+The string $\xi_T$ is uniform and independent of all initial strings.
+Its bits appear verbatim in the visible queries at positions
+determined by $T$ and the public schedule.
+\end{lemma}
+\begin{proof}
+Take $\xi_T$ to consist of the pads on pairs whose old endpoint
+is visible and the masks on pairs whose only visible endpoint is
+the incoming server. The map $\Phi_T$ processes the passes in order.
+When both endpoints are visible, it reads the pads from $\xi_T$ and
+computes the masks. When only the old server is visible, it copies
+the pads from $\xi_T$. When only the incoming server is visible, it
+copies the masks from $\xi_T$. It skips pairs with neither endpoint
+in $T$.
+
+To justify the third case, condition on the full history up to the pass,
+including the hidden query, and on the fresh pads for the other pairs.
+Now $g$ and $u$ are fixed. Equation~\eqref{eq:mask} translates a fresh
+uniform array by a fixed array, so the visible segment is uniform even
+under this conditioning. At the next pass $g$ can include the hidden
+pads from the present pass. Conditioning anew gives the same conclusion.
+All computations at visible endpoints use only their visible history
+and initial strings. Induction gives the claimed joint law.
+\end{proof}
+
+In particular, if any $p-1$ initial strings jointly hide the target,
+so do the corresponding queries. The stronger statement about the
+random bits will be useful for smooth codes.
+
+\subsection{Degrees through an insertion}\label{sec:schedule}
+
+The next lemma bounds the degrees on \emph{both} sides of
+\eqref{eq:separation}. In both applications $L$ counts blocks of an
+address and $C$ counts refinements. Put
+\[
+                 H=\ceil{12\log(1+256pw)}\ge96.
+\]
+
+\begin{lemma}[Degree bound]\label{lem:degree}
+Suppose each initial monomial $G_i$ uses at most $2L$ labels, where
+$2H(C+1)\le L\le w$. Each of $C$ refinements writes a label as a sum
+of products of at most two next-list labels. Then
+\eqref{eq:separation} holds at every insertion using $192$ passes
+per list and $192J$ additional passes on the last list. Every local
+monomial has degree at most $48pL$ in the transmitted coordinates.
+The same bounds hold if we make more passes on the first list.
+\end{lemma}
+\begin{proof}
+Within a list, send a term with no old factor to $P$ and keep terms
+of incoming degree $s<H$ for the next refinement. For all other
+terms use Lemma~\ref{lem:pass} with $h=\floor{s/48}$, adding the
+incoming part to $P$ and continuing with the residual. Perform all
+cancellations within each call before processing its residual.
+Terms from different calls can be kept separate.
+
+Follow a single term through these operations, choosing one child at
+each expansion. Let $s_c$ denote its incoming degree on entry to list
+$c$, with $s_c=0$ if the branch has already ended. While $s\ge H$ we have $h\ge s/96$.
+After $192$ passes the degree is either below $H$ or at most $s_c/4$,
+since $(95/96)^{192}<1/4$. Each refinement at most doubles the degree
+on a branch. Hence
+\begin{equation}\label{eq:schedule}
+ s_0\le2L,\qquad s_{c+1}\le\max(2H,s_c/2),\qquad
+ \sum_{c=0}^C s_c\le4L+2H(C+1)\le5L .
+\end{equation}
+The additional passes at the end leave degree below $H$, since
+$2w(95/96)^{192J}<1$. This gives the client factors
+in~\eqref{eq:separation}.
+
+On list $c$ the sum of all gaps $h$ on the branch is at most $s_c$.
+At a call with degrees $s,d$, the residual has old degree at most
+$d+8h$ and the part sent to $P$ has total degree at most $d+8h+s$.
+A branch pays this extra $s\le s_c$ at most once, since it ends
+as soon as it enters $P$. Starting with old degree $d_0$, either
+output therefore has degree at most
+\[
+                      d_0+9\sum_c s_c\le d_0+45L .
+\]
+Starting from $2L$ and adding at most $45L$ per insertion gives the
+claimed $48pL$ bound. During a refinement the incoming degree is at
+most $2L$ by~\eqref{eq:schedule}, so the same bound covers intermediate
+monomials.
+
+These estimates apply up to the first call at which the numerical
+hypothesis of Lemma~\ref{lem:pass} might fail. At that call the old
+degree would satisfy $1\le d\le48pL\le256pw$, giving
+$24h+3\log d\le s/2+H/4\le3s/4<s$. Thus every call is valid.
+\end{proof}
+
+\subsection{Query size and local work}
+
+If a list has $U$ bits and an old query has $q$ bits, one pass adds
+$qU$ bits to each endpoint. Thus the old length grows by a factor
+$1+U$ and the incoming query gains the same increment. For fixed $p$
+the query lengths stay within $2^{O(J^2)}$ if the initial lengths
+obey that bound and, for each insertion,
+\begin{equation}\label{eq:dict}
+ \sum_{\text{passes}}\log(1+U)=O(J^2),\qquad
+ \log(1+U_{\rm last})=O(J).
+\end{equation}
+Over $p-1$ insertions the logarithmic costs add. The second
+inequality bounds the number of possible indices by
+$\prod_{j=2}^p(1+U_{j,\rm last})^H=2^{O(J^2)}$.
+Once the lists are available, the client fills in the arrays and
+computes~\eqref{eq:coeff} in $2^{O(J^2)}$ time. Only the servers
+enumerate the monomials of the separation.
+
+The servers traverse the expansion in a common order of variables,
+subsets and field coordinates. A server needs the values of the
+coordinates only when it evaluates a monomial it owns. If $C=O(J)$ and every refinement is
+a single product, a path has $O_p(J)$ passes under the stated schedule.
+Lemma~\ref{lem:rowcost} bounds both the work and the number of children
+per pass by $2^{O_p(LJ)}$. Multiplying these bounds along the path
+gives a cost per initial term of
+\begin{equation}\label{eq:work}
+                               2^{O_p(LJ^2)}.
+\end{equation}
+This counts the traversal of all branches. In Section~\ref{sec:fast}
+we charge separately for the initial extra passes and the branching
+at one refinement into a sum.
+
+\section{A low-degree PIR on XOR shares}\label{sec:basic}
+
+We first separate a direct expansion of equality. To keep the degree
+small, the client sends products of bits within each block as individual
+query coordinates.
+
+\begin{proposition}[Basic protocol]\label{prop:basic}
+For fixed $p\ge2$, there is a perfectly $(p-1)$-private binary linear
+PIR on $2^w$ records with communication and client time $2^{O_p(J^2)}$.
+For fixed $y$, the unit-answer bits are polynomials of degree
+$O_p(w/J^2)$ in the transmitted query bits. They can all be listed in
+$2^{O_p(w)}$ time.
+\end{proposition}
+
+\begin{proof}
+Give the $p$ servers uniformly random $w$-bit words $x_i$ conditioned
+on $\sum_i x_i=\alpha$. For each address $y$,
+\begin{equation}\label{eq:raw}
+ [y=\alpha]=\prod_{a=1}^w
+       \left(1+y_a+\sum_{i=1}^p x_{i,a}\right).
+\end{equation}
+Expand into at most $(p+1)^w$ terms, taking $1+y_a$ as a single public
+bit. A term uses a subset of the coordinates of each $x_i$.
+
+Let $B$ be the least power of two at least $J^2$ and $L=\ceil{w/B}$.
+Use $C=\log B$ refinements.
+Pad each word by zeroes to $LB$ bits. At level $c$ partition it into
+$L2^c$ pieces of width $B_c=B/2^c$. For each piece include the product
+of the bits in every subset of that piece, including the empty set.
+Each server's initial string is its word. The client sends the word
+and all these lists as query coordinates. At level zero each term of
+\eqref{eq:raw} uses at most $L$ labels per server. Bisecting each
+piece gives exactly the required refinement, and the last list has
+size $2LB$. Thus
+\[
+ U_c=L2^c 2^{B_c},\qquad
+ \sum_{c=0}^{\log B}\log(1+U_c)=O(B+J\log B).
+\]
+With the extra passes at the last level this verifies~\eqref{eq:dict}.
+The starting words of any $p-1$ servers are uniform, so
+Lemma~\ref{lem:privacy} proves privacy.
+
+For each $y$ separate every term by~\eqref{eq:separation}.
+With the client coefficients~\eqref{eq:coeff}, this proves
+\eqref{eq:goal} for every choice of coins. A server returns the
+vector whose $m$th bit is $\sum_y f_y A_{i,m,y}(q_i)$.
+Lemma~\ref{lem:degree} gives degree at most $48pL$ in the transmitted
+coordinates. We count a transmitted product as one variable even
+when its constituent bits also appear in the query. The enumeration cost is
+$(p+1)^w 2^{O_p(LJ^2)}=2^{O_p(w)}$, including grouping by owner and
+index. For the finite exceptional word lengths with $L<2H(C+1)$
+the client sends just the XOR shares and the first server returns
+the entire database. Its answers have query degree zero, and the
+decoding vector on this answer is $e_\alpha$.
+\end{proof}
+
+\pa{Why the degree matters}
+If $p$ servers send at most $a$ answer bits each, on queries of at
+most $q$ bits, and the database-linear answers have query degree at
+most $D$, exact linear decoding gives
+\[
+                     N\le pa\sum_{r=0}^D\binom qr .
+\]
+To see this, fix one execution for each target. The coefficient
+vectors of the query monomials in the answer bits must span every
+$e_\alpha$. If $\log(q+a)=O_p(J^2)$, then $\log(pa)=o(w)$ and
+$\sum_{r=0}^D\binom qr\le(1+q)^D$, so $D=\Omega_p(w/J^2)$.
+Proposition~\ref{prop:basic} attains this order. The next construction
+uses the degree bound to control how many products the client must list.
+
+\section{Faster evaluation by delaying expansion}\label{sec:fast}
+
+The direct expansion has up to $(p+1)^w$ terms for one position $y$.
+We reduce this cost in two steps. First, a PIR protocol inside each
+address block replaces the product over bits by a short sum of block
+answers times decoding coefficients. We could expand each answer
+immediately, but that would again cost as much as $2^{O_p(w)}$.
+Instead, we first run several separation passes treating each block
+answer as a single query bit. Only the surviving incoming factors
+will need their polynomial expansions.
+
+\subsection{Block queries and a short product expansion}
+
+We give a protocol for each integer $K\ge1$ and each dyadic rational
+$0<\eta<1$. We choose them as a function of $p$ and $\eps$ at the
+end of the proof. Put
+\[
+ B=KJ^2,\quad L=\ceil{w/B},\quad W=LB,\qquad
+ j_B=\ceil{\log(B+2)} .
+\]
+Pad addresses with zeros to $W$ bits and write them in $L$ blocks of
+$B$ bits. For each block
+$b$ of $\alpha$, independently run the query algorithm of
+Proposition~\ref{prop:basic} with $p$ servers on $2^B$ positions.
+Write $r_{b,i}$ for its query to server $i$, $a$ for a common padded
+number of answer bits per server, and $c_{b,i,m}$ for its decoding
+coefficients. For $z\in\F^B$ write
+$A_{i,m,z}(r_{b,i})$ for its unit-answer bit. The public polynomials
+are the same across blocks. The basic protocol gives
+\begin{equation}\label{eq:inner}
+ \log(2+a+|r_{b,i}|)=O_p(j_B^2),\qquad
+ \deg A_{i,m,z}\le D=O_p(B/j_B^2).
+\end{equation}
+Specifically, take $D=48p\ceil{B/B'}$, where $B'$ is the least
+power of two at least $j_B^2$. This also covers the exceptional lengths
+where the basic protocol returns the whole block database. In that
+case $a=2^B$ and the degree is zero. The exceptional block widths
+are bounded in terms of $p$ alone, so the constants in~\eqref{eq:inner}
+are independent of $K$. For fixed $K$ only finitely many $w$ give
+such a width.
+
+For each $b,i,m$ independently, sample $p$ bits $\gamma_{b,i,m,k}$
+uniformly subject to $\sum_{k=1}^p \gamma_{b,i,m,k}=c_{b,i,m}$. The initial
+string of server $k$ consists of its $r_{b,k}$ and all its $\gamma_{b,i,m,k}$.
+Fix any $p-1$ servers. Their inner queries jointly hide the target
+by block privacy and independence across blocks. Even conditional on
+all inner queries, coefficients and targets, the $\gamma$ bits they see
+are independent and uniform. Thus their full initial strings hide the
+target.
+
+For a public address $y=(y_1,\ldots,y_L)$ we have the identity
+\begin{equation}\label{eq:outer}
+ [y=\alpha]
+ =\prod_{b=1}^L\left(
+     \sum_{i=1}^p\sum_{m=1}^a\sum_{k=1}^p
+           A_{i,m,y_b}(r_{b,i})\, \gamma_{b,i,m,k}\right).
+\end{equation}
+Each parenthesis equals $[y_b=\alpha_b]$ by inner correctness.
+Expansion across blocks uses at most
+$(p^2 a)^L=2^{O_p(Lj_B^2)}$ terms. Each server contributes at most
+two factors per block. We initially treat an entire $A$ as one label.
+The client supplies these bits for \emph{every} $z\in\F^B$ along
+with the server's own shares. Thus the first list is independent of the
+record $y$ at which a server will evaluate its answer.
+
+\subsection{Delayed expansion}
+
+Apply the separation procedure to~\eqref{eq:outer}. On each insertion
+first perform a fixed number $R_\eta\ge192$ of passes on the initial
+list, chosen so that $2(95/96)^{R_\eta}\le\eta$. The incoming degree
+of a residual term is then at most $\eta L+H$.
+At this point expand \emph{only the incoming labels in that residual}.
+The old server's labels and those in the polynomial $P$ already
+assigned to the incoming server remain individual query bits. Both
+endpoints have kept their first lists.
+
+Let $M$ be the least power of two at least $\max(2,D)$. There
+will be $C=\log M$ refinements. If $L<2H(C+1)$, skip both the
+inner and outer protocols. Use empty queries and have the first
+server return the database, with decoding vector $e_\alpha$.
+This rule covers finitely many lengths for fixed $p,K$, since
+$H(C+1)=o(L)$. At every other length use the following lists.
+
+For each server and each block let the primitive bits
+be its inner query and its coefficient shares for that block. In addition
+to the initial list, supply lists for $r=M/2,M/4,\ldots,1$. The list
+for $r$ contains, separately for each block, all products of at most $r$
+primitive bits. Include the empty product. Order primitive indices
+canonically.
+\begin{itemize}
+\setlength{\itemsep}{2pt}
+\item Expand each surviving $A$ label into its polynomial from
+Proposition~\ref{prop:basic}. For each monomial split its at most $M$
+indices into two lists of at most $M/2$ each. Thus each summand is a
+product of at most two new labels. A $\gamma$ label is already primitive.
+\item In the remaining levels, halve the index lists in the same way.
+Each label now refines into one product. Use the ordinary schedule of
+Section~\ref{sec:schedule} at these levels, including the final passes.
+\end{itemize}
+Each term of the first refinement has at most two factors per
+surviving label. Thus Lemma~\ref{lem:degree} applies even though this
+one refinement can produce many terms.
+
+\subsection{The cost of a unit answer}
+
+\begin{proof}[Proof of Theorem~\ref{thm:pir}]
+Consider lengths with $L\ge2H(C+1)$. The initial strings are
+private against any $p-1$ servers. Refinements
+are local, so Lemma~\ref{lem:privacy} gives privacy for the full queries.
+Apply Lemma~\ref{lem:degree} to each product in~\eqref{eq:outer}.
+Equation~\eqref{eq:separation} preserves its value at each insertion.
+This gives~\eqref{eq:goal}, hence correctness and linearity.
+
+\pa{Communication and client time}
+The first list has $La(2^B+p)$ bits per server, so its log size
+is $O_p(B+J)$.
+The client computes all $2^B$ unit answers per block using
+$2^{O_p(B)}$ work per position. The total fits the client bound since
+$B=KJ^2$ and $\log L\le J$.
+
+There are $2^{O_p(j_B^2)}$ primitive bits per block per server. Counting
+products of at most $r$ such bits in a single block and summing over
+blocks gives
+\begin{equation}\label{eq:products}
+ \log(1+U_r)=O_p(J+rj_B^2),\qquad
+ \sum_{r=M/2,M/4,\ldots,1}\log(1+U_r)=O_p(J\log M+B).
+\end{equation}
+Here we used $M j_B^2=O_p(B)$, the degree estimate from the basic
+protocol. For fixed $K$, $j_B^2=O_K((\log J)^2)=o(J)$. Thus the final
+list has log size $O_p(J)$ for large enough $w$. Allowing $R_\eta$
+passes on the first list, $192$ on each subsequent list and $192J$
+more on the last gives~\eqref{eq:dict}. Generating the lists, extending
+the queries and computing every coefficient in~\eqref{eq:coeff} takes
+$2^{O_{p,K,\eta}(J^2)}$ time. This also bounds the communication.
+
+\pa{Server time}
+Let $\mathcal T$ be the work to compute the whole unit-answer vector for one
+server at a fixed $y$. The initial sum has at most $(p^2a)^L$ terms.
+At the first refinement of each insertion, at most $\eta L+H$ labels
+remain on any one branch. Each has at most $2^{O_p(B)}$ monomials,
+which can be listed in the same time. Every subsequent refinement has
+one child. Finally, there are $O_p(J+\log M+R_\eta)$ passes on a path
+through all insertions, with work and branching bounded by
+$2^{O_p(LJ)}$ per pass. A server can evaluate each of its monomials
+as it reaches a leaf and add the result to the corresponding slot.
+Consequently
+\begin{equation}\label{eq:time}
+\begin{aligned}
+ \log\mathcal T \ \le\ 
+ &\underbrace{O_p(Lj_B^2)}_{\text{initial products}}
+  +\underbrace{O_p\big(B(\eta L+H)\big)}_{\text{expanding block answers}}\\
+ &+\underbrace{O_p\big(LJ(J+\log M+R_\eta)\big)}_{\text{separation passes}}
+  +\underbrace{O_{p,K,\eta}(J^2)}_{\text{lists and output slots}} .
+\end{aligned}
+\end{equation}
+The last term allows even a full scan of the lists per leaf. The
+constants in the first three terms are independent of $K$ and $\eta$.
+In the first two this follows from using a single basic protocol for
+each $p$. For the third, Lemma~\ref{lem:degree} bounds every degree
+in Lemma~\ref{lem:rowcost} by $48pL$, irrespective of the number of
+initial passes.
+
+For fixed $K,\eta$, we have $Lj_B^2=o(w)$, $BH=o(w)$ and
+$\log M+R_\eta=o(J)$. Since $BL=w+O(B)$ and
+$LJ^2\le w/K+J^2$, it follows that
+\[
+                 \log\mathcal T\le c_p(\eta+1/K)w+o_{p,K,\eta}(w).
+\]
+In particular, every pair with $c_p(\eta+1/K)<\eps/2$ gives
+$\mathcal T=O_{p,\eps}(N^\eps)$ once the pair is fixed as a function of
+$p,\eps$. For all sufficiently large $w$, the lower-order terms
+are at most $\eps w/2$. The finitely many remaining lengths affect
+only the constant. Summing the unit answers weighted by $f_y$ over all $N$
+records gives the claimed server time.
+
+For example, take $c_p\ge1$ and $0<\eps\le1$. Choose $K$ to be the
+next power of two above $4c_p/\eps$, set $\eta=1/K$, and use the
+least admissible $R_\eta$. Then $R_\eta=O_p(\log(2/\eps))$. For
+large enough $w$ the first list contributes $O_p(R_\eta KJ^2)$
+to the sum in~\eqref{eq:dict}. The other lists contribute
+$O_p(KJ^2)$ by~\eqref{eq:products}, including the last $192J$
+passes. Thus the communication exponent is at most
+$O_p(\eps^{-1}\log(2/\eps))J^2$ for sufficiently large $w$.
+\end{proof}
+
+\section{Perfectly private distributed point functions}\label{sec:dpf}
+
+The PIR decoder in~\eqref{eq:goal} knows both the queries and the
+coefficients. To distribute the computation, we have to decide who
+receives each query and who can multiply its answer by the corresponding
+coefficient. A five-party example illustrates the choice.
+
+Index ten virtual servers by pairs of parties. Give the query for
+$\{1,2\}$ to parties $3,4,5$ and share its decoding vector additively
+among the same three parties. Do this for every pair. Parties $1,2$
+together see nine queries, which the PIR protocol permits. They see
+at most two shares of \emph{every} decoding vector. One missing query
+protects the address, and one missing share per vector hides the
+decoding coefficients even when the address affects those coefficients.
+
+\subsection{Which coalitions can be tolerated?}
+
+Let $V$ be a fixed nonempty finite set of parties and $\aaA$ a nonempty
+downward-closed family of allowed corrupt sets. Write $\calM$ for the
+maximal members of $\aaA$. The $Q^2$ condition~\cite{HM} is
+\[
+          S\cup T\ne V \quad\text{for all } S,T\in\aaA ,
+\]
+where $S=T$ is allowed. Equivalently, the complements of any two
+maximal sets intersect.
+
+An honest dealer on input $(\alpha,\beta)\in[N]\times\F$ distributes
+one fixed-length key to each party. At a public point $y$, each party
+locally evaluates its key to obtain a bit. We require the XOR over
+all parties to equal $\beta[y=\alpha]$ for every choice of coins.
+For every $T\in\aaA$, the joint distribution of its keys must be the
+same for all $(\alpha,\beta)$.
+
+\begin{theorem}[General corruptions]\label{thm:general}
+If $\aaA$ satisfies $Q^2$, then for each fixed $\eps>0$ there are
+perfectly private DPFs against $\aaA$ with key length and generation
+time $2^{O_{\aaA,\eps}(J^2)}$ and point-evaluation time
+$O_{\aaA,\eps}(N^\eps)$. If $Q^2$ fails, the parties can be partitioned
+into two allowed sets, and in any such partition each side must hold
+at least $N$ bits of keys in total. If $V$ itself is allowed, perfect
+privacy is impossible.
+\end{theorem}
+
+\begin{proof}
+\emph{Construction.}
+Use the replicated sharing layout of~\cite{ISN}. For each $S\in\calM$
+give one virtual server the holder set $\mathcal H_S=V\setminus S$. Run the
+PIR of Theorem~\ref{thm:pir} with $p=|\calM|$ virtual servers.
+If $p=1$, send $\alpha$ directly to its holders and use $[y=\alpha]$
+as the unit answer with coefficient one. Every allowed set misses
+all these holders.
+
+Write $q_S$ for the query, $A_S(q_S;e_y)$ for the unit-answer vector
+and $c_S$ for the decoding vector of server $S$. Give $q_S$ to every
+member of $\mathcal H_S$. Independently for each $S$, sample vectors uniformly
+subject to
+\[
+                     \sum_{i\in \mathcal H_S}\omega_{S,i}=\beta c_S
+\]
+and give $\omega_{S,i}$ to party $i$. At $y$ the party returns
+\begin{equation}\label{eq:dpfeval}
+               \sum_{S:\ i\in \mathcal H_S}
+                  \langle \omega_{S,i},A_S(q_S;e_y)\rangle .
+\end{equation}
+Summing first over the holders of each query gives $\beta$ times the
+PIR decoding on $e_y$. The numbers of virtual servers and copies of
+each query depend only on the fixed family.
+
+\emph{Privacy.}
+It suffices to consider a maximal corrupt set $T$. It misses $q_T$,
+and all remaining virtual queries together have a target-independent
+distribution. For every $S$, the set $\mathcal H_S\setminus T$ is nonempty by
+$Q^2$. The coalition therefore sees a proper subset of each additive
+sharing. Conditional even on all queries, coefficients and inputs,
+the visible shares are jointly uniform and independent. This proves
+privacy of the full key tuple for both values of $\beta$.
+
+\emph{Converse.}
+If $S\cup T=V$, the sets $S$ and $T\setminus S$ form an allowed
+partition by downward closure. Take any allowed partition and let
+$X,Y\in\F^N$ be the XORs of the full evaluation vectors on its two
+sides. Privacy makes each marginal law independent of the input. For
+$\beta=0$, correctness gives $X=Y$, so the laws coincide. For $\beta=1$
+we have $X=Y+e_\alpha$. The common law is therefore invariant under
+translation by every unit vector. These vectors generate $\F^N$, so
+the law is uniform. Since the keys on each side determine its vector,
+each side holds at least $N$ bits of entropy. An empty side always
+produces the zero vector, a contradiction when $V$ is allowed.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:dpf}]
+Any two sets of size at most $t$ among $2t+1$ parties miss at least
+one party. Theorem~\ref{thm:general} uses $\binom{2t+1}{t}$ virtual
+servers and gives each physical party $\binom{2t}{t}$ queries. Both
+are constants for fixed $t$. For at most $2t$ parties two allowed
+sets cover all parties, ruling out sublinear keys for fixed $t$.
+\end{proof}
+
+For $t=1$ the holder sets are the three edges of a triangle. This
+recovers the cyclic masking in Ragavan~\cite[Lemma~10.2]{R}, following
+the decoder-sharing method of Boyle et al.~\cite[Section~3.2]{BGIK}.
+For an $\ell$-bit payload reuse the queries and share the scaled
+decoder vectors independently for each coordinate. The conditional
+privacy argument still applies, and the length and time bounds grow
+by at most a factor of $\ell$.
+
+\subsection{Smooth codes with private groups of probes}
+
+Tabulating a one-bit XOR protocol gives a linear code~\cite[Lemma~10.3]{R}.
+Here the locations of several probes jointly hide the requested message
+index. We spell out how a decoder finds the table entry for a key.
+
+\begin{corollary}\label{cor:ldc}
+For every fixed $t\ge1$ there is a binary linear code of dimension $N$
+and length $n'$ with $\log n'=2^{O_t(J^2)}$ and an exact nonadaptive
+$(2t+1)$-query XOR decoder. Each probe is uniform on the codeword, and
+the joint law of any $t$ probe locations is independent of the requested
+message index. At relative error rate $\delta$ the decoder succeeds
+with probability at least $1-(2t+1)\delta$.
+\end{corollary}
+
+\begin{proof}
+Fix $\eps=1$ and $\beta=1$ in Theorem~\ref{thm:dpf}. For each party
+$i$ we give an injective parametrization of its key distribution by
+$s_i=2^{O_t(J^2)}$ uniform bits. The inverse reads designated key
+positions.
+
+Indeed, a party sees a proper subset of the virtual queries. At the
+base of the construction the visible XOR words are uniform. They
+appear in the queries themselves. For the visible set $T$, use
+$\Phi_T$ of Lemma~\ref{lem:privacy}. Its fresh bits $\xi_T$ also
+appear in the visible queries. For the block protocol apply this argument within each
+independent block, include the visible coefficient shares, which are
+fresh uniform bits, and apply $\Phi_T$ again to the outer
+queries. The whole-database alternative uses target-independent
+queries, either the visible XOR words or an empty query. Finally, the
+party's shares of the DPF decoder vectors are independent uniform bits
+conditional on the queries. This accounts for all its randomness.
+Every remaining key coordinate is a deterministic function of these
+designated bits.
+
+Let $s=\max_i s_i$. Pad each index to $s$ bits with independent
+uniform bits. Write $k_i(z)$ for the key specified by the first $s_i$
+bits of $z\in\F^s$. Encode $f$ by the linear map
+\[
+        C(f)_{i,z}=\sum_{y\in[N]} f_y\,\Eval_i(k_i(z),y),
+        \qquad n'=(2t+1)2^s .
+\]
+To decode $f_\alpha$, generate the correlated keys for $(\alpha,1)$,
+read off their indices, pad them, and probe these positions in a
+uniform random order. Their XOR is $f_\alpha$ by DPF correctness,
+so the encoding is injective. Random ordering makes every probe
+uniform over all blocks and positions. Any $t$ locations hide
+$\alpha$ by joint key privacy and local inversion. A union bound on
+hitting a corrupted position gives the error guarantee.
+\end{proof}
+
+\section{Conclusion and Open Questions}
+
+For every fixed $t$, a client can hide its index from any $t$ of $t+1$
+servers with $2^{O_t((\log\log N)^2)}$ bits of communication, matching
+the best known two-server bound. Sharing the decoder among $2t+1$
+parties gives binary DPFs with the same bound on key length and
+perfect privacy against any $t$ parties. We leave two questions open.
+
+\pa{Point evaluation}
+For each fixed $p\ge3$, can a single protocol achieve $N^{o(1)}$ time per
+unit answer with $2^{O_p(J^2)}$ communication?
+Appendix~\ref{sec:two} gives such a protocol for $p=2$.
+For more servers, Section~\ref{sec:fast} gives $O_{p,\eps}(N^\eps)$
+time per unit answer for every fixed $\eps>0$, but the constant in
+the communication exponent depends on $\eps$.
+
+\pa{Number of virtual servers}
+Can we distribute the decoder among $2t+1$ parties using fewer than
+$\binom{2t+1}{t}$ virtual servers while preserving the key bound and
+perfect privacy? In Section~\ref{sec:dpf}, each query needs at least
+$t+1$ holders so that every $t$-set misses a share of its decoding
+vector. Each $t$-set must also miss an entire query. Only its complement
+can hold that query, so distinct $t$-sets require distinct queries.
+
+
+\begin{thebibliography}{BGIK22}
+\small
+\setlength{\itemsep}{3.5pt}
+\bibitem[AHY26]{AHY}
+J. Alman, Y. Huang and K. Yeo.
+\href{https://eprint.iacr.org/2026/3307}{$t$-Private, $(t+1)$-Server PIR with Subpolynomial Communication}.
+Cryptology ePrint Archive, 2026/3307, 2026.
+\bibitem[BPP26]{BPP}
+M. Ball, V. Podolskii and M. Prior.
+\href{https://arxiv.org/abs/2612.15483v1}{Quasipolynomial-size Private Simultaneous Messages, Improved PIR and LDC}.
+arXiv:2612.15483v1, 2026.
+\bibitem[BIW10]{BIW}
+O. Barkol, Y. Ishai and E. Weinreb.
+\href{https://doi.org/10.1007/s00453-008-9272-1}{On locally decodable codes, self-correctable codes, and $t$-private PIR}.
+\emph{Algorithmica} 58(4), 831--859, 2010.
+\bibitem[Bha26]{Bha}
+A. Bhattacharyya.
+\href{https://hexagonmath.org/2612.01538v1}{Improved bounds for binary linear 3-query locally decodable codes}.
+Hexagon 2612.01538v1, 2026.
+\bibitem[BGIK22]{BGIK}
+E. Boyle, N. Gilboa, Y. Ishai and V. I. Kolobov.
+\href{https://doi.org/10.4230/LIPIcs.ITC.2022.17}{Information-theoretic distributed point functions}.
+\emph{ITC 2022}, LIPIcs 230, 17:1--17:14, 2022.
+\bibitem[BKKO20]{BKKO}
+P. Bunn, J. Katz, E. Kushilevitz and R. Ostrovsky.
+\href{https://eprint.iacr.org/2018/706}{Efficient 3-party distributed ORAM}.
+\emph{SCN 2020}, 215--232, 2020.
+\bibitem[CGKS98]{CGKS}
+B. Chor, O. Goldreich, E. Kushilevitz and M. Sudan.
+\href{https://doi.org/10.1145/293347.293350}{Private information retrieval}.
+\emph{Journal of the ACM} 45(6), 965--981, 1998.
+\bibitem[GI14]{GI}
+N. Gilboa and Y. Ishai. Distributed point functions and their applications.
+\emph{EUROCRYPT 2014}, LNCS 8441, 640--658, 2014.
+\bibitem[HM00]{HM}
+M. Hirt and U. Maurer.
+\href{https://crypto.ethz.ch/publications/files/HirMau00.pdf}{Player simulation and general adversary structures in perfect multiparty computation}.
+\emph{Journal of Cryptology} 13, 31--60, 2000.
+\bibitem[ISN93]{ISN}
+M. Ito, A. Saito and T. Nishizeki.
+\href{https://doi.org/10.1007/BF02620229}{Multiple assignment scheme for sharing secret}.
+\emph{Journal of Cryptology} 6, 15--20, 1993.
+\bibitem[Rag26]{R}
+S. Ragavan.
+\href{https://hexagonmath.org/2612.01006v2}{Doubly-efficient 2-server PIR with quasi-polylogarithmic communication}.
+Hexagon 2612.01006v2, 2026.
+\bibitem[Wan26]{W}
+R. Wang.
+\href{https://hexagonmath.org/2612.01306v1}{Two-server arithmetic PIR with quasi-polylogarithmic communication}.
+Hexagon 2612.01306v1, 2026.
+\bibitem[ZYP24]{ZYP}
+G. Zyskind, A. Yanai and A. Pentland.
+\href{https://doi.org/10.1145/3658644.3670292}{High-throughput three-party DPFs with applications to ORAM and digital currencies}.
+\emph{ACM CCS 2024}, 4152--4166, 2024.
+\end{thebibliography}
+
+\clearpage
+\appendix
+\section{Two servers with near-linear evaluation time}\label{sec:two}
+
+For two servers we can avoid the choice of $\eps$. We use the
+odd-cycle lift, lowering and stage schedule of
+Ragavan~\cite[Lemma~4.7, Proposition~5.7 and Theorem~5.11]{R}.
+We give the argument from the row theorem. We start with $J^2$ positions. This shortens the recursion enough to
+list its polynomial in subpolynomial time. The larger initial set makes
+it important to count which query sets the recursion actually generates.
+
+\begin{theorem}\label{thm:two}
+There is a single family of perfectly correct and private binary linear
+two-server PIR protocols with $2^{O(J^2)}$ communication and client time,
+$N^{o(1)}$ unit-answer time, and $N^{1+o(1)}$ server time without
+preprocessing.
+\end{theorem}
+\begin{proof}
+We use a Boolean polynomial $F(\lambda,Y)$ on $m$ positions, with
+one bit $\lambda_i$ per position and table variables $Y_u$ indexed by
+sets of positions. The required identity is
+\begin{equation}\label{eq:des}
+ F(\lambda,Y+\Delta(\lambda))+F(\lambda,Y)=\prod_{a=1}^m\lambda_a,
+ \qquad \Delta(\lambda)_u=\prod_{a\in u}\lambda_a .
+\end{equation}
+For a term $\lambda^a\prod_{u\in S}Y_u$, the set $a$ is its
+\emph{answer set}, the members of $S$ are its \emph{query sets},
+and $|S|$ is its table degree. The client will send a table of
+$2^{|u|}$ bits for each distinct query set and receive $2^{|a|}$
+bits for each distinct answer set.
+
+\pa{Seed and lift}
+Put $b=J^2$, $w_j=(b+1)2^j-1$ and let $k$ be least with $w_k\ge w$.
+The starting polynomial is the single variable indexed by all $b$
+positions. It satisfies~\eqref{eq:des} by definition. At stage
+$j=1,\ldots,k$ write $m=w_{j-1}$ and number the new positions
+cyclically modulo $2m+1=w_j$.
+Let $F_i$ be the copy of the preceding design on the $m$ positions
+following $i$, in cyclic order. Form
+\[
+                    \sum_{i\bmod (2m+1)} \lambda_i F_iF_{i+m}.
+\]
+Each $F_i$ changes under the shift by the product $a_i$ of the
+$\lambda$ bits on its interval.
+The two mixed terms containing a given $F_i$ cancel because
+$\lambda_i a_{i+m}=\lambda_{i-m}a_{i-m}$. Each constant contribution
+$\lambda_i a_i a_{i+m}$ is the full product and there are an odd number
+of them. This proves~\eqref{eq:des} for the lift.
+
+\pa{Lowering}
+We maintain $|a|\le64(j+1)$ at the end of stage $j$.
+Just after the lift, $|a|\le128j+1$. Reduce this upper bound in
+steps of $j$, shortening the last step to end at $64(j+1)$. This
+takes at most $64$ passes. In a pass with new bound $T$, leave
+terms with $|a|\le T$ unchanged. For a term with $r=|a|>T$ take
+$h=r-T$, so $1\le h\le j$. A term without table variables can be
+discarded because its difference is zero. For a remaining term with
+table factors $g_i=Y_{u_i}$ use Lemma~\ref{lem:pass} with the $r$
+selected $\lambda_a$ as its incoming bits and substitute
+\[
+ b_{ai}=Y_{u_i}+Y_{u_i\cup\{a\}},\qquad
+ v_{ai}=Y_{u_i\cup\{a\}}+\lambda_aY_{u_i}.
+\]
+These substitutions satisfy~\eqref{eq:mask}. Under the shift,
+$v_{ai}$ changes by $\Delta_{u_i\cup\{a\}}+\lambda_a\Delta_{u_i}=0$.
+Thus $P$ is invariant. The identity in Lemma~\ref{lem:pass} is
+pointwise, so replacing the term by $D$ preserves its difference
+even with these dependent pads. The answer
+degree drops to at most $T$, the table degree increases by at most
+$8h$, and each new query set adds at most one position to an old one.
+
+Starting with $d_0=1$, the table degree is bounded by
+$d_j=2d_{j-1}+512j<2^{j+11}$, since $\sum_{j\ge1}j/2^j=2$.
+At every active call, $24h+3\log d<27j+33<64(j+1)\le T<r$,
+so the row lemma applies throughout.
+
+\pa{Communication}
+To list possible query sets, take every cyclic copy of the preceding
+list. For each pass keep the existing sets and add every set obtained
+by adjoining one position to one of them. Remove duplicates. The
+number of listed sets satisfies
+\[
+                  U_0=1,\qquad U_j\le w_j(1+w_j)^{64}U_{j-1}.
+\]
+The two child intervals are among the same $w_j$ copies. Therefore
+$\log U_k=O(J^2)$, and each set has size at most $b+64k=O(J^2)$.
+For answer sets take every subset of size at most $64(k+1)$.
+Both sums of costs $\sum_u 2^{|u|}$ and $\sum_a2^{|a|}$ are
+$2^{O(J^2)}$. Counting every subset of size $b+64k$ as a possible
+query set would lose a factor of order $J$ in the exponent.
+
+\pa{Uniform construction}
+In one lowering at stage $j$ the number of exponent positions is
+$O((j+1)2^j)$ and at most $O(2^j)$ are occupied. The sum of the
+corresponding binomial coefficients is $2^{O(2^j\log(j+2))}$ by the
+binomial bound, using all subsets if the weight cap exceeds half the
+positions. The row computation of Lemma~\ref{lem:rowcost} has this
+same bound, including all centers. Each of $O(2^j)$ Frobenius factors
+has $O(j+1)$ choices. Identifying a set adds polynomial work in $w_k$.
+
+Keep separate copies of terms produced by different calls, cancelling
+only within a call. The sum of the number of terms and construction work
+can then be bounded by $T_j$ satisfying
+\[
+ \log T_j\le 2\log T_{j-1}
+           +O(\log(w_k+2)+2^j\log(j+2)).
+\]
+Indeed a lift takes the Cartesian product of two term lists at each
+pivot, followed by at most 64 passes. Starting with polynomial work in
+$w_k$, this gives
+\[
+ \log T_k=O\big(2^k(\log(w_k+2)+k\log(k+2))\big)
+         =O\left(\frac{w\log(J+2)}{J}\right)=o(w).
+\]
+Here $2^k=O(w/J^2)$ for sufficiently large $w$. The client enumerates
+only the lists of query and answer sets. Both can be generated within
+the communication bound up to polynomial factors in $w_k$ by the
+preceding recurrence and direct subset enumeration. Order each list
+lexicographically by incidence vector. A server can locate any set
+in this order by binary search in time polynomial in $w_k$ per lookup.
+
+\pa{Queries and answers}
+Embed the $N$ addresses as distinct $w_k$-bit words. Write $x|_u$ for the restriction of a word $x$ to $u$. For each
+query set $u$, send an independent uniform bit table on $\F^{|u|}$
+to the first server. Send the same table with the bit at $\alpha|_u$
+flipped to the second. Each individual query is uniform. For record $y$ the server
+substitutes its table entries at $y|_u$ for $Y_u$ and adds the product
+of the table factors of each term, weighted by $f_y$, to slot
+$(a,y|_a)$. The client adds both servers' slots $(a,\alpha|_a)$ over
+all $a$. For $\lambda_i=[y_i=\alpha_i]$, selecting the slot for
+$a$ contributes the factor $\lambda^a$ and the table entries on the
+two servers differ by $\Delta(\lambda)_u$. Equation~\eqref{eq:des}
+therefore gives $[y=\alpha]$ for each record. Only real records are visited. Constructing
+the design and computing any one record's contribution takes $N^{o(1)}$
+time, proving the theorem.
+\end{proof}
+\end{document}
