@@ -1,0 +1,16 @@
+original 255   log2 visits > 220.29   bytes >= 21087534490009600
+revised 255   log2 visits > 150.44   bytes >= 17762012160000
+revised 126   log2 visits > 135.91   bytes >= 8799528960000
+Interval product > 2^640   weighted by grids > 2^682
+Separation threshold 32535   one bit per label 2^117 bytes   tables 120 and 6
+Width 1   ms 90.06 2.33 0.20   largest absolute difference 4.46E-15
+Width 3   ms 284.61 7.41 15.39   largest absolute difference 1.15E-13
+Width 5   ms 516.28 14.17 1153.21   largest absolute difference 2.19E-12
+Matched reference/revised range 35.8 37.1
+Dimension 16   seconds 0.00259 0.00067   peak MiB <= 27.91
+Dimension 64   seconds 0.01013 0.00169   peak MiB <= 27.91
+Dimension 256   seconds 0.04731 0.00640   peak MiB <= 28.04
+Dimension 1024   seconds 0.51704 0.05774   peak MiB <= 28.79
+Figure 1   leading exponents 151.50 and 107.13   decrease 29.3%
+F_17, K=4, h=3   ranks (all, constant, top)   2 1 0
+F_17, K=4, h=4   ranks (all, constant, top)   2 1 1

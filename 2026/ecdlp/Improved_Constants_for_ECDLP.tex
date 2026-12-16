@@ -1,0 +1,1152 @@
+% Run Tectonic or pdfLaTeX twice with Cost_Comparison.tex in this directory.
+\documentclass[11pt,letterpaper]{article}
+\usepackage[letterpaper,margin=1.02in,top=.92in,bottom=.98in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,amsthm,microtype,booktabs}
+\usepackage{tikz}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Improved Constants for Elliptic Curve Discrete Logarithms — L\_q[1/2, √6] Time for Curves with Short Frobenius Relations},pdfauthor={Guy Zyskind}}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\numberwithin{equation}{section}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\F}{\mathbb F}
+\newcommand{\End}{\operatorname{End}}
+\newcommand{\ord}{\operatorname{ord}}
+\newcommand{\im}{\operatorname{im}}
+\newcommand{\abs}[1]{\lvert #1\rvert}
+\newcommand{\ceil}[1]{\left\lceil #1\right\rceil}
+\newcommand{\floor}[1]{\left\lfloor #1\right\rfloor}
+\newcommand{\ds}{D_*}
+\newcommand{\ETH}{\#\mathrm{ETH}}
+\newcommand{\pa}[1]{\par\medskip\noindent\textbf{#1.}\enspace}
+\setlength{\emergencystretch}{2em}
+\clubpenalty=9000
+\widowpenalty=9000
+\raggedbottom
+\title{\bfseries\fontsize{15.5}{19}\selectfont
+ Improved Constants for Elliptic Curve Discrete Logarithms\\[6pt]
+ \mdseries\fontsize{14}{17}\selectfont
+ $L_q[1/2,\sqrt{6}]$ Time for Curves with Short Frobenius Relations}
+\author{Guy Zyskind\\[-1pt]\normalsize University of Miami\\[-1pt]
+\normalsize\href{mailto:guyzyskind@miami.edu}{\texttt{guyzyskind@miami.edu}}}
+\date{}
+\IfFileExists{lmmi5.pfb}{}{\DeclareMathSizes{10}{10}{7}{6}\DeclareMathSizes{10.95}{10.95}{8}{6}\DeclareMathSizes{9}{9}{7}{6}}
+\begin{document}
+\pagenumbering{roman}
+\maketitle
+\thispagestyle{plain}
+\vspace{.25em}
+\begingroup
+\renewenvironment{abstract}{\begin{center}\bfseries Abstract\end{center}
+  \begin{list}{}{\setlength{\leftmargin}{1.1em}\setlength{\rightmargin}{1.1em}
+                 \setlength{\listparindent}{1.3em}\setlength{\parsep}{0pt}}
+  \item\relax}{\end{list}}
+\begin{abstract}
+For elliptic curves with a suitable short Frobenius relation,
+we improve Zhang's deterministic single-tape time bound for
+discrete logarithms from $L_q[1/2,\sqrt{12}]$ to $L_q[1/2,\sqrt{6}]$.
+We extend the $\sqrt{6}$ bound to a larger class of ordinary curves
+by relaxing the restriction on the discriminant of the endomorphism
+ring. At $q=2^{256}$, the leading factor falls from $2^{151.50}$
+to $2^{107.13}$, a $29.3\%$ reduction in the exponent. Both
+figures omit lower-order costs.
+
+In dimension three, we reduce the number of tables per round
+of Gaussian summation from 120 to six. On the three widest test
+inputs, our routine ran $35.8$ to $37.1$ times faster than our
+implementation of Zhang's recursion.
+
+We first reduce the size of the interpolation grid by tightening
+the cutoffs. Even if every Gaussian sum were free, the smaller grid
+would still require more than $2^{135.91}$ node visits for one term
+in a full scalar window of width at least $2^{240}$ with endpoint
+magnitude at least $2^{126}$. We then eliminate both dense
+interpolation and auxiliary integer reconstruction by extracting
+one coefficient per branch and summand. The leading constant in
+our bound remains $\sqrt{6}$.
+
+For the same window width, we analyze a rule that groups identical
+interactions and visits every pair of child labels. Under the stated
+separation and storage assumptions, every binary tree of individual
+bits has a merge with at least $2^{240}$ such pairs. A rank-two
+example shows why the pair count alone cannot imply a large matrix rank.
+\end{abstract}
+\endgroup
+\clearpage
+\section*{Statement on AI Use}
+\pdfbookmark[1]{Statement on AI Use}{ai-use}
+Guy Zyskind framed the question of practical costs in Zhang's
+elliptic logarithm bound. He proposed a quadratic target for the
+Fourier count, asked how the constants change at 256 bits under
+a memory limit, and requested a proof audit distinguishing the
+number of labels from matrix rank. He directed the consolidation
+of these results into one paper.
+
+OpenAI Codex developed the mathematical arguments and cost
+comparisons, wrote the experimental programs, and drafted the
+manuscript. Codex also examined the separation proof, supplied
+the rank counterexamples and formalized the conditional tree
+argument in Lean. The appendix specifies the scope of verification.
+
+\clearpage
+\pagenumbering{arabic}
+\section{Introduction}
+
+Let $P,Q$ be points on an elliptic curve over $\F_q$. The problem
+is to find the order of $P$ and the least $i\ge0$ with $[i]P=Q$,
+or to certify that no such $i$ exists. Zhang~\cite{Zh} gives a
+deterministic single-tape time bound with leading constant
+$c=\sqrt{12}$. For the curve families in Section~\ref{sec:scope},
+the short Frobenius relation gives $c=\sqrt6$ in the same
+model~\cite{SR,FC}.
+
+Write $\lg=\log_2$. In standard $L$-notation the leading factor is $2^x$, where
+\[
+ L_q[1/2,c]=\exp\!\big((c+o(1))\sqrt{\ln q\,\ln\ln q}\big),
+ \qquad x=\frac{c\sqrt{\ln q\,\ln\ln q}}{\ln 2}.
+\]
+Figure~\ref{fig:costs} uses $q=2^{256}$ as a reference size.
+The lower-order terms are unspecified at this size.
+
+\begin{figure}[ht]
+\centering
+\def\CostPlotInPaper{1}
+\input{Cost_Comparison.tex}
+\caption{Leading factors from~\cite[Section~1]{FC}. The ratio of the exponents is $1/\sqrt2$.}
+\label{fig:costs}
+\end{figure}
+
+\pa{What changed after the short-relation bound}
+The revised cutoffs~\cite{GD} reduce the size of the dense
+interpolation problem. Direct projection~\cite{DP} then replaces
+both interpolation and auxiliary integer reconstruction by one
+coefficient per branch and summand. Neither result gives a
+smaller leading constant. We count the remaining work under
+each evaluation rule.
+
+\begin{theorem}[Finite counts]\label{th:counts}
+Let $2^{255}<p<2^{256}$ be prime. Consider a full scalar window
+of width at least $2^{240}$ on a branch reached by the calculation.
+\begin{enumerate}
+\item Under the dense interpolation assumptions of
+Section~\ref{sec:dense}, the revised schedule with endpoint
+magnitude at least $2^{126}$ requires more than
+$2^{135.91}$ live node visits and more than
+$8$~TiB for one array. At endpoint magnitude at least $2^{255}$
+the bounds rise to $2^{150.44}$ visits and $16$~TiB. With the
+original cutoffs this last case requires over $2^{220.29}$ visits.
+\item Under the separate assumptions of Section~\ref{sec:projection},
+including a $1$~TiB cap on a retained array, every binary tree
+of individual bits has a merge with at least $2^{240}$ label
+pairs. One child has at least $2^{120}$ distinct mixed functions.
+The rule visits the entire Cartesian product before pruning.
+\end{enumerate}
+\end{theorem}
+
+The first proof bounds the number of nodes eliminated by
+polynomial roots. The second uses one outside bit to distinguish
+assignments inside a subtree. The two counts apply to different
+evaluations, so their ratio cannot establish a speedup.
+Proposition~\ref{prop:example} shows that the same distinctions
+can occur in a matrix of rank two.
+
+\clearpage
+\section{Scope of the asymptotic comparison}\label{sec:scope}
+The curve family affects the size of the scalar endpoint.
+The Fourier count can change even at a fixed endpoint. These
+changes enter different parts of the time bound. For the growth
+conditions below, write $n=3+\ceil{\lg q}$ and $X_n=\sqrt{n\lg n}$.
+The scale $X_n$ is asymptotically equivalent to
+$\sqrt{\ln q\,\ln\ln q}/\ln 2$. Figure~\ref{fig:costs} uses
+the latter expression throughout.
+
+\subsection{The curve family}
+The comparison uses the short-relation bound~\cite[Theorem~1.1]{SR}
+and its extension to larger degrees~\cite[Section~8]{FC}.
+Let $\pi$ denote the $q$-power Frobenius. For a polynomial-time
+computable integer envelope $w=w(n)$ with
+$\ceil{\sqrt n}\le w=o(X_n)$, the reported smaller constant
+applies to scalar Frobenius and to relations
+\[
+ \pi=[a]+[b]\phi,\qquad a,b\in\Z,\quad b\ne0,\quad
+ \phi\in\End_{\F_q}(E)\setminus\Z,\qquad
+ \deg_{\rm sep}\phi\le 2^w,\quad \deg_{\rm ins}\phi\le 2^{24w}.
+\]
+The two degrees are the separable and inseparable parts of the
+degree of the endomorphism. For ordinary curves the stated
+family includes endomorphism orders of discriminant $\Delta$
+with $\abs{\Delta}+1\le 4\cdot2^w$. The envelope is part of the
+hypothesis. The general-curve comparison continues to use
+$\sqrt{12}$. The finite theorems here use explicit endpoint
+inequalities, independently of these reported upper bounds.
+
+For example, suppose $q=p$ and $1-\pi=[A]-[B]\phi$ with $\phi$
+an automorphism. The degree norm and Hasse's bound~\cite[Chapters
+III and V]{Sil} give
+\[
+ |A|+|B|\ \ge\ \sqrt{\deg(1-\pi)}
+ =\sqrt{\#E(\F_p)}\ \ge\ \sqrt p-1.
+\]
+At least one endpoint exceeds $2^{126}$ in the range of
+Theorem~\ref{th:counts}. This explains the shorter endpoint in
+the count. The full endpoint assumption is stated separately.
+
+\subsection{A restriction on maps to a common curve}
+The degree norm also limits generalization of the comparison.
+Composing all maps with one dual isogeny reduces the question
+to small endomorphisms of the source.
+
+\begin{proposition}\label{prop:maps}
+Suppose $\End_{\F_q}(E)=\Z[\pi]$, put $\tau=\operatorname{tr}\pi$
+and assume $4q-\tau^2>0$. Let $f_i:E\to E'$ be nonconstant maps
+over $\F_q$ of degrees $\delta_i\le M$, where
+$M^2<(4q-\tau^2)/4$. If $\sum_i[c_i]f_i$ is constant on a
+cyclic subgroup of order $r$ and has nonzero differential, then
+\[
+ r\le \sum_i |c_i|\sqrt{\delta_1\delta_i}.
+\]
+\end{proposition}
+\begin{proof}
+Subtracting $f_i(O)$ gives isogenies $g_i$. The endomorphisms
+$\widehat g_1g_i$ have degree $\delta_1\delta_i$.
+For integers $u,v$ the norm is
+\[
+ \deg(u+v\pi)=(u+v\tau/2)^2+v^2(4q-\tau^2)/4 .
+\]
+Thus each composition is an integer $[a_i]$ with
+$|a_i|=\sqrt{\delta_1\delta_i}$. The sum of the translated maps
+is nonconstant by its differential. Its composition with the
+finite map $\widehat g_1$ remains nonconstant, even when that
+map is inseparable. Hence $\sum c_i a_i$ is a nonzero integer.
+It annihilates the cyclic subgroup, and the triangle inequality
+gives the claim.
+\end{proof}
+
+When $r=q^{1-o(1)}$ and $4q-\tau^2$ has order $q$, a family
+of $q^{o(1)}$ maps of degree $q^{o(1)}$ with coefficients bounded
+by $q^{1/2+o(1)}$ would violate this inequality. The common
+target and differential hypotheses are essential to this argument.
+
+\subsection{The interval cost of a Fourier count}
+In the notation of~\cite[Proposition~8.1]{Zh}, let $Y$ be the
+angular radix, $d$ the interval budget and $\ds=2^{O(\sqrt n)}$.
+The bounds compared in~\cite{FB} are $\ds Y^4$ frequencies with
+at most $d$ intervals and $\ds Y^2$ with at most $d+r$ intervals.
+Here $r$ is the number of long coordinates and can equal $d$.
+The local bound charges $n^{1/2}$ per interval. The ratio of the
+two displayed factors after that charge is
+\[
+ \frac{Y^2 n^{(d+r)/2}}{Y^4 n^{d/2}}=\frac{n^{r/2}}{Y^2}.
+\]
+Thus the smaller frequency count alone does not establish a
+uniform constant of $\sqrt8$. The separate improvement in the bound on array
+arithmetic from $\ds Y^{10}$ to $\ds Y^4$ leaves the local
+term $\ds Y^6 n^{d/2}$ unchanged~\cite{GS}.
+
+Other changes affect finite sizes at a fixed interval budget.
+For $h$ tables the reported period of a table indexed from zero
+to $m$ decreases from $8h(m+1)$ to $m+1$. At modulus $37$ the
+recorded least shell index for four labels in the $E_8$ lattice
+is $81$, while the original lattice needs at least $163$
+in the normalization of~\cite[Section~5]{FB}. These are
+table lengths and cutoffs. The number of intervals remains a
+separate quantity.
+
+An elementary obstruction quantifies one limitation of replacing
+two conditions by a single affine test. In the following statement
+each lattice point has unit weight. The strip must itself keep all
+the selected representatives short.
+
+\begin{proposition}[Affine strips]\label{prop:strips}
+Let $Y\ge4$ be an integer, $H=Y^2$ and $C\ge1$. For a bounded
+half-open interval $I$ and real $a,b$, write
+\[
+ f(k)=\#\{(u,v)\in\Z^2:u+Yv=k,\ au+bv\in I\}.
+\]
+On $-H\le k<H$ assume the counts are finite and $|u|\le CY$ on
+every counted pair. Then
+\[
+ \left|\sum_{0\le k<H}f(k)-\sum_{-H\le k<0}f(k)\right|
+ \le24CY .
+\]
+Consequently any identity $\mathbf 1_{k\ge0}=\sum_i c_i f_i(k)$
+there, with the same $C$, satisfies $\sum_i|c_i|\ge Y/(24C)$.
+\end{proposition}
+\begin{proof}
+If $b-aY=0$, finiteness forces zero counts. Otherwise the
+possible integers $v$ lie in a translate $\lambda k+I'$ with
+$\lambda=-a/(b-aY)$. For $w=|I'|$, the count equals $\floor w$
+plus the indicator of an arc of length $\delta=w-\floor w$
+on the circle, evaluated at $\lambda k$.
+
+The constant parts cancel. If all hits lie in a span of length
+at most $8CY$, the difference is at most $8CY+1$.
+Otherwise take the first and last hits $k_0,k_1$ and the least
+possible integers $v_0,v_1$ there. Their displacements from the
+interval endpoints differ by at most one, and
+$|v_i-k_i/Y|\le C$. Hence
+\[
+ \left|\lambda-\frac1Y\right|\le
+ \frac{2C+1}{k_1-k_0}\le\frac{3}{8Y}.
+\]
+In either run of $H$ consecutive indices, partition the progression
+into periods starting at the left boundary of the lifted arc.
+A complete period has $1/\lambda$ points up to an error of one
+and $\delta/\lambda$ hits up to the same error. There are at most
+$H\lambda+1$ complete periods. Each of at most two partial periods
+has at most $1/\lambda+1$ points. The discrepancy from $\delta H$
+is at most $2(H\lambda+1)+2(1/\lambda+1)\le7Y+4$.
+Twice this bound is at most $24CY$. The target indicator has
+discrepancy $H$, giving the coefficient bound by linearity.
+\end{proof}
+
+\clearpage
+\section{The finite cost of dense evaluation}\label{sec:dense}
+
+A center specifies a scalar range. A branch fixes a choice of
+ordinates on that range, and a node is an evaluation point on a
+branch. A node may require many Fourier tuples.
+We count each of these objects separately.
+For example, at the reference radix the finite comparison
+in~\cite[Section~4]{FC} reduces $142{,}607{,}456$ order centers
+to $442$ windows. The latter count becomes $4{,}704$ passes
+when the recovery passes are included. We first count a part
+of the work inside a \emph{single} window.
+
+\subsection{Assumptions and interpolation nodes}
+
+A live node is a distinct evaluation point where all the tested
+unit polynomials are nonzero. A visit is one processing of such
+a point on one branch. We assume the following arithmetic sizes
+from the dense schedules in~\cite{Zh,GD}. Stating the inequalities
+explicitly separates the counting proof from the choice of
+polynomial representation.
+
+\begin{enumerate}
+\item The scalar window has width $b_0B^k\ge2^{240}$ with $k\ge1$,
+odd radices $3\le b_0\le B$ and $B\ge5$. The processed endpoint has
+magnitude at least $2^\beta$ with $\beta=126$ or $255$. Its
+leading term has $j\ge1$ full quotients in an odd radix $Y\ge5$,
+so $Y^{j+1}>2^\beta$. The schedule retains the separate digit
+columns and processes each ordinate branch separately.
+\item For one fixed term, the $k$ digit weights $b_0 B^a$,
+$0\le a<k$, occur at the $j$ levels $Y^i$, $0\le i<j$.
+Equal integer multipliers may be shared. Distinct multipliers
+on the increasing chain are retained as distinct admissible
+point columns, each with two ordinate choices.
+\item On every branch the schedule uses
+$N=1+E_*+3K r_0 J$ distinct field elements, where $E_*\ge0$,
+$r_0\ge1$ and $J\ge2$ are integers. There are $2r_0$ nonzero
+polynomials of degree at most $K$ in the tests. The schedule
+visits every live node and stores at least one array of $K+1$
+fixed-width residues.
+\end{enumerate}
+
+To state the two size conventions, put
+\[
+ s_0=k+j-1,\qquad D=(B-1)/2,\qquad u=\floor{\sqrt{kD^2}},
+ \qquad A=48j(ku)^2,\qquad A_0=128s_0^2j(kD)^2 .
+\]
+The revised schedule assumes $K\ge Y^2 A$ and $J\ge A$.
+The original one assumes $K\ge Y^2 A_0$ and $J\ge16j A_0^2$.
+These are lower estimates for the prescribed cutoffs. In
+particular, the revised estimate uses the full sphere at energy
+$u^2$. For each digit that sphere includes the two vectors with
+just that entry equal to $\pm u$. Any fixed offset leaves at
+least one of their magnitudes at least $u$. This accounts for
+the $ku$ in the bound on the sum of individual caps.
+Restricting the sphere to a box could discard those vectors.
+The original estimate instead uses the full energy $kD^2$
+and the separate bounds on the $j$ upper indices
+\cite[Sections~5--6]{GD}.
+
+\begin{lemma}\label{lem:live}
+Subject to these assumptions there are more than
+$2^{s_0}K(3J-2)$ visits. One array takes at least $32(K+1)$ bytes.
+\end{lemma}
+\begin{proof}
+The multipliers $b_0B^a Y^i$ contain a strictly increasing chain
+of length $s_0$. Increase $a$ at $i=0$, then increase $i$ with
+$a=k-1$. Hence at least $2^{s_0}$ branches occur. On each
+branch the union of all the root sets has size at most $2Kr_0$.
+The surviving count is at least
+\[
+ 1+E_*+Kr_0(3J-2)>K(3J-2).
+\]
+A residue modulo $p>2^{255}$ requires at least 32 bytes
+in fixed-width storage. This proves the storage assertion.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{th:counts}, part 1]
+In the revised case substitute $K=Y^2 A$ and $J=A$ in the
+lower estimates of Lemma~\ref{lem:live}. In the original case
+substitute $K=Y^2 A_0$ and $J=16j A_0^2$. For fixed $k,j$ all
+four estimates are nondecreasing in $B$ and $Y$. Enlarge the
+domain to independent odd integers at least five satisfying
+\[
+ B^{k+1}\ge2^{240},\qquad Y^{j+1}\ge2^\beta .
+\]
+The least allowed values suffice. Once $k=240$ or $j=\beta$,
+the corresponding least radix is five and increasing that
+index cannot lower any estimate. Thus the finite rectangle
+$1\le k\le240$, $1\le j\le\beta$ suffices.
+
+Table~\ref{tab:nodes} gives the results of the integer comparisons.
+In each row the two columns are minimized separately. For example,
+the revised short-endpoint lower estimates have minima
+\[
+ 82\,229\,212\,021\,621\,158\,370\,344\,565\,731\,047\,428\,325\,376
+ \quad\text{and}\quad 8\,799\,528\,960\,000
+\]
+for visits and bytes, respectively, using $32K$ for the latter.
+Raising the first integer to the hundredth power gives more than
+$2^{13591}$. The second exceeds $8\cdot 2^{40}$.
+\end{proof}
+
+\begin{table}[ht]
+\centering\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Size convention & $\beta$ & Lower bound on $\lg(\text{visits})$ &
+ Lower bound on bytes\\
+\midrule
+Original &255&220.29&$21\,087\,534\,490\,009\,600$\\
+Revised  &255&150.44&$17\,762\,012\,160\,000$\\
+Revised  &126&135.91&$8\,799\,528\,960\,000$\\
+\bottomrule
+\end{tabular}
+\caption{One dense array and one term in one window. Logarithms are
+rounded down. The two minima in a row need not occur together.}
+\label{tab:nodes}
+\end{table}
+
+Even the smallest storage estimate exceeds both 64~GiB and
+1~TiB. This charge assumes the array is materialized. If distinct
+nodes do not exist, or if the calculation exits before reaching
+the window, the stated schedule does not run. The preprint
+permits a fallback at bounded sizes~\cite[Section~10]{Zh}.
+
+\subsection{One interval within a node}\label{sec:interval}
+A second count illustrates the effect of retaining a complete
+product of frequency ranges. In the literal evaluation of
+Sections~8.2 and~9 of~\cite{Zh}, consider a nonempty call
+with at least one integer interval. Count all the displayed
+grids and box paths, repeated tests included. A frequency tuple
+selects one index from each range in a product.
+
+\begin{proposition}\label{prop:tuple}
+Under this convention, one such call visits more than $2^{682}$
+frequency tuples, counting only one path per short box.
+\end{proposition}
+\begin{proof}
+For completeness we give the integer certificate
+of~\cite[Section~2]{FC}. At the smallest call, with one interval
+of length one and nonnegative precision and mass exponents
+set to zero, the grid count is bounded below by
+$G=22\cdot41985\cdot5374569$. The upper endpoint of the
+second box coordinate is at least $H=231070672693664$.
+The sizes increase weakly with the interval count, lengths,
+mass bound and precision. The path with lower endpoints, all
+differences retained, the old argument in each difference and
+terminal vector zero is present in the unpruned expansion.
+Its first eight level moduli at the smallest size are
+\[
+ (T_i)_{i=1}^8=(736165,14885,1445,401,145,101,65,65).
+\]
+There are two quadratic tests per level, the initial ball and
+the final equality. With $h=18$ and $H_i=\floor{8T_i^2/3}$,
+the product of their lengths is at least
+\[
+ W=(8h)^h(2H^2+1)\prod_{i=1}^8(H_i+1)(T_iH_i+1).
+\]
+Direct integer comparison gives $W>2^{640}$ and $GW>2^{682}$.
+\end{proof}
+
+An interval call need not occur at every live node. Further,
+a direct quadrature can omit the box expansion entirely.
+Thus Proposition~\ref{prop:tuple} neither multiplies automatically
+with Table~\ref{tab:nodes} nor prices a Gaussian evaluation.
+
+\section{Direct projection and equality of labels}\label{sec:projection}
+
+The coefficient formulation of~\cite{DP} replaces dense
+interpolation and auxiliary integer reconstruction by one
+coefficient per branch and summand. At the level of a polynomial
+$G$ of degree at most $K$, the functional is
+$G(1)=[t^K]\bigl(G(t)/(1-t)\bigr)$. In the finite-field formulation the
+intermediate values are series in
+\[
+ R=F[t]/(t^{K+1}),\qquad F=\F_p\ \text{or}\ \F_{p^2}.
+\]
+The degree bound and the cost of forming the series are separate
+questions. We count what happens when the mixed unit factors of
+the binary expression are grouped by exact equality. The count
+will use no interpolation nodes.
+
+\subsection{A merge in a binary tree}\label{sec:tree}
+
+A leaf of a binary tree represents one bit. At a subtree $I$,
+write $x$ for the assignment on $I$ and $y$ for the assignment
+on its entire complement. The mixed factor $M_I(x,y)$ is the
+product of all the unit factors that cross this cut. A pair of
+bits with mixed base $U$ contributes $U^{x_i y_j}$. Thus
+$M_I(x,0)=M_I(0,y)=1$. Let $D_I$ denote the number of different
+functions $M_I(x,\cdot)$ as $x$ varies.
+
+The rule studied here labels assignments on the full binary cube.
+Unequal mixed functions must have different labels, and a merge
+visits every pair of child labels. Ancillary information can refine
+the labels. Feasibility restrictions and cancellation are applied
+after the pair visit. Only the unit product is tested on the full
+cube, so no value of the complete summand at an inadmissible
+assignment is needed.
+
+\begin{definition}\label{def:witness}
+Mark $m$ scalar bits and $m$ Laurent bits. At any subtree missing
+at least one marked bit of each kind, fix all other inside bits
+to zero and vary the marked scalar bits inside the subtree. The first separation
+condition requires these mixed functions to be distinct.
+Interchanging the two kinds of bit gives the second condition.
+\end{definition}
+
+\begin{theorem}[Cartesian merge]\label{th:tree}
+For $m\ge2$ under Definition~\ref{def:witness}, every binary
+tree has siblings $B,C$ such that
+\[
+ D_BD_C\ge2^m,\qquad
+ \max(D_B,D_C)\ge 2^{\ceil{m/2}} .
+\]
+\end{theorem}
+\begin{proof}
+Take an inclusion-minimal subtree that contains all marked bits
+of either kind. It exists at the latest at the root, and it is
+not a leaf since $m\ge2$. Each child $I$ is missing at least one
+marked bit of each kind. If it contains $s_I$ scalar and $w_I$
+Laurent bits, the two separate injections give
+$D_I\ge2^{\max(s_I,w_I)}$. Consequently
+\[
+ \max(s_B,w_B)+\max(s_C,w_C)
+ \ge\max(s_B+s_C,w_B+w_C)=m.
+\]
+At least one of the integer exponents on the left is at least
+$\ceil{m/2}$. This gives both assertions.
+\end{proof}
+
+The two injections use different sets of assignments. The proof
+does not assert $D_I\ge2^{s_I+w_I}$. For $m=1$ the minimal
+subtree could be a leaf. Definition~\ref{def:witness} alone then
+gives no distinction at that leaf. If the marked Laurent bit
+also distinguishes the two values of the marked scalar leaf,
+its parent supplies the required two pairs.
+
+\subsection{Verifying the separation hypotheses}\label{sec:instances}
+We describe the assumptions that link the abstract tree to the
+finite count. The Laurent indices are the integer exponents of
+the angular variables in a series expansion. The following
+conditions refer to the full binary representation of one leading
+term in~\cite[Sections~5--7]{DP}.
+
+\begin{enumerate}
+\item The scalar digits are offset binary words of odd radices
+$B_a\ge3$ with $\prod_a B_a\ge2^{240}$. Padded assignments remain
+in the comparison domain. There are $j\ge1$ full quotient words
+with common odd radix $Y\ge3$ for the endpoint expansion,
+$Y^{j+1}>2^\beta$ and $\beta\ge126$. Put $D=Y^2-1$.
+Each quotient has one Laurent word with a padded range of
+$W$ values, where
+\[
+ W=2^{\ceil{\lg(2\floor{\sqrt{D^2/4+2DK}}+1)}} .
+\]
+\item The order and storage assumptions are
+\[
+ 1200jD\le K,\qquad K+1\le2^{35},\qquad
+ \big((B_a-1)/2\big)^2\le 4(K+1)/D .
+\]
+The upper bound charges at least 32 bytes per element of one
+array under a cap of 1~TiB. It even grants this price to an
+extension-field element. These order assumptions are specific
+to this representation.
+\item For each row of quotient positions and each column of
+scalar positions, the corresponding point parameters are distinct
+within the list being tested. Specifically, an outside bit test
+on two partial assignments gives a product of units with one
+exponent for each differing word. Up to signs these exponents are
+the partial-word differences times a common power of two.
+There may be one extra anchor parameter. A column shift adds
+a fixed linear combination of the other differences to the anchor
+exponent alone. If the anchor is itself a word, its own coefficient
+is unchanged.
+\item For each such test, the unshifted parameters, including
+the anchor where needed, satisfy the separation certificate of
+Appendix~\ref{app:sep}. In particular, a product equal to one
+through degree $K$ forces all the exponents to vanish modulo $p$.
+\end{enumerate}
+
+The third condition expresses the rectangular array of mixed
+powers. For a fixed quotient $i$ and digit $a$, bit positions
+$h,\ell$ in the two words contribute the power $2^{h+\ell}$
+of the corresponding unit, up to orientation and anchor adjustment.
+Holding the outside assignment at just one nonzero bit tests a
+single row or column. Distinct integer multipliers alone would
+not establish the required distinctness of point parameters.
+
+\begin{proof}[Proof of Theorem~\ref{th:counts}, part 2]
+The scalar widths supply 240 bits. The order bounds imply
+$Y<2^{13}$. If $j\le8$ then $Y^{j+1}<2^{117}$, so $j\ge9$
+and $K\ge86{,}400$. We have
+\[
+ W\ge2\sqrt{2DK}-1>64Y^2,\qquad
+ j\lg W>6j+\frac{2\beta j}{j+1}>240.
+\]
+Indeed $(64Y^2+1)/D\le577/8<\sqrt{8\cdot1200\cdot9}$.
+Choose 240 bits of each kind. The padded scalar words have at
+most 19 bits by the last inequality of condition 2. The Laurent
+words have at most 33 bits since $D<2^{26}$ and $K<2^{35}$.
+
+Suppose two assignments in the first test of
+Definition~\ref{def:witness} give the same function. Set one
+outside Laurent bit to one and the others to zero. The ratio
+of the two values is one. Its product expression uses at most
+241 point parameters, counting the anchor. The strict threshold
+in Appendix~\ref{app:sep} is at most
+$15\cdot241+241\cdot240/2=32{,}535<K$.
+The nonanchor exponents vanish modulo $p$. Two is invertible
+and every partial-word difference has magnitude below $p$.
+The differences therefore vanish as integers. The anchor equation
+now gives the same conclusion for its own word, if present.
+Binary uniqueness recovers every selected bit. For the second
+test, use one outside scalar bit and the column condition in
+place of the row condition. This verifies both injections.
+Theorem~\ref{th:tree} and the Cartesian rule finish the proof.
+\end{proof}
+
+The result counts a pair once even if all arithmetic for that
+pair is free. If all labels of the larger child are stored at
+once, even one bit per label costs $2^{117}$ bytes. The pair
+bound itself imposes no simultaneous storage requirement.
+
+\subsection{The separate cost of numerical precision}
+The field calculation and a numerical evaluation of the same
+coefficient carry different costs. In the fixed-point estimate
+of~\cite[Section~7.2]{DP}, write $N_s$ for the sample count,
+$P_*$ for the fractional precision of one sample, and $H$ for
+the prescribed bit bound on the coefficient mass. The sufficient
+precision rule there implies $N_s P_*\ge K(H+6)$. The reported
+lower estimates for this product, expressed as storage for one
+component at $N_s=1$, are $29.60$~TiB for the short endpoint
+and $121.67$~TiB for the full endpoint, rounded down.
+Even granting a single component all of a 1~TiB budget requires
+at least 30 and 122 samples, respectively, under that rule.
+These are consequences of a specified precision allocation.
+They do not apply to the arithmetic in $R$.
+
+\section{When does a label count determine rank?}\label{sec:rank}
+
+A cut matrix compares a subtree with its entire complement.
+For siblings $B,C$, that complement contains both the other
+child and all the variables outside the parent. Thus $D_BD_C$
+is a product of row counts from two different matrices. The
+interaction of $B$ with $C$ alone may have far fewer rows.
+
+\subsection{Complete character tables}
+There is a setting in which the row count does give the rank.
+Let $G,H$ be finite abelian groups and
+$\chi:G\to\widehat H$ a homomorphism into the complex character
+group. Consider the complete matrix $A_{x,y}=\chi(x)(y)$,
+indexed by $G\times H$. Put $D=|\im\chi|$.
+
+\begin{proposition}\label{prop:char}
+The complex rank of $A$ is $D$. All its nonzero singular values
+are $\sqrt{|G||H|/D}$. Every approximation of rank at most
+$r\le D$ has relative Frobenius error at least $\sqrt{1-r/D}$.
+\end{proposition}
+\begin{proof}
+Summing the ratio of two different characters over $H$ gives
+zero, since translation by an element on which they differ
+changes that sum by a nontrivial factor. Each character occurs
+$|G|/D$ times. The Gram matrix therefore consists, after a
+permutation, of $D$ constant blocks of size $|G|/D$ with all
+entries $|H|$. This gives the singular values. Orthogonal
+projection onto an $r$-dimensional row space retains at most
+$r/D$ of the squared norm.
+\end{proof}
+
+The proof relies on summation over \emph{all} of $H$ with equal
+multiplicities. In particular, restricting to a binary domain
+can remove the orthogonality. A low cost for the complete
+sum with particular weights is also consistent with a large
+rank for the unweighted matrix.
+
+\subsection{Coefficient matrices}
+Write $Q=|F|$ in this subsection. The field matrix
+\[
+ \widetilde M_I(x,(y,d))=[t^d]M_I(x,y),\qquad 0\le d\le K,
+\]
+retains all coefficients of the mixed functions. It has $D_I$
+distinct rows and a column of ones at $(y,d)=(0,0)$. If its
+rank is $r$, the row space intersects the hyperplane where this
+coordinate is one in an affine space of dimension $r-1$. Hence
+\begin{equation}\label{eq:rank}
+ D_I\le Q^{r-1},\qquad
+ r\ge1+\ceil{\log_Q D_I}.
+\end{equation}
+At the large child we know $D_I\ge2^{120}$. On the cut of
+the scalar bits against the Laurent bits, the one-bit test of
+Section~\ref{sec:instances} directly distinguishes $2^{240}$
+scalar assignments. For
+$Q>2^{255}$, either lower count alone gives just $r\ge2$
+in~\eqref{eq:rank}.
+
+Two other field matrices retain less information.
+Specialization modulo $t$ kills all nilpotent terms. Selection of
+$[t^K]$ is merely linear and may even destroy the column of ones.
+The next example tests both operations while retaining the exact
+separation in Definition~\ref{def:witness}.
+
+\begin{proposition}\label{prop:example}
+Let $K\ge3$, $m\ge2$ and $2^m<p$. There are mixed products
+satisfying the two separation conditions for every binary tree
+on $m$ bits of each kind, for which the unpacked matrix on the
+cut between the two kinds has rank two, the constant matrix has
+rank one and the degree-$K$ matrix has rank zero.
+\end{proposition}
+\begin{proof}
+View $x,y\in\{0,\ldots,2^m-1\}$ as elements of $F$. Let $h=K-1$.
+Since $2h\ge K+1$, in $R$ we have
+\begin{equation}\label{eq:toy}
+ 1+t^hxy
+ =\prod_{i,j=0}^{m-1}
+ \left(1+t^h2^{i+j}\right)^{x_i y_j},
+\end{equation}
+where the subscripts denote binary digits. All products of two
+positive-degree terms vanish. Setting just the outside bit
+$y_j$ to one distinguishes all partial words $x$ supported in
+the subtree, since $2^j\ne0$ in $F$ and $2^m<p$. The converse
+test is identical. This works across any cut.
+
+The only nonzero coefficient matrices are the all-ones matrix
+at degree zero and $(xy)_{x,y}$ at degree $h$. Their horizontal
+concatenation has rank two since the functions $1,x$ are
+independent and both occur as columns. The top coefficient
+vanishes. Taking $h=K$ instead gives rank one for the top
+coefficient with all the same distinctions.
+\end{proof}
+
+In a tree combining all $x$ bits first, the merge completing
+that set has two children with no mutual factors in~\eqref{eq:toy}.
+Its sibling interaction is the all-ones matrix. The Cartesian
+rule nevertheless visits at least $2^m$ pairs. This example
+uses abstract units. It establishes the limit of the inference
+from label counts and supplies no rank estimate from above for
+the actual elliptic matrix.
+
+\pa{A different field-linear map}
+Expanding both the inputs and outputs of multiplication by a
+matrix over $R$ gives yet another notion of rank. For two
+distinct normalized rows choose a column on which the entries
+$a,b$ differ. Together with the column of ones this gives a block
+equivalent over $R$ to $\operatorname{diag}(1,b-a)$. Write
+$b-a=t^s u$ with $u$ a unit and $0\le s\le K$.
+Multiplication by $t^s u$ on $R$ has $F$-rank $K+1-s$.
+The block therefore has $F$-rank $2(K+1)-s\ge K+2$.
+It acts on two full input series. This explains the difference
+from the rank of $\widetilde M_I$.
+
+\section{A lower bound for general Gaussian sums}\label{sec:gauss}
+
+The preceding lower bounds depend on specified loops. For the
+inner problem there is a different kind of obstruction, one that
+applies to all deterministic algorithms under a counting hypothesis.
+Write $\ETH$ for the counting exponential time hypothesis. We
+use the consequence that counting independent sets of a sparse
+simple graph on $v$ vertices cannot be done deterministically in
+$2^{o(v)}$ time~\cite[Theorem~1.2 at $\xi=1$]{Cur}.
+
+\begin{theorem}\label{th:hard}
+Assume $\ETH$. No deterministic algorithm approximates every sum
+\[
+ \mathcal G=\sum_{z\in\Z^s}
+ \exp\left(-\pi\sum_{i=1}^s a_i z_i^2\right)
+ (-1)^{\sum_{\{i,j\}\in\mathcal E}z_i z_j}
+\]
+to absolute error $2^{-P}$ in time $2^{o(s)}$ times a polynomial
+in the input length and $P$. This holds for positive rational
+$a_i$, polynomial $P$, and $\mathcal E$ the edges of the
+bipartite incidence graph of a sparse simple graph.
+\end{theorem}
+
+The sign records whether two endpoints have different parities.
+After summing the variables attached to edges, a subset of the
+vertices contributes a weight determined by its degree sum and its
+cut size. These two statistics are equal precisely for independent
+sets. We separate them as digits of a single integer.
+
+\begin{proof}
+Let $G=(V,E_G)$ have $v$ vertices and $e$ edges. Remove isolated
+vertices, each of which contributes a factor two to the count.
+The empty graph is immediate. Put
+\[
+ A_i(t)=\sum_{\substack{u\in\Z\\u\equiv i\bmod 2}}e^{-\pi t u^2},
+ \quad i=0,1,\qquad \rho(t)=\frac{A_1(t)}{A_0(t)} \quad (t>0).
+\]
+Use damping $a_u$ at vertex $u$ and damping $b$ at every edge.
+For an edge joining two vertices of equal parity, summing the
+edge variable contributes $A_0(b)+A_1(b)$. For unequal parities
+it contributes $A_0(b)-A_1(b)$. Poisson summation for the ordinary
+and alternating Gaussian gives
+\[
+ \frac{A_0(b)-A_1(b)}{A_0(b)+A_1(b)}
+ =\rho(1/(4b)).
+\]
+Indeed the dual sums run over the half-integer and integer
+translates, respectively, with a common factor $b^{-1/2}$.
+In particular the ratio lies in $(0,1)$.
+
+With $Z=(\prod_{u\in V}A_0(a_u))(A_0(b)+A_1(b))^e\ge1$,
+the normalized sum is
+\begin{equation}\label{eq:graph}
+ \mathcal G/Z=\sum_{U\subseteq V}
+    \left(\prod_{u\in U}\rho(a_u)\right)\rho(1/(4b))^{c(U)},
+\end{equation}
+where $U$ is the set of vertices with odd values and $c(U)$ counts edges
+with one endpoint in $U$.
+
+Let $d_u$ be the degree of $u$ and $d(U)=\sum_{u\in U}d_u$.
+Set $L=v+1$, $X=2^{-L}$, $h=2e+1$ and $D=2e+he$.
+The ideal ratios $\rho(a_u)=X^{d_u}$ and $\rho(1/(4b))=X^h$ give
+\[
+ \sum_{U\subseteq V} X^{d(U)+hc(U)}.
+\]
+Each exponent is at most $D$ and identifies both statistics,
+since $0\le d(U)<h$. Each coefficient is at most $2^v<2^L$.
+Multiplication by $2^{LD}$ therefore gives an integer whose
+base-$2^L$ digits have no carries. Now $d(U)-c(U)$ counts
+each edge internal to $U$ twice. The digits at positions
+$D-(h+1)c$, $0\le c\le e$, sum to the independent-set count.
+
+\pa{Rational data and precision}
+Take $P=LD+v+\ceil{\lg(v+e+2)}+12$. For each desired value
+$2^{-p_0}$, with $p_0\in\{Ld_u:u\in V\}\cup\{Lh\}$,
+the continuous function $\rho$ takes values above and below the
+target at $1/2$ and $p_0+2$. At the first endpoint the two
+terms at $\pm1$ and a geometric bound on the even tail give
+$\rho>1/4$. At the other endpoint the whole odd sum is at most
+$2e^{-\pi(p_0+2)}/(1-e^{-\pi(p_0+2)})<2^{-p_0}$.
+For $t\ge1/2$, differentiation of the absolutely convergent sums
+gives $|\rho'(t)|\le2\pi\sum_{j\ge1}j^2e^{-\pi j^2/2}<20$,
+using $A_0\ge1$ and $\rho\le1$.
+
+Bisect with certified value intervals of radius below $2^{-P-3}$.
+If the interval contains the target, the midpoint argument
+suffices. Otherwise retain opposite endpoint signs. The derivative
+bound gives an argument of error at most $2^{-P}$ in value
+after $O(P+\lg(p_0+2))$ bisections. No monotonicity is required.
+Take the reciprocal exactly when specifying $b$.
+
+All one-dimensional computations have polynomial bit cost.
+For $t\ge1/2$ the Gaussian tail permits $O(\sqrt{P+1})$ terms.
+For the edge normalizer, $b\ge1/(4(Lh+2))$ still gives a
+polynomial truncation bound by the tail integral. Evaluating the
+exponential to polynomially many bits and accumulating with
+guard bits thus suffices for relative error $2^{-P}$ in $Z$.
+
+Since all ratios lie in $[0,1]$, telescoping the products
+in~\eqref{eq:graph} bounds the error from the chosen ratios by
+$2^v(v+e)2^{-P}$. Absolute error $2^{-P}$ in $\mathcal G$
+and the stated relative error in $Z$ contribute at most
+$2(1+2^v)2^{-P}$ more. After scaling by $2^{LD}$ the total is
+below $1/4$, leaving room for rounding. One call at the stated
+precision recovers the desired integer. For sparse graphs
+$s=v+e=O(v)$, so the assumed running time would contradict
+the cited consequence of $\ETH$.
+\end{proof}
+
+The theorem requires a solver for \emph{every} incidence graph
+in the class. There is no assertion that these graphs occur
+in the elliptic calculation. Nor does the asymptotic hypothesis
+give a numerical lower bound in any fixed dimension.
+
+\section{Measurements of individual sums}\label{sec:measure}
+
+Two experiments illustrate why dimension alone is a poor
+predictor of the cost of one sum. The first fixes the dimension
+and changes the width. The second varies the dimension while
+keeping the number of distinct characters bounded. We report
+the recorded measurements in~\cite{GS,GD}. Both experiments ran
+on an Apple M5 Max.
+
+\subsection{Fixed dimension, varying width}
+
+The reference recursion follows Appendix~A of~\cite{Zh}.
+In dimension $s$ a full round calls for $(2^{s+1}-1)2^s$
+tables, counting the shared diagonal entry once. The revised
+bound of~\cite[Theorem~1.1]{GS} is $2s$ tables. At $s=3$ the
+count falls from 120 to six. A complete parity table of rank
+$2s$ still contains $4^s$ entries.
+
+For the three-dimensional tests the real quadratic form is
+$4^{-w}I_3$. The same three dense symmetric rational phases
+were used at each width. For each method we report the median of
+the three per-input median times. The program used C++17, Apple Clang 21 with
+\texttt{-O3}, one warm-up and three timed repetitions with
+rotating order. The two recursions use the same routine for
+linear phases.
+
+\begin{center}
+\small
+\begin{tabular}{@{}rrrrr@{}}
+\toprule
+$w$ & Reference (ms) & Revised (ms) & Direct (ms) &
+Largest absolute difference\\
+\midrule
+1 &90.06 &2.33 &0.20 &$4.46\cdot10^{-15}$\\
+3 &284.61&7.41 &15.39 &$1.15\cdot10^{-13}$\\
+5 &516.28&14.17&1\,153.21 &$2.19\cdot10^{-12}$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+At $w=5$ the ratios of reference to revised times on matched
+inputs range from $35.8$ to $37.1$. At $w=1$ direct summation
+wins on all three inputs. The last column compares either
+recursion with compensated direct summation in double precision.
+It measures agreement between implementations.
+
+\subsection{Fixed character counts, varying dimension}
+
+The second experiment uses synthetic phases modulo eight.
+In one family all pairs interact, yet at most 64 characters
+occur across each prefix cut. In the other, the interaction of
+three central variables with the rest has eight characters.
+The two families are specified in~\cite[Section~3]{GD}.
+
+\begin{center}
+\small
+\begin{tabular}{@{}rrrr@{}}
+\toprule
+Dimension & Dense phase (s) & Three central variables (s) &
+Larger peak (MiB)\\
+\midrule
+16 &0.00259&0.00067&27.91\\
+64 &0.01013&0.00169&27.91\\
+256&0.04731&0.00640&28.04\\
+1024&0.51704&0.05774&28.79\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Each run timed one call after imports in a fresh process using
+Python 3.14.5 and python-flint 0.9.0. Peak resident memory
+includes the interpreter and is rounded up. At dimension 1024
+the calculation used 2272 working bits. The reported absolute
+error bound below $2^{-128}$ includes the tail estimate and
+the computed Arb ball radii~\cite{Arb}. The number of characters
+depends on the chosen phases. Its size in an arbitrary elliptic
+sum cannot be inferred from these timings.
+
+\section{Conclusion and Open Questions}
+
+The short Frobenius relation reduces the leading constant from
+$\sqrt{12}$ to $\sqrt6$ on the stated families. At 256 bits,
+direct projection eliminates the dense interpolation loop,
+but both evaluation rules still exceed $2^{128}$ visits under
+their respective assumptions.
+
+Which properties of the elliptic mixed functions determine the
+rank of their coefficient matrices? How does restricting the domain
+to assignments of nonzero weight affect the number of distinct
+rows? Finally, for which families of Gaussian sums does the
+character count stay small as dimension grows?
+
+\appendix
+\section{A separation certificate for products of units}\label{app:sep}
+
+The count in Section~\ref{sec:instances} uses an implication about
+products of truncated units. We isolate its differential hypothesis
+from~\cite[Section~5]{DP} so the role of the characteristic is
+explicit. The argument bounds the vanishing order of a Wronskian
+of auxiliary functions.
+
+Let $F$ have characteristic $p>3$. Allow a field extension for
+the following identities. Use a local parameter $S$ with
+$\ord_S t=1$, and let $U_1,\ldots,U_r$ be units, $r\ge1$.
+Suppose that a common scalar series $c(S)$ and a common linear
+differential operator $\mathcal L$ of order at most two with
+regular coefficients satisfy
+\begin{equation}\label{eq:cert}
+ \mathcal L\bigl(c(S)\log(U_i(S)/U_i(0))\bigr)
+ \equiv h_i(S)=C_i(S)/y_i(S)^3 \pmod {S^{K-1}} ,
+\end{equation}
+where
+\[
+ y_i(S)^2=\lambda_i(S-s_i),\quad
+ \lambda_i s_i\ne0,\quad \deg C_i\le14,\quad C_i(s_i)\ne0
+\]
+and the $s_i$ are pairwise distinct. The logarithm is truncated
+through degree $K$. Changes in the representative above that
+degree can affect only orders at least $K-1$ in~\eqref{eq:cert}.
+
+\begin{proposition}\label{prop:separate}
+Set $N=(p-3)/2$. Assume~\eqref{eq:cert} and
+\[
+ 15r\le N,\qquad 15r+r(r-1)/2<K<p .
+\]
+If $\prod_i U_i^{n_i}=1\bmod t^{K+1}$ for integers $n_i$, then
+$p$ divides every $n_i$.
+\end{proposition}
+
+\begin{proof}
+The product of the constant terms to the same powers is one.
+Normalize the units and take the logarithm. Additivity holds
+through degree $K$ since $1,\ldots,K$ are invertible in $F$.
+Applying the common operator after multiplication by $c(S)$ gives
+\[
+ \sum_i n_i h_i=O(S^{K-1}).
+\]
+Put $P_i=C_i(S)(\lambda_i(S-s_i))^N$. Then $h_i=y_i^{-p}P_i$.
+Since the derivative of $y_i^{-p}$ is zero, this unit factors out
+of the $i$th column of the Wronskian at derivative orders
+$0,\ldots,r-1$.
+
+Each $P_i$ is nonzero and belongs to the span of the powers
+$(S-s_i)^{N+j}$ for $0\le j\le14$. These $15r$ powers together
+are independent. Indeed, differentiating $(S-z)^{N+14}$ in $z$
+through order 14 at each $s_i$ gives all the powers up to
+nonzero factors. Expanding in $S$ gives the corresponding
+evaluations of the derivatives of the monomials in $z$ of
+degrees $0,\ldots,N+14$. All binomial factors are units since
+$N+14<p$. The first $15r$ monomials already span arbitrary
+derivative data by the Chinese remainder theorem modulo the
+coprime polynomials $(z-s_i)^{15}$ and invertibility of $14!$.
+
+It follows that the $P_i$ are independent. By constant column
+operations give them distinct degrees less than $p$. In the
+Wronskian the leading coefficient is the product of the leading
+coefficients times the Vandermonde determinant of those degrees,
+up to sign~\cite[Lemma~1]{BD}. It is nonzero. This degree
+restriction is essential in positive characteristic.
+
+In the original columns the determinant has degree at most
+$r(N+14)-r(r-1)/2$. The $i$th column is divisible by
+$(S-s_i)^{N-r+1}$. Removing all these factors leaves degree
+at most $14r+r(r-1)/2$. The removed factors and the $y_i^{-p}$
+are units at zero, so the Wronskian of the $h_i$ has order
+at most this last bound. If some $n_i$ were nonzero in $F$,
+replacing that column by the indicated combination would multiply
+the determinant by $n_i$. Its order would be at least $K-r$
+after up to $r-1$ derivatives. This is a contradiction.
+\end{proof}
+
+In the elliptic application the $s_i$ are the roots of the
+affine functions $S\mapsto f_S(x_i)$ for the tested abscissas.
+Section~\ref{sec:instances} requires the certificate for every
+test from one admissible choice of parameters. The limit of 241
+counts points in a single test. The union of all tested lists
+can be larger. The independence argument in the proof concerns
+the $P_i$ and $h_i$. An additive dependence among rows of a mixed
+matrix gives no such multiplicative identity in the $U_i$.
+
+\section{Verification and evidence}\label{app:checks}
+
+\pa{Formal results}
+The supplementary files use Lean 4.37.0 and import only
+\texttt{Std}. They use the library's arithmetic on natural numbers,
+finite indices and lists, including the bound on the length of
+a duplicate-free list of values in a finite range. The printed
+axiom dependencies are contained in \texttt{propext},
+\texttt{Classical.choice} and \texttt{Quot.sound}.
+
+\begin{itemize}
+\item \texttt{Cuts.nodeBudget} proves $K(3J-2)<N-z$ over the
+naturals for $r_0\ge1$, $J\ge2$, $N=1+E_*+3Kr_0J$ and
+$z\le2Kr_0$. Lemma~\ref{lem:live} supplies the polynomial root
+bound and the branch count separately.
+\item \texttt{MergeAudit.labelCount} deduces $2^s\le D$ from an
+injection of $\mathrm{Fin}(2^s)$ into $\mathrm{Fin}(D)$.
+\texttt{MergeAudit.rootSeparated} extracts the root condition
+from the recursive separation hypothesis.
+\texttt{MergeAudit.atMerge} proves the two bounds of
+Theorem~\ref{th:tree} when the parent reaches the threshold
+in one class and neither child does. It assumes both injections
+at every subtree below threshold.
+\item \texttt{MergeAudit.firstCovered} proves existence of such
+siblings by induction for a finite binary tree whose root reaches
+a threshold $m>1$. \texttt{MergeAudit.audit240} specializes to
+240 leaves of each marked kind. The formal counts are natural
+numbers attached to the nodes. Interpreting them as $D_I$ requires
+the two injections proved in Section~\ref{sec:instances}. The rule
+charging each pair is an additional assumption.
+\item For the reduction in Theorem~\ref{th:hard},
+\texttt{Cuts.independentBit} verifies
+$x+y=((x+y)\bmod2)+2xy$ for bits.
+\texttt{Cuts.decode} recovers $d,c$ as remainder and quotient
+from $d+hc$ when $d<h$. Given $a=b+2t$ over the naturals,
+\texttt{Cuts.productCount} proves $a=b$ if and only if $t=0$.
+\end{itemize}
+
+The formal proofs cover these statements only. The curve and
+series hypotheses, the Wronskian argument, the rank statements
+and the full counting reduction are mathematical arguments
+outside the Lean development.
+
+\pa{Numerical evidence}
+The supplementary script \texttt{checks.py} checks the values in
+Figure~\ref{fig:costs}, the rounding of the recorded integer minima,
+the interval product, the timing summaries and the ranks of small
+instances of Proposition~\ref{prop:example}. It reads the original measurements
+and aggregate enumeration results. It does not repeat the
+benchmarks or the minimization. The comparison of asymptotic
+constants in Section~\ref{sec:scope} uses the stated bounds in
+the cited manuscripts.
+
+\begin{thebibliography}{99}
+\small
+\raggedright
+\bibitem{BD} A. Bostan and P. Dumas.
+\href{https://mathexp.eu/bostan/publications/BoDu10.pdf}{Wronskians
+and linear independence}.
+\emph{American Mathematical Monthly} 117 (2010), 722--727.
+
+\bibitem{Cur} R. Curticapean.
+\href{https://arxiv.org/abs/1511.02910}{Block interpolation:
+a framework for tight exponential-time counting complexity}.
+arXiv:1511.02910v2.
+
+\bibitem{Arb} F. Johansson.
+\href{https://arxiv.org/abs/1611.02831}{Arb: efficient arbitrary-precision
+midpoint-radius interval arithmetic}. arXiv:1611.02831.
+
+\bibitem{Sil} J. H. Silverman.
+\href{https://doi.org/10.1007/978-0-387-09494-6}{\emph{The Arithmetic of
+Elliptic Curves}}. Second edition. Graduate Texts in Mathematics
+106, Springer, 2009.
+
+\bibitem{Zh} K. Zhang.
+\href{https://hexagonmath.org/pdf/2612.02490v1}{\emph{Elliptic Curve
+Discrete Logarithms in $L[1/2]$ Time}}. Hexagon 2612.02490v1, 2026.
+
+\bibitem{GS} G. Zyskind. \emph{Two Tables per Coordinate for
+Quadratic Gaussian Sums}. Unpublished manuscript, 2026.
+
+\bibitem{FB} G. Zyskind. \emph{Fourier Periods for Simultaneous
+Residue Constraints}. Unpublished manuscript, 2026.
+
+\bibitem{SR} G. Zyskind. \emph{Short Frobenius Relations in
+Elliptic Logarithm Sums}. Unpublished manuscript, 2026.
+
+\bibitem{FC} G. Zyskind. \emph{Finite Costs of Elliptic Logarithm
+Sums and a Larger Class of Short Relations}. Unpublished
+manuscript, 2026.
+
+\bibitem{GD} G. Zyskind. \emph{Gaussian Dimension and Finite
+Interpolation Costs in Elliptic Logarithm Sums}. Unpublished
+manuscript, 2026.
+
+\bibitem{DP} G. Zyskind. \emph{Direct Coefficient Projection for
+Elliptic Logarithm Sums}. Unpublished manuscript, 2026.
+\end{thebibliography}
+\end{document}

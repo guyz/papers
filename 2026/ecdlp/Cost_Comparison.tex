@@ -1,0 +1,42 @@
+% Standalone vector figure and the source for Figure 1 of the manuscript.
+\ifdefined\CostPlotInPaper\else
+  \documentclass[tikz,border=12pt]{standalone}
+  \usepackage[T1]{fontenc}
+  \usepackage{lmodern,amsmath,amssymb}
+  \usepackage[hidelinks]{hyperref}
+  \hypersetup{pdftitle={Leading exponents for elliptic curve discrete logarithms at 256 bits},pdfauthor={Guy Zyskind}}
+  \begin{document}
+\fi
+\begin{tikzpicture}[x=1pt,y=-1pt,inner sep=0pt,outer sep=0pt,
+  every node/.style={text=plotInk,font=\fontsize{11}{13}\selectfont}]
+\definecolor{plotInk}{HTML}{182C40}
+\definecolor{mutedText}{HTML}{42586D}
+\definecolor{gridLine}{HTML}{DAE2E7}
+\definecolor{zhangBar}{HTML}{536E8B}
+\definecolor{ourBar}{HTML}{087560}
+\path[use as bounding box] (0,0) rectangle (459,157);
+\node[font=\bfseries\fontsize{15}{18}\selectfont] at (229.5,9)
+  {Elliptic curve discrete logarithms at 256 bits};
+\node[font=\fontsize{10.6}{13}\selectfont] at (229.5,30)
+  {For curves with a suitable short Frobenius relation, the leading exponent falls by
+   \textcolor{ourBar}{\textbf{29.3\%}}.};
+% One linear axis for x. The power labels indicate the leading factors only.
+\def\plotX#1{77+2*(#1)}
+\foreach \x/\labelX in {0/0,40/40,80/80,120/120,160/160}{
+  \draw[gridLine,line width=.52pt] ({\plotX{\x}},48) -- ({\plotX{\x}},116);
+  \node[text=mutedText,font=\fontsize{9.5}{11}\selectfont]
+    at ({\plotX{\x}},126) {\labelX};}
+\draw[mutedText,line width=.55pt] (77,48) -- (77,116) -- ({\plotX{160}},116);
+\def\leadingRow#1#2#3#4{%
+  \node[anchor=east,font=\bfseries\fontsize{11.5}{13}\selectfont] at (67,#1) {#2};
+  \fill[#4] (77,{#1-10.5}) rectangle ({\plotX{#3}},{#1+10.5});
+  \node[anchor=west,fill=white,inner xsep=2pt,inner ysep=1.5pt,font=\fontsize{13}{15}\selectfont] at ({\plotX{#3}+6},#1)
+    {$2^{#3}$};}
+\leadingRow{65}{Zhang}{151.50}{zhangBar}
+\leadingRow{99}{Our bound}{107.13}{ourBar}
+\node[text=mutedText] at (229.5,149)
+  {Leading exponent $x$ in $2^x$ \enspace$\cdot$\enspace Lower-order terms omitted};
+\end{tikzpicture}%
+\ifdefined\CostPlotInPaper\else
+  \end{document}
+\fi

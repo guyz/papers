@@ -1,0 +1,11 @@
+Darwin arm64
+Apple M5 Max
+Python 3.14.5
+chain s 16 elapsed_s 0.00259 peak_process_MiB 27.906 absolute value 317.77932 certified
+chain s 64 elapsed_s 0.01013 peak_process_MiB 27.906 absolute value 2.9676061e+10 certified
+chain s 256 elapsed_s 0.04731 peak_process_MiB 27.875 absolute value 1.0553533e+43 certified
+chain s 1024 elapsed_s 0.51704 peak_process_MiB 28.641 absolute value 2.0233314e+173 certified
+star s 16 elapsed_s 0.00067 peak_process_MiB 27.812 absolute value 819.33025 certified
+star s 64 elapsed_s 0.00169 peak_process_MiB 27.906 absolute value 4.1570602e+13 certified
+star s 256 elapsed_s 0.0064 peak_process_MiB 28.031 absolute value 2.7036130e+56 certified
+star s 1024 elapsed_s 0.05774 peak_process_MiB 28.781 absolute value 4.8370142e+227 certified
