@@ -1,0 +1,1214 @@
+% The manuscript is self-contained. Run pdfLaTeX twice.
+\documentclass[11pt,letterpaper]{article}
+\usepackage[letterpaper,margin=1.02in,top=.92in,bottom=.98in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,amsthm,microtype}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Undecidability of Private Randomized Two-Party Computation},pdfauthor={Guy Zyskind}}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newcommand{\R}{\mathbb R}
+\newcommand{\Q}{\mathbb Q}
+\newcommand{\E}{\mathbb E}
+\newcommand{\X}{\mathcal X}
+\newcommand{\Y}{\mathcal Y}
+\newcommand{\Z}{\mathcal Z}
+\newcommand{\D}{\mathcal D}
+\newcommand{\A}{\mathcal A}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\TV}{\operatorname{TV}}
+\newcommand{\dist}{\operatorname{dist}}
+\newcommand{\conv}{\operatorname{conv}}
+\newcommand{\Succ}{\operatorname{Succ}}
+\newcommand{\law}{\mathcal L}
+\newcommand{\pa}[1]{\par\medskip\noindent\textbf{#1.}\enspace}
+\setlength{\emergencystretch}{2em}
+\clubpenalty=9000
+\widowpenalty=9000
+\raggedbottom
+\numberwithin{equation}{section}
+\title{\bfseries\fontsize{17}{20}\selectfont Undecidability of Private Randomized\\[2pt]Two-Party Computation}
+\author{Guy Zyskind\\[-1pt]\normalsize University of Miami\\[-1pt]
+\normalsize\href{mailto:guyzyskind@miami.edu}{\texttt{guyzyskind@miami.edu}}}
+\date{}
+\IfFileExists{lmmi5.pfb}{}{\DeclareMathSizes{10}{10}{7}{6}\DeclareMathSizes{10.95}{10.95}{8}{6}\DeclareMathSizes{9}{9}{7}{6}}
+\DeclareMathSizes{17}{14}{10.95}{9}
+\begin{document}
+\pagenumbering{roman}
+\maketitle
+\thispagestyle{plain}
+\vspace{0.25em}
+\begingroup
+\renewenvironment{abstract}{\begin{center}\bfseries Abstract\end{center}
+  \begin{list}{}{\setlength{\leftmargin}{1.1em}\setlength{\rightmargin}{1.1em}
+                 \setlength{\listparindent}{1.3em}\setlength{\parsep}{0pt}}
+  \item\relax}{\end{list}}
+\begin{abstract}
+Given a rational distribution on a common output for each pair of
+private inputs, can two parties sample it with perfect privacy and
+almost-sure termination? We prove that this question is undecidable.
+Even distinguishing exact implementation from a strictly positive
+infimum of simulation error is undecidable.
+Security is against either passive corruption, with independent
+private randomness and no setup.
+
+The task can be a rational mixture of seven fixed tasks on $169$ by
+$22$ inputs with $1{,}353$ possible outputs. Every output has probability
+bounded away from zero on every input. In the positive case a protocol
+with a geometric tail uses at most $47/35$ bits in expectation on
+each input. Every exact protocol needs unbounded worst-case communication.
+The positive distance in the negative case can depend on the instance.
+
+We reduce from emptiness for a fixed probabilistic finite automaton.
+The two input posteriors change one at a time. We choose their terminal
+values so that a family of separately convex tests forces an inequality
+for every word of the automaton, even for protocols with vanishing
+simulation error. In the converse direction a protocol follows a random
+word and realizes the prescribed output probabilities exactly.
+\end{abstract}
+\endgroup
+\clearpage
+\section*{Statement on AI Use}
+\pdfbookmark[1]{Statement on AI Use}{ai-use}
+The author directed a study of open questions in secure computation
+with OpenAI's Codex. He asked for independent attempts to find errors
+in the proposed solutions and for comparisons with prior work.
+He selected private randomized computation for further development
+after the review identified a reduction with fixed input and output
+alphabets.
+
+OpenAI's GPT-6.3 Astra developed the undecidability reduction using
+three cyclic levels. Codex adapted it to a fixed automaton, developed
+the argument using separately convex functions and derived the
+seven-task mixture and communication bounds. Codex wrote the paper.
+Separate Codex agents reviewed the proofs, identified the consequence
+for laminate recognition and formalized the reduction, protocol
+analysis and matrix arguments in Lean.
+
+\clearpage
+\pagenumbering{arabic}
+\section{Introduction}
+
+Can two parties privately sample a prescribed common output?
+Alice has an input $\xi$, Bob has an input $\psi$, and a table
+$G_z(\xi,\psi)$ specifies the probability that both should output $z$.
+Each party should learn only what its own input and the common
+output reveal. The parties have independent private randomness,
+communicate by discrete messages and have no setup.
+
+Data and Prabhakaran~\cite[Section~2 and Theorems~1--2]{DP}
+study this problem with almost-sure termination. They characterize
+tasks with a kernel of at most three outputs and tasks admitting
+two-round protocols. Basu, Khorasgani, Maji and
+Nguyen~\cite[Theorems~1--2]{BKMN22} give decision procedures when
+the input includes a bound on rounds or bits. What happens if
+termination is required with probability one and there is no fixed
+bound on the length of an execution?
+
+Write $d(G)$ for the infimum of the worst-input total variation
+error in simulating the view of either passive party jointly with
+both outputs. Section~\ref{sec:model} gives the definition.
+Exact implementation requires a protocol and simulators attaining
+zero error. Statistical feasibility means $d(G)=0$.
+
+\begin{theorem}\label{thm:main}
+There are seven fixed rational tables $G^1,\ldots,G^7$ with $169$
+Alice inputs, $22$ Bob inputs and $1{,}353$ common outputs such that
+the following problem is undecidable. Given a rational probability
+vector $\pi$ on seven elements, distinguish the two cases for
+$G=\sum_{j=1}^7\pi_jG^j$.
+\begin{enumerate}
+\item There is an exact protocol with rational transition probabilities,
+a geometric tail for communication and expected cost at most $47/35$
+bits on every input pair.
+\item $d(G)>0$.
+\end{enumerate}
+Every $\pi$ falls in one of the two cases. All entries of all these
+tables exceed a fixed positive constant. For each $z$ the matrix
+$(G_z(\xi,\psi))_{\xi,\psi}$ has rank one.
+No computably enumerable set of rational tables contains every table
+in the first case and excludes every table in the second.
+\end{theorem}
+
+The input describes the law of the output. The index of a mixture
+component is never supplied to the parties. The positive lower bound
+on the table entries holds across the entire family. The lower bound
+on simulation error in the second case is instance dependent.
+
+\begin{corollary}\label{cor:cost}
+For every $\alpha>0$ one can choose the seven tables so that the
+expected communication in the first case is at most $1+\alpha$ bits
+on every input. In each such family every positive instance needs
+unbounded worst-case communication for exact implementation.
+The least worst-case number of messages achieving error $\eps$ on a
+positive instance is $\Theta(\log(1/\eps))$ as $\eps\downarrow0$.
+The same bound holds in bits, uniformly over the positive instances
+of the chosen family.
+\end{corollary}
+
+A second construction uses $168$ by $21$ inputs and $1{,}344$ outputs.
+Its entries are rational polynomials of degree at most two in $\pi$.
+This smaller construction already gives undecidability and the
+non-enumerability conclusion.
+
+\pa{Proof idea}
+Under a product prior on the inputs, every message changes only
+the sender's input posterior. Its average over the possible
+messages is the original posterior. A perfectly private protocol
+must end with a prescribed pair of posteriors for each output.
+Approximate security forces the same constraint in mean, even
+when the protocol's two outputs can disagree occasionally.
+
+We encode a probability vector in one posterior and the current
+vertex of a directed graph in the other. Each outgoing edge applies
+a linear map to the vector. The graph has a path for every word of
+a fixed probabilistic finite automaton. A protocol can follow paths
+of unbounded length while stopping quickly in expectation.
+It succeeds if all the vectors reached on all paths are nonnegative.
+
+The difficulty is to rule out an entirely different protocol.
+A separately convex function of the two posteriors can only increase
+in expectation. Its value at the root is therefore bounded by its
+maximum on the prescribed terminal pairs, even in the limit of
+vanishing error. We show that these inequalities force all the
+path constraints. The key step isolates a single outgoing edge.
+A bilinear form tests one coordinate after the remaining word.
+A penalty excludes spurious contributions from other predecessors
+of the edge's endpoint. No property of the candidate protocol's
+internal states has to be shared by competing protocols.
+
+\pa{Related work}
+Aumann and Hart~\cite{AH} studied processes in which one of two
+coordinates splits at a time, including almost-sure stopping
+and convergence. Their bi-martingales give the underlying Jensen
+inequalities. The geometric approach to secure computation
+in~\cite{BKMN22} also keeps track of output probabilities.
+Here support constraints suffice for the impossibility proof.
+For the protocol we compute every terminal mass.
+
+Existence of a protocol with some deterministic finite bound
+is a separate decision problem. The FOCS announcement
+of Basu et al.~\cite{BKMN25} concerns the union over finite bounds.
+Their subsequent paper~\cite[Theorem~2, Remarks~1.22 and~1.27,
+footnote~1]{BKMN26} proves the geometric result when the individual
+direction spaces have dimension one, covering binary inputs.
+A companion paper~\cite{Finite} proves undecidability for the
+finite-bound problem by a different reduction. The distinction is
+essential here. No table in the construction of Theorem~\ref{thm:main}
+admits an exact protocol of bounded depth.
+
+\section{Private protocols and posterior distributions}\label{sec:model}
+
+Let $\X,\Y,\Z$ be finite nonempty sets. A task $G$ assigns a probability
+law $G(\xi,\psi)$ on $\Z$ to each $(\xi,\psi)\in\X\times\Y$.
+Both parties receive the same draw $Z$ in the ideal experiment.
+Throughout the paper $G_z(\xi,\psi)>0$.
+
+A protocol is a tree of finite transcripts. Each internal vertex
+specifies the next sender and a finite or countable message alphabet.
+The sender uses its input, the transcript and its private randomness.
+The two random tapes are independent of one another and of the inputs.
+Both parties recognize a terminal transcript, where they compute their
+own outputs $Z_A,Z_B\in\Z$ locally. Termination is almost sure on
+every input. Private tapes may be infinite sequences of independent
+fair bits. We allow arbitrary measurable local rules for the lower
+bound. For the upper bound it suffices to sample finite rational laws
+using fair bits and almost-surely terminating rejection sampling.
+When counting bits we use a binary prefix code for the possible
+messages at each prefix, known to both parties. Deterministic
+singleton messages can be suppressed. Thus a bound on bits gives
+a bound on the number of remaining messages.
+
+The view $V_P$ of party $P$ includes its input, private tape,
+transcript and output. A simulator $S_P$ is a randomized map from
+the local input and ideal output to a view. For $i_A=\xi$ and
+$i_B=\psi$ define
+\begin{equation}\label{eq:error}
+ d(G)=\inf_{\Pi,S_A,S_B}
+ \max_{\xi,\psi,\,P\in\{A,B\}}
+ \TV\bigl(\law(V_P,Z_A,Z_B\mid \xi,\psi),\
+          \law(S_P(i_P,Z),Z,Z\mid \xi,\psi)\bigr).
+\end{equation}
+Here $\TV$ is the supremum of probability differences over events,
+or half the $\ell^1$ distance for countable laws. In particular both
+security comparisons retain the correlation with the outputs.
+
+\subsection{The splitting rule}
+
+For analysis give the inputs independent uniform laws $u,v$.
+At each positive-probability transcript prefix the two local records,
+consisting of input and tape, are conditionally independent.
+Indeed, following a prescribed prefix imposes one event on Alice's
+record and one on Bob's. This remains true after appending a message
+by either party, including a report of that party's output.
+
+Thus the conditional input law at each node is a product $p\otimes q$.
+An Alice message leaves $q$ fixed and replaces $p$ by $p_j$ with
+probabilities $\theta_j$ satisfying $p=\sum_j\theta_jp_j$.
+A Bob message has the symmetric description. Conversely Alice
+realizes such a split by sending $j$ on input $\xi$ with probability
+\begin{equation}\label{eq:bayes}
+  \theta_j\frac{p_j(\xi)}{p(\xi)}
+\end{equation}
+when $p(\xi)>0$. At a null local input any rule suffices. Bayes'
+formula proves the claim. We call a tree of these splits starting
+at $(u,v)$ a \emph{posterior tree}. In a marked tree each terminal
+transcript $t$ carries a label $z(t)\in\Z$.
+
+Define the target mass and the conditional input distribution
+for a label by
+\[
+ \lambda_z=\sum_{\xi,\psi}u_\xi v_\psi G_z(\xi,\psi),
+ \qquad R_z(\xi,\psi)=\frac{u_\xi v_\psi G_z(\xi,\psi)}{\lambda_z}.
+\]
+Write $\sigma_t$ for the prior probability of a terminal transcript,
+$\mu$ for its label distribution and $(p_t,q_t)$ for its posteriors.
+The discrepancy of the marked tree is
+\begin{equation}\label{eq:disc}
+ D=\|\mu-\lambda\|_1+
+    \sum_t\sigma_t\|p_t\otimes q_t-R_{z(t)}\|_1.
+\end{equation}
+
+\begin{lemma}\label{lem:posterior}
+Let $\gamma=\min_{\xi,\psi,z}G_z(\xi,\psi)$.
+A protocol with simulators of error at most $\eps$ gives a
+marked posterior tree, using at most one additional message, with
+$D\le 6(1+2/\gamma)\eps$. Conversely, an almost-surely terminating
+marked posterior tree with $D=0$ gives an exact protocol.
+\end{lemma}
+
+\begin{proof}
+Append Alice's output to the transcript and use it as the mark.
+Let $P_{\xi\psi}$ be the real law of the original transcript and
+Alice's output. Write $U_{\xi z},W_{\psi z}$ for the transcript
+marginals of the two ideal simulators, allowing a default transcript
+if necessary. Projecting the two comparisons in~\eqref{eq:error}
+gives
+\[
+ \TV(P_{\xi\psi},\,G_z(\xi,\psi)U_{\xi z}(t))\le\eps,\qquad
+ \TV(P_{\xi\psi},\,G_z(\xi,\psi)W_{\psi z}(t))\le\eps ,
+\]
+where the expressions on the right inside $\TV$ denote laws of
+$(t,z)$. By the triangle inequality and restriction to each $z$,
+\[
+ \TV(U_{\xi z},W_{\psi z})\le 2\eps/G_z(\xi,\psi).
+\]
+Fix $\psi_0$ and put $W_z=W_{\psi_0z}$. Replacing every
+$U_{\xi z}$ by $W_z$ costs at most $2\eps/\gamma$ in total variation.
+This comparison divides only by prescribed output probabilities.
+
+Let $P$ now include the prior inputs and the appended transcript
+$s=(t,z)$. Put $Q(\xi,\psi,s)=\lambda_z R_z(\xi,\psi) W_z(t)$.
+Then $\|P-Q\|_1\le\delta=2(1+2/\gamma)\eps$. Marginalization gives
+$\|\mu-\lambda\|_1\le\delta$ and
+$\sum_s|\sigma_s-\lambda_zW_z(t)|\le\delta$.
+Replacing the latter masses in $Q$ by $\sigma_s$ costs at most
+$\delta$ in $\ell^1$. The resulting distance from $P$ is exactly
+the second term of~\eqref{eq:disc}, so $D\le 3\delta$.
+
+In the other direction implement the splits by~\eqref{eq:bayes}
+and output the mark. Since $D=0$, every ideal label $z$ has
+$\mu_z=\lambda_z>0$. Sample a transcript with probabilities
+$\sigma_t/\lambda_z$ on $z(t)=z$. The posterior identity gives
+the real joint law of inputs, transcript and outputs. Conditional
+on the transcript and its own input and output, a party's tape law
+is independent of the other input and output. Appending this
+conditional tape therefore gives the full required simulation.
+
+More generally, comparing only the transcript jointly with both
+outputs gives the same attainable errors as~\eqref{eq:error}.
+Projection proves one inequality. For the other, append the tape
+using the same conditional law in both experiments, with arbitrary
+values on null events. This is a common probability kernel, so
+total variation cannot increase. In the ideal experiment the
+party's own output is the ideal label, available to its simulator.
+\end{proof}
+
+\subsection{A necessary inequality at the root}
+
+We construct tasks by choosing positive masses $\lambda_z$ and
+posterior pairs $(p_z,q_z)$ satisfying
+\begin{equation}\label{eq:tensor}
+ \sum_z\lambda_z p_z\otimes q_z=u\otimes v,\qquad
+ G_z(\xi,\psi)=\frac{\lambda_z p_z(\xi)q_z(\psi)}{u_\xi v_\psi}.
+\end{equation}
+Then $R_z=p_z\otimes q_z$. We will work in affine coordinates
+$x,y$ for $p,q$. The coordinate maps are affine isomorphisms
+between the respective sum-one hyperplanes. Denote the inverse images
+of the two probability simplices by $\D_X,\D_Y$ and write
+$\D=\D_X\times\D_Y$. This is a compact product of convex sets.
+Let $o$ represent $(u,v)$ and $K=\{(x_z,y_z):z\in\Z\}$ the
+prescribed pairs in these coordinates.
+
+A continuous function on $\D$ is \emph{separately convex} if it is
+convex in each variable with the other fixed. Define
+\begin{equation}\label{eq:hull}
+ H=\{w\in\D:\ g(w)\le\max_K g\ \text{for every continuous
+ separately convex }g\}.
+\end{equation}
+This is a compact set with convex sections in either coordinate.
+
+\begin{lemma}\label{lem:hull}
+If $d(G)=0$ for a task of the form~\eqref{eq:tensor}, then $o\in H$.
+\end{lemma}
+
+\begin{proof}
+Use almost-surely terminating trees with $D\to0$ from
+Lemma~\ref{lem:posterior}.
+Marginalization contracts $\ell^1$ distance. The two inverse affine
+maps are Lipschitz, so the expected distance from the terminal
+point to the pair prescribed by its mark tends to zero.
+For any fixed test $g$ in~\eqref{eq:hull}, uniform continuity and
+boundedness give a terminal expectation at most $\max_K g+o(1)$.
+Indeed, for any fixed distance threshold the probability of exceeding
+it tends to zero, and the modulus of continuity controls the remainder.
+At a split, only one coordinate changes and its mean stays fixed.
+Apply Jensen's inequality through any finite depth, keeping stopped
+points fixed. Bounded convergence then bounds $g(o)$ by the
+terminal expectation.
+\end{proof}
+
+This argument uses only the support of the prescribed pairs.
+The weights in~\eqref{eq:tensor} will be essential for proving
+exact implementation.
+
+\section{Encoding every path by terminal pairs}\label{sec:graph}
+
+We first give the construction for a directed graph. There are
+three levels of seven vertices each, with every vertex joined to
+all seven vertices of the next level, cyclically. We call this
+the core. We may also include a source $s$ with one edge $s\to i_0$
+to a chosen core vertex and no incoming edge. Two facts about this
+graph will matter. No edge has a reverse edge, and no two successors
+of a vertex are joined by an edge.
+
+At vertex $i$ let the register be a column vector of length $m_i$.
+Each edge $i\to k$ carries a linear map $M_{ik}$ from its source
+register to its target register, preserving the sum of the entries.
+The maps can have negative coefficients. Write $\Delta_m$ for the
+simplex of probability vectors of length $m$, $E_i$ for insertion
+in block $i$ of the direct sum of the registers, $f_a$ for a register
+basis vector and $e_i$ for a vertex basis vector. The raw coordinates
+$x=(x^i)_i$ and $y=(y_i)_i$ each have sum one. At vertex $i$ with
+register $b$ the pair is
+\[
+ S_i(b)=(E_i b,e_i).
+\]
+
+Fix $0<c\le1/56$, let $d=1/2$ and put
+$C_i=c|\Succ(i)|$, where $\Succ(i)=\{k:i\to k\}$. Define
+\begin{equation}\label{eq:XY}
+ X_i(b)=\frac{E_i b-c\sum_{i\to k}E_kM_{ik}b}{1-C_i},
+ \qquad Y_{ik}=\frac{e_i-d e_k}{1-d}.
+\end{equation}
+The following pairs form $K$. Each pair is assigned its own label.
+\begin{equation}\label{eq:wells}
+ A_{ia}=(X_i(f_a),e_i)\quad(1\le a\le m_i),\qquad
+ B_{ika}=(E_k f_a,Y_{ik})\quad(i\to k,\ 1\le a\le m_k).
+\end{equation}
+Take any compact product $\D$ in the two sum-one hyperplanes with
+convex factors containing all these pairs and all $S_i(f_a)$.
+Use $H$ from~\eqref{eq:hull}.
+
+\begin{theorem}\label{thm:path}
+For every vertex $i$ and every register $b$ of sum one,
+$S_i(b)\in H$ if and only if all products of edge maps along
+finite paths starting at $i$ send $b$ into the corresponding
+probability simplex. The empty path is included.
+\end{theorem}
+
+\subsection{The splits when every path is legal}\label{sec:splits}
+
+Suppose all these registers are in their simplices. At $S_i(b)$
+split the first coordinate according to
+\begin{equation}\label{eq:split-a}
+ E_i b=(1-C_i)\sum_a b_a X_i(f_a)
+           +c\sum_{i\to k}E_kM_{ik}b .
+\end{equation}
+The first terms terminate at $A_{ia}$. Each edge term, of weight $c$,
+has register $b'=M_{ik}b$ in block $k$. Split the second coordinate by
+\begin{equation}\label{eq:split-b}
+ e_i=(1-d)Y_{ik}+d e_k .
+\end{equation}
+On the first branch split $E_k b'$ into its basis vectors with
+weights $b'_a$, terminating at $B_{ika}$. On the second branch
+continue from $S_k(b')$. All intermediate points belong to $\D$
+by convexity of its factors.
+
+The probability of continuing from any vertex is at most
+$\rho=7cd\le1/16$. For a separately convex test nonpositive on $K$,
+Jensen's inequality through $n$ stages bounds its initial value
+by $\rho^n$ times its maximum absolute value on $\D$.
+This proves sufficiency in Theorem~\ref{thm:path}.
+
+\subsection{A boundary principle}
+
+We give the elementary localization argument we need. It is related
+to Kirchheim's locality principle for rank-one convex hulls, as
+stated in~\cite[Theorem~2]{Sz}. Here the tests are separately convex
+on a compact product.
+
+\begin{lemma}\label{lem:cut}
+Let $(x_0,y_0)\in H$ with $(y_0)_i>0$. Suppose a continuous
+separately convex function $g$ is nonpositive on the members of $K$
+with $y_i>0$, and $a=g(x_0,y_0)>0$. There is a point of $H$ with
+$y_i=0$ and $g\ge a$ that is a limit of points of $H$ with $y_i>0$.
+\end{lemma}
+\begin{proof}
+Fix $0<\delta<(y_0)_i$ and $0<b<a$. Suppose $g<b$ everywhere on
+$H\cap\{y_i=\delta\}$. There is a continuous separately convex
+$F\ge0$ vanishing on $K$ such that $F\ge g-b$ on the entire slice
+$\D\cap\{y_i=\delta\}$. Indeed, zero strictly dominates $g-b$ at
+each point of the slice in $H$. At any point outside $H$, subtract
+from a separating test its maximum on $K$ and multiply by a sufficiently
+large positive constant. This gives strict domination in a neighborhood.
+Take the maximum of zero and finitely many such tests by compactness.
+
+Use $\max(F,g-b)$ for $y_i>\delta$ and $F$ elsewhere. This function
+is continuous and separately convex. On a segment crossing the plane,
+the chord between the two endpoints dominates $F$ throughout.
+It also dominates $g-b$ at the crossing and at the upper endpoint,
+hence on the upper part of the segment. The cases with no crossing
+follow by convexity of each piece. The resulting test vanishes on $K$
+and is positive at $(x_0,y_0)$, a contradiction. Thus a point of $H$
+on the slice satisfies $g\ge b$. Let $\delta\downarrow0$ and $b\uparrow a$
+and use compactness.
+\end{proof}
+
+\subsection{Isolating one edge}
+
+Write $s_i=\sum_a x^i_a$ and define the polytopes
+\begin{align*}
+ P_i&=\conv\bigl(\{X_i(f_a):1\le a\le m_i\}
+       \cup\{E_k f_a:i\to k,\ 1\le a\le m_k\}\bigr),\\
+ Q_i&=\conv\bigl(\{e_i\}\cup\{Y_{ji}:j\to i\}\bigr).
+\end{align*}
+For every $(x,y)\in H$ we have
+\begin{equation}\label{eq:faces}
+ y_i>0\ \Longrightarrow\ x\in P_i,\qquad
+ s_i>0\ \Longrightarrow\ y\in Q_i .
+\end{equation}
+To see this, apply~\eqref{eq:hull} to the nonnegative tests
+\[
+ (y_i)_+\,\dist(x,P_i),\qquad (s_i)_+\,\dist(y,Q_i),
+ \qquad t_+=\max(t,0).
+\]
+Each test is separately convex and vanishes at the terminal pairs.
+In particular, at $X_j(f_a)$ every block other than $j$ has sum
+zero or $-c/(1-C_j)$, even for a signed map. Every $x\in P_i$
+has $x^i\ge0$ coordinatewise, so $S_i(b)\in H$ implies
+$b\in\Delta_{m_i}$.
+
+\begin{lemma}\label{lem:edge}
+If $S_i(b)\in H$ and $i\to k$, then $S_k(M_{ik}b)\in H$.
+\end{lemma}
+\begin{proof}
+First take any linear form $\ell$ on the target register with
+$\ell(M_{ik}b)>0$. We will find a register $b'$ satisfying
+$S_k(b')\in H$ and $\ell(b')>0$. Put
+\begin{align}
+ L(x,y)&=\ell(x^k)(y_k+d y_i)+cd\,\ell(M_{ik} x^i)y_i,\label{eq:L}\\
+ R(y)&=\sum_{j\notin\{i\}\cup\Succ(i)} y_j .\label{eq:R}
+\end{align}
+At $S_i(b)$, $L=a=cd\,\ell(M_{ik}b)>0$ and $R=0$.
+Both expressions vanish at every terminal with $y_i>0$.
+Indeed, at $A_{ia}$ the negative block at $k$ in~\eqref{eq:XY}
+cancels the second term in $L$. At $B_{ija}$, the block at $i$
+vanishes and either $j\ne k$ or $y_k+d y_i=0$.
+
+For each $t\ge0$, apply Lemma~\ref{lem:cut} to $L-tR$,
+which is affine in each variable. The first implication
+of~\eqref{eq:faces} passes to the boundary limit. Thus the compact
+set
+\[
+ B=\{(x,y)\in H:y_i=0,\ x\in P_i\}
+\]
+contains a point where $L\ge a+tR$.
+
+On $B$ we have $R\ge0$. Indeed $s_i\ge0$. If $s_i>0$, then
+$y\in Q_i$ and only coordinate $i$ can be negative.
+If $s_i=0$, the coefficients of all $X_i(f_a)$ in a convex
+representation of $x$ in $P_i$ vanish. Thus $x$ consists of
+nonnegative successor blocks of total mass one. Some successor
+$j$ has $s_j>0$, whence $y\in Q_j$ and only coordinate $j$ can
+be negative. Neither possible negative coordinate enters $R$.
+
+Take $t\to\infty$ and pass to a convergent subsequence in $B$.
+Boundedness of $L$ gives $R=0$ and $L\ge a>0$ in the limit.
+Here $s_i>0$ is impossible. It would imply $y\in Q_i$, so $y_k=0$
+because the reverse edge $k\to i$ is absent. Together with $y_i=0$
+this gives $L=0$. Consequently $s_i=0$ and there is a positive
+successor block $j$. We have $y\in Q_j$. Every predecessor of $j$
+other than $i$ lies outside $\{i\}\cup\Succ(i)$, since there are
+no edges between successors of $i$. All its contributions to $R$
+are nonnegative. Since $R=0$ and $y_i=0$, every predecessor
+coordinate is zero, forcing $y=e_j$. This holds for each positive
+block, so there is just one. Positivity of $L$ forces $j=k$ and
+$\ell(x^k)>0$. This proves the assertion for $\ell$.
+
+Finally $D_k=\{b':S_k(b')\in H\}$ is a compact convex subset of
+$\Delta_{m_k}$, by closedness, convexity of the section and
+\eqref{eq:faces}. It is nonempty by the assertion for the
+coordinate-sum functional. If $M_{ik}b\notin D_k$, strict separation
+gives an affine functional positive there and nonpositive on $D_k$.
+It can be written as a linear form on the sum-one hyperplane by
+multiplying its constant term by the coordinate sum. This contradicts
+the assertion for $\ell$.
+\end{proof}
+
+Applying Lemma~\ref{lem:edge} successively along any finite path
+and using~\eqref{eq:faces} proves necessity in Theorem~\ref{thm:path}.
+The argument also explains the penalty in~\eqref{eq:R}. Several
+vertices can lead to $k$, and the condition $y_i=0$ alone still
+permits a contribution from another predecessor.
+
+\section{A fixed family of signed transitions}\label{sec:automaton}
+
+We use the following undecidability theorem as the computational
+input to the proof.
+
+\begin{theorem}[Rote~{\cite[Theorem~1(b) and Table~1]{Rote}}]
+\label{thm:Rote}
+There are six fixed rational stochastic matrices on seven states
+with a single accepting state for which it is undecidable, given a
+rational starting distribution $\pi$, whether some word has acceptance
+probability strictly greater than $1/7$.
+\end{theorem}
+
+Transpose the matrices to act on probability columns and number the
+accepting state first. Write the resulting matrices as $P_1,\ldots,P_6$.
+We allow the empty word. If the source problem requires a nonempty
+word, a decision procedure allowing the empty word would settle it
+by testing the six starts $P_j\pi$. The existence of a violating word
+is computably enumerable by exact arithmetic. Its complement is
+therefore undecidable and cannot be computably enumerable.
+
+We want every word to test the original cutpoint, while the
+prescribed output table must stay strictly positive even on a
+negative instance. An extra coordinate gives the short words
+enough slack to ensure positivity. It decays with the word length,
+so it cannot conceal a strict violation.
+
+Adjoin $P_7=I_7$. In addition to the state distribution $p$, keep
+a scalar $h$ initially equal to one. Letter $j$ sends $(p,h)$ to
+$(P_jp,h/2)$, including for $j=7$. For arbitrary $p\in\R^7$ set
+$w=\sum_i p_i$. Define a linear map $F\colon\R^7\times\R\to\R^8$
+by $b=F(p,h)$, where
+\begin{equation}\label{eq:F}
+ \begin{aligned}
+ 32b_1&=w/7-p_1+16h, &
+ 32b_j&=w+p_j &&(2\le j\le6),\\
+ 32b_7&=w+h, &
+ b_8&=w-\sum_{j=1}^7 b_j .
+ \end{aligned}
+\end{equation}
+The inverse recovers $w$ by summing $b$, then $h$, then $p_1,\ldots,p_6$,
+and finally $p_7$. In particular $F$ is invertible. Put
+\begin{equation}\label{eq:M}
+ a=F(\pi,1),\qquad M_j=F\,\operatorname{diag}(P_j,1/2)\,F^{-1}.
+\end{equation}
+Each $M_j$ is a fixed rational sum-preserving map. For a word
+$w'=j_1\cdots j_n$ use $M_{w'}=M_{j_n}\cdots M_{j_1}$ and similarly
+for $P_{w'}$.
+
+\begin{lemma}\label{lem:clock}
+For every starting distribution $\pi$ the following statements hold.
+\begin{enumerate}
+\item Every coordinate of $M_{w'}a$ is at least $1/224$ for
+$|w'|\le4$ and at least $-6/224$ for all words.
+\item All the $M_{w'}a$ belong to $\Delta_8$ if and only if no word
+over the original six letters has acceptance probability above $1/7$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+After $n$ letters the vector is $F(P_{w'}\pi,2^{-n})$.
+The second through seventh entries in~\eqref{eq:F}, multiplied by
+$32$, are at least one. The last entry multiplied by $32$ exceeds
+three since the first seven scaled entries sum to at most
+$1/7+16+10+2$. The scaled first coordinate is at least $-6/7$,
+and is at least $1/7$ when $n\le4$.
+
+A negative first coordinate gives an accepting probability above
+$1/7$ after deleting all identity letters. Conversely, append
+sufficiently many identity letters to any violating word. They leave
+$p$ fixed and make $16h$ smaller than the strict excess. The first
+coordinate then becomes negative.
+\end{proof}
+
+\section{A positive table on every instance}\label{sec:tables}
+
+Use the core graph of Section~\ref{sec:graph}. Put $m_i=8$ at
+every core vertex. Number the seven vertices of each level from
+one to seven and give an edge ending at position $j$ the map $M_j$.
+Thus every word is read from every core vertex.
+Fix a core start $i_0$ and a rational $c\in(0,1/56]$. We use
+$\tau=cd$ and $\rho=7\tau$. There are two choices of root.
+\begin{enumerate}
+\item In the smaller construction the graph consists of the core.
+The root is $S_{i_0}(a)$.
+\item In the affine construction add the source $s$ with $m_s=1$
+and $M_{s i_0}(t)=t a$. The root is $S_s(1)$.
+\end{enumerate}
+Write $i_*,b_*$ for the start vertex and its register in either
+construction and $o=(x_*,y_*)=S_{i_*}(b_*)$. In both graphs
+the path condition of Theorem~\ref{thm:path} is the emptiness
+condition of Lemma~\ref{lem:clock}.
+
+\subsection{Prescribing the masses}
+
+Consider the linear equations in register vectors $h_i$
+\begin{equation}\label{eq:flow}
+ h_i={\bf1}_{i=i_*} b_*+\tau\sum_{j\to i}M_{ji}h_j ,
+\end{equation}
+where the initial term is zero in every block other than $i_*$.
+We assign masses
+\begin{equation}\label{eq:masses}
+ \lambda_{A_{ia}}=(1-C_i)(h_i)_a,\qquad
+ \lambda_{B_{ika}}=c(1-d)(M_{ik}h_i)_a .
+\end{equation}
+The equations involve signed matrices. The next lemma is needed
+before these expressions can be interpreted as probabilities.
+
+\begin{lemma}\label{lem:positive}
+The equations~\eqref{eq:flow} have a unique solution affine in
+$\pi$ with rational coefficients. All masses in~\eqref{eq:masses}
+are affine in $\pi$ with rational coefficients and satisfy
+$\lambda_z\ge\tau^5/448$ in either construction.
+\end{lemma}
+\begin{proof}
+The only effect of the source is to change the initial multiplier
+in the core equations. Write $b=1$ in the smaller construction and
+$b=\tau$ with the source, since then $h_s=1$.
+Decode each core block as $(p_i,t_i)=F^{-1}h_i$ and set
+$w_i=\sum_j (p_i)_j$. If $i$ is in position $j$ of its level, then
+\[
+ (p_i,t_i)=b{\bf1}_{i=i_0}(\pi,1)
+       +\tau\sum_{k\to i\text{ in the core}}(P_jp_k,t_k/2).
+\]
+The linear part has nonnegative entries and maximum row sum at
+most $49\tau<1$. Indeed, every coordinate receives terms from
+seven predecessors and at most seven entries per predecessor,
+each at most $\tau$. Hence the system is invertible and the
+solution is nonnegative in these coordinates. Equivalently,
+a negative minimum $m$ would have to satisfy $m\ge49\tau m>m$.
+Applying the same reasoning to both signs of a homogeneous
+solution proves uniqueness. The core matrix is fixed and rational,
+so the solution has rational coefficients and is affine in $\pi$.
+
+We now compare the total probability and the clock. Number the
+levels modulo three with $i_0$ at level zero. For $q=\tau$ take
+$u_i=w_i$, and for $q=\tau/2$ take $u_i=t_i$. Writing
+$U_l=\sum_{i\text{ at level }l}u_i$ gives
+\[
+ u_i=b{\bf1}_{i=i_0}+qU_{l-1},\quad
+ U_0=b+7qU_2,\qquad U_1=7qU_0,\qquad U_2=7qU_1 .
+\]
+Thus $U_l=b(7q)^l/(1-(7q)^3)$ for $l=0,1,2$.
+In particular $w_i\ge b\tau^3\ge\tau^4$. Halving $q$ in
+$qU_{l-1}$ costs a factor at most $8/(1-\rho^3)$, while the
+initial term stays fixed. Since $\rho\le1/16$, we obtain
+\begin{equation}\label{eq:margin}
+             \frac{15}{128}w_i\le t_i\le w_i .
+\end{equation}
+
+Before and after one further edge, the probability coordinates
+are nonnegative with sum $w_i$ and the clock is between
+$15w_i/256$ and $w_i$. In~\eqref{eq:F} the first scaled coordinate
+is therefore at least $(1/7-1+15/16)w_i>w_i/14$. Each of the
+next six is at least $w_i$. The bound for the last coordinate
+in Lemma~\ref{lem:clock} scales by $w_i$. Consequently each
+coordinate used in~\eqref{eq:masses} is at least $\tau^4/448$.
+At the source the same bound holds for $1$ and $a$. Multiplying
+by the prefactors, each at least $\tau$, proves the claim.
+\end{proof}
+
+\begin{lemma}\label{lem:normal}
+The terminal pairs satisfy
+$\sum_z\lambda_z x_z\otimes y_z=x_*\otimes y_*$.
+In particular the masses sum to one and the means of the two
+coordinates are $x_*,y_*$.
+\end{lemma}
+\begin{proof}
+Expanding the contributions of all labels of types $A$ and $B$
+respectively gives
+\begin{align*}
+ &\sum_i\left(E_i h_i-c\sum_{i\to k}E_kM_{ik}h_i\right)\otimes e_i,\\
+ &c\sum_{i\to k}E_kM_{ik}h_i\otimes(e_i-d e_k).
+\end{align*}
+The terms with $E_kM_{ik}h_i\otimes e_i$ cancel. The coefficient
+in block $i$ paired with $e_i$ is
+$h_i-\tau\sum_{j\to i}M_{ji}h_j$. Equation~\eqref{eq:flow}
+leaves exactly the root tensor. Every coordinate vector in the
+identity has sum one, so summing over either or both indices proves
+the remaining claims.
+\end{proof}
+
+\subsection{Embedding as posterior distributions}
+
+Give Alice one possible input per register coordinate and Bob one
+per vertex. With the corresponding uniform priors $u,v$, set
+\begin{equation}\label{eq:embed}
+ p(x)=u+\eta(x-x_*),\qquad q(y)=v+\eta(y-y_*).
+\end{equation}
+Choose one rational $\eta>0$ for the entire family, so that at
+all terminal pairs and all $S_i(f_a)$ the density ratios $p_\xi/u_\xi$
+and $q_\psi/v_\psi$ lie in $[1/2,2]$. This is effective. Each raw
+coordinate and each root coordinate is affine in $\pi$. Evaluate
+their differences at the seven unit distributions and choose
+$\eta$ small enough that every absolute scaled difference is at
+most half the corresponding prior entry. The bounds then hold
+for every $\pi$ by convexity. They also hold at every point used
+by the splits in Section~\ref{sec:splits} when the path condition
+holds.
+
+Use $p_z=p(x_z)$ and $q_z=q(y_z)$ in~\eqref{eq:tensor}.
+Lemma~\ref{lem:normal} implies the required identity after the
+two affine maps by expansion. This gives a normalized rational
+table with
+\begin{equation}\label{eq:uniform}
+  G_z(\xi,\psi)\ge \lambda_z/4\ge\tau^5/(4\cdot448)
+\end{equation}
+for every input and label. Each output matrix is the outer product
+of two positive vectors, up to a positive scalar.
+
+The core gives $21\cdot8=168$ Alice inputs, $21$ Bob inputs and
+$21\cdot8+21\cdot7\cdot8=1{,}344$ labels. Its terminal pairs are
+fixed, while $x_*$ varies affinely. Thus $p_z$ and $\lambda_z$
+are affine in $\pi$, and $q_z$ is fixed. Each entry of $G$ has
+degree at most two.
+
+The source adds one input to each side, one $A$ label and eight
+$B$ labels. Now the root is fixed. The only varying terminal
+pair is
+\[
+ A_{s1}=\left(\frac{E_s1-cE_{i_0}a}{1-c},\,e_s\right).
+\]
+Its mass $1-c$ is constant. Every other terminal has fixed
+coordinates and an affine mass, including the eight labels on
+the source edge. Consequently the entire table is affine in
+$\pi$ and equals $\sum_{j=1}^7\pi_jG^j$, where $G^j$ is the table
+at the $j$th unit distribution. In fact these seven tables are
+linearly independent. Average the eight output probabilities
+$G_{B_{s i_0 k}}$ on the source edge over the uniform input pair.
+By~\eqref{eq:masses}, the resulting vector is $\tau F(\pi,1)$.
+Division by $\tau$ and application of $F^{-1}$ recover $\pi$
+linearly. The seven unit-start tables thus map to the seven
+coordinate vectors.
+
+\section{Security and undecidability}\label{sec:decision}
+
+\begin{proposition}\label{prop:equiv}
+For every rational starting distribution $\pi$ and either table
+in Section~\ref{sec:tables} the following statements are equivalent.
+\begin{enumerate}
+\item No word of the six-letter automaton has acceptance probability
+strictly above $1/7$ from $\pi$.
+\item There is an exact protocol with rational transitions and
+a geometric tail for communication.
+\item $d(G)=0$.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+Suppose first that no word violates the cutpoint.
+Lemma~\ref{lem:clock} permits all splits in Section~\ref{sec:splits}.
+Apply~\eqref{eq:embed} and implement each split by~\eqref{eq:bayes}.
+The two parties know the current register from the public path and
+the task description. All calculations use rational numbers.
+
+Under the prior, the probability of completing $n$ transitions
+without stopping is at most $\rho^n$. At any reachable prefix with
+posteriors $(p,q)$, its probability on input $(\xi,\psi)$ divided
+by its prior probability equals $p_\xi q_\psi/(u_\xi v_\psi)\le4$.
+Summing over prefixes just after the $n$th transition gives
+\begin{equation}\label{eq:tail}
+ \Pr_{\xi,\psi}(\text{at least }n\text{ completed transitions})
+       \le4\rho^n .
+\end{equation}
+Each stage has at most three messages of bounded bit length.
+In particular termination is almost sure on every input.
+
+It remains to prove that the masses are the prescribed ones.
+Let $\widehat h_i$ be the sum, over visits to $i$, of the register
+at a visit times its prior probability. The sum converges absolutely
+by the geometric bound and the simplex constraint.
+Each visit to $j$ with register $b$ contributes to the next visit
+at $i$ along $j\to i$ with relative weight $\tau$ and register
+$M_{ji}b$. Adding the initial visit shows that $\widehat h$ solves
+\eqref{eq:flow}. Uniqueness gives $\widehat h=h$. Summing the exit
+weights in~\eqref{eq:split-a} and~\eqref{eq:split-b} now gives
+exactly~\eqref{eq:masses}. The terminal posteriors are those of
+their labels, so $D=0$ and Lemma~\ref{lem:posterior} gives exact
+security. The conditional transcript in the simulator can also
+be sampled by running the protocol on independent prior inputs
+until the desired label occurs. A local tape conditional on the
+transcript and local input can be sampled by rejection using
+only the local messages and the prescribed incoming messages.
+These events have positive probability whenever needed.
+
+Exact implementation implies $d(G)=0$. Conversely, if $d(G)=0$,
+Lemma~\ref{lem:hull} puts the raw root in $H$, using the compact
+inverse simplices in~\eqref{eq:embed}. Theorem~\ref{thm:path}
+then puts every register reached by every word in its simplex.
+Lemma~\ref{lem:clock} excludes a violating word.
+\end{proof}
+
+\pa{Communication}
+In the core Alice has eight possible exits and seven possible edges.
+Four bits specify her choice. Bob uses one bit if an edge was chosen,
+and Alice uses three more bits if Bob takes the exit. Thus each
+core visit costs at most eight bits. The numbers of bits in these
+messages are determined by the preceding transcript.
+
+In the affine construction Alice first sends a single bit. With
+prior probability $1-c$ it resolves $A_{s1}$ immediately.
+On the other branch Bob sends one bit and Alice may need three bits
+for the exit. The probability of this branch is at most $4c$ on
+any input, by the same density bound as in~\eqref{eq:tail}.
+Under the prior, allow $23/5$ bits for a core visit including
+all later communication. Conditional on an edge, the corresponding
+allowance starting with Bob's bit is
+$1+(3+23/5)/2=24/5$. The core allowance holds by backward induction
+for every finite truncation, since $4+7c(24/5)\le23/5$, and hence
+in the limit by monotone convergence. The expected cost after the
+source bit is therefore at most $c(24/5)$ under the prior.
+Applying the density bound to each prefix that incurs a further
+cost gives
+\begin{equation}\label{eq:cost}
+ \E_{\xi,\psi}[\text{bits}]\le 1+4c(24/5)\le47/35 .
+\end{equation}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+Use the affine construction at $c=1/56$. Proposition~\ref{prop:equiv}
+and~\eqref{eq:cost} give the dichotomy. The map from a rational
+starting distribution to its rational table is computable by
+Section~\ref{sec:tables}, without examining the infinite collection
+of words. Thus a decision procedure would contradict
+Theorem~\ref{thm:Rote}. If a computably enumerable set separated
+the positive tables from the negative ones, its preimage under this
+map would enumerate the emptiness predicate. Enumerating violating
+words in parallel would then decide the problem. The same argument
+applies to the smaller construction with the cost guarantee of
+Proposition~\ref{prop:equiv}.
+\end{proof}
+
+It follows, for example, that neither exact implementation nor
+statistical feasibility admits a computably enumerable complete
+system of positive certificates. The same applies to any class
+between them.
+
+\begin{corollary}\label{cor:gap}
+There is no total computable function assigning a positive rational
+number $r(G)$ to each rational table in the affine family with
+$d(G)\ge r(G)$ whenever $d(G)>0$.
+\end{corollary}
+\begin{proof}
+Suppose such a function exists. On an input $\pi$ compute the
+table and its proposed bound. Enumerate finite protocols and
+transcript simulators with rational probabilities. Check
+normalization and the local dependence of each move. Compute the
+worst-input total variation distance for the transcript jointly
+with both outputs. Stop if this is less than $r(G)/4$.
+By Lemma~\ref{lem:posterior} and its proof, acceptance is impossible
+on negative instances.
+
+On positive instances cut off the exact protocol at depth $n$.
+Use fixed outputs on unfinished paths. For each ideal label keep
+the simulator probabilities of the old leaves and assign the
+remaining mass to one leaf of the truncated tree. The retained
+probabilities are rational by exactness, dividing the joint
+probability at any fixed compatible input by its positive output
+probability. On every input the two laws share the mass of all
+retained leaves. Their distance is thus at most the probability
+of still running after $n$ messages, which tends to zero.
+This procedure would semidecide emptiness.
+\end{proof}
+
+\section{Worst-case message complexity}\label{sec:depth}
+
+The same table can be easy in expectation and impossible to sample
+exactly in any bounded number of messages. We prove a quantitative
+form of this distinction.
+
+Work in raw coordinates with the sum of the two $\ell^1$ distances.
+Consider the union $\mathcal U$ of the following compact products,
+omitting the second kind at vertices without a predecessor.
+\begin{equation}\label{eq:products}
+ X_i(\Delta_{m_i})\times\{e_i\},\qquad
+ E_k(\Delta_{m_k})\times\conv\{Y_{ik}:i\to k\}.
+\end{equation}
+They lie inside $\D$, contain all terminals between them and
+exclude the root. Their first projections are pairwise disjoint.
+Indeed on $X_i(\Delta_{m_i})$ the sum in block $i$ is
+$1/(1-C_i)>1$ and all other block sums are nonpositive,
+whereas $E_k(\Delta_{m_k})$ has its sole nonzero block sum equal
+to one. Their second projections are also pairwise disjoint.
+Each convex combination of $Y_{ik}$ with fixed $k$ has exactly
+one negative entry, at $k$, and every $e_i$ is nonnegative.
+At the root the second coordinate is $e_{i_*}$, but the first
+coordinate has block sum one at $i_*$.
+
+\begin{lemma}\label{lem:quant}
+Let $\mathcal U$ be a finite union of at least two nonempty compact
+convex products inside a compact convex product $\D$, with
+pairwise disjoint projections
+in each coordinate. There is $K_0>1$ such that for every split
+from $w$ to $w_j$ with probabilities $\theta_j$ in either coordinate,
+\[
+ \dist(w,\mathcal U)\le K_0\sum_j\theta_j\dist(w_j,\mathcal U).
+\]
+\end{lemma}
+\begin{proof}
+Take $\delta>0$ smaller than half the minimum separation between
+distinct projections on either side, and let $B_0$ be the diameter
+of $\D$. If the unchanged coordinate lies at distance at least
+$\delta$ from every corresponding projection, each child distance
+is at least $\delta$. Otherwise a unique product $V$ has projection
+closer than $\delta$. Any child whose closest product is different
+has distance to $\mathcal U$ at least $\delta$. In either case
+the estimate follows with $K_0=2+B_0/\delta$. In the second case
+use convexity of distance to $V$ and
+\[
+ \dist(w_j,V)\le K_0\dist(w_j,\mathcal U)
+\]
+for every child. The argument also holds for countable splits by
+boundedness.
+\end{proof}
+
+\begin{proof}[Proof of Corollary~\ref{cor:cost}]
+Choose $c$ using~\eqref{eq:cost}. Let a protocol use at most $h$
+messages with error at most $\eps$. Append Alice's output as in
+Lemma~\ref{lem:posterior} and keep stopped branches fixed.
+Iterating Lemma~\ref{lem:quant} through $h+1$ levels gives
+\[
+ 0<\dist(o,\mathcal U)
+ \le K_0^{h+1}\E\dist((x_T,y_T),\mathcal U)
+ \le K_0^{h+1}\frac{12}{\eta}(1+2/\gamma)\eps .
+\]
+For the last inequality the two terminal marginal distances sum
+to at most twice the joint distance, the inverse maps scale by
+$1/\eta$ and every prescribed pair lies in $\mathcal U$.
+For a uniform estimate, distinct first projections have distance
+at least $2c$. To compare $X_i(\Delta_{m_i})$ with $E_i(\Delta_{m_i})$,
+the block sum at $i$ and its complement give distance at least
+$2C_i/(1-C_i)$. For all other pairs a block sum differs by at least
+one, giving distance at least two. Distinct second projections also
+have distance at least two, by comparing the negative coordinate or
+two distinct unit vectors. The same estimates give
+$\dist(o,\mathcal U)\ge 2c$. The diameter of $\D$ is $4/\eta$.
+Thus with $\delta=c/2$, $K_0=2+8/(c\eta)$ and
+$\gamma_0=\tau^5/(4\cdot448)$ the bound is
+\[
+ \eps\ \ge\ \frac{c\eta}{6(1+2/\gamma_0)}\,K_0^{-h-1}.
+\]
+This rules out exactness at bounded depth and proves the logarithmic
+lower bound in messages and bits.
+
+For the upper bound use the truncation in the proof of
+Corollary~\ref{cor:gap}. Under the prior, give an unfinished
+stage weight one at its start, two after the edge choice and
+one on the final branch waiting for Alice's three-bit reply.
+Give stopped branches weight zero. In one message the conditional
+mean weight is at most $3/4$ of the current weight. Indeed at a
+start it is at most $2\cdot7c$, after the edge choice it is one,
+and on the final branch it is zero. The density bound then gives
+error at most $4(3/4)^n$ after $n$ messages on each input. This
+uses at most $4n$ bits and proves the matching upper bounds.
+\end{proof}
+
+\clearpage
+\section{Conclusion and Open Questions}
+
+The undecidability of private sampling persists for rational mixtures
+of seven fixed positive tasks, even when every positive instance
+has an exact protocol using very little communication in expectation.
+The obstruction comes from constraints on every finite word that
+survive arbitrarily small simulation error.
+
+How small can the input and output alphabets be in
+Theorem~\ref{thm:main}? Can the mixture be restricted to the line
+segment between two fixed rational tasks?
+
+\begin{thebibliography}{99}
+\bibitem{AH}
+R.~J. Aumann and S.~Hart.
+\newblock \href{https://www.ma.huji.ac.il/hart/papers/bi-co.pdf}{Bi-convexity and bi-martingales}.
+\newblock \emph{Israel Journal of Mathematics} 54(2), 159--180, 1986.
+
+\bibitem{BKMN22}
+S.~Basu, H.~A. Khorasgani, H.~K. Maji and H.~H. Nguyen.
+\newblock \href{https://www.cs.purdue.edu/homes/hmaji/papers/BKMN22.pdf}{Geometry of secure two-party computation}.
+\newblock In \emph{FOCS 2022}, 1035--1044.
+
+\bibitem{BKMN25}
+S.~Basu, H.~A. Khorasgani, H.~K. Maji and H.~H. Nguyen.
+\newblock \href{https://www.cs.purdue.edu/homes/hmaji/papers/FOCS\%3ABKMN25.pdf}{Solving linear inequalities over the space of convex sets \& its applications to cryptography and hydrodynamics}.
+\newblock In \emph{FOCS 2025}, 2369--2380.
+
+\bibitem{BKMN26}
+S.~Basu, H.~A. Khorasgani, H.~K. Maji and H.~H. Nguyen.
+\newblock \href{https://arxiv.org/abs/2608.07794}{Solving polynomial inequalities over spaces of convex sets and applications}.
+\newblock arXiv:2608.07794, 2026.
+
+\bibitem{DP}
+D.~Data and M.~Prabhakaran.
+\newblock \href{https://eprint.iacr.org/2017/692}{Towards characterizing securely computable two-party randomized functions}.
+\newblock Cryptology ePrint Archive, Report 2017/692. In \emph{PKC 2018}.
+
+\bibitem{GT}
+A.~Guerra and R.~Teixeira da Costa.
+\newblock \href{https://doi.org/10.4171/RMI/1286}{Numerical evidence towards a positive answer to Morrey's problem}.
+\newblock \emph{Revista Matem\'atica Iberoamericana} 38(2), 601--614, 2022.
+
+\bibitem{KMS}
+B.~Kirchheim, S.~M\"uller and V.~\v Sver\'ak.
+\newblock \href{https://webdoc.sub.gwdg.de/ebook/serien/e/MPI_Math_Nat/preprint2002_49.pdf}{Studying nonlinear PDE by geometry in matrix space}.
+\newblock MPI for Mathematics in the Sciences, Preprint 49, 2002.
+
+\bibitem{Rote}
+G.~Rote.
+\newblock \href{https://doi.org/10.4230/LIPIcs.MFCS.2025.86}{Probabilistic finite automaton emptiness is undecidable for a fixed automaton}.
+\newblock In \emph{MFCS 2025}, LIPIcs 345, Article 86.
+
+\bibitem{Sz}
+L.~Sz\'ekelyhidi, Jr.
+\newblock \href{https://doi.org/10.1090/S0002-9939-05-08299-7}{On the local structure of rank-one convex hulls}.
+\newblock \emph{Proceedings of the American Mathematical Society}
+134(7), 1963--1972, 2006.
+
+\bibitem{Finite}
+G.~Zyskind.
+\newblock \href{https://github.com/guyz/papers/tree/mpc-v1/2026/mpc/finite-private-sampling}{Finite private sampling is undecidable}.
+\newblock Preprint, 2026.
+\end{thebibliography}
+
+\clearpage
+\appendix
+\section{Formal verification}\label{app:formal}
+
+The file \texttt{PrivateSampling.lean} imports Mathlib with Lean
+4.36.0. All names below are relative to \texttt{PrivateSampling}.
+In \texttt{Reduction.Machine}, \texttt{paper} and
+\texttt{paper\_with\_slack} prove \texttt{Reduction.FullResult}
+at $47/35$ and $1+\alpha$ for $\alpha>0$, respectively.
+They take a six-letter rational stochastic machine on seven states
+and \texttt{Reduction.Hard}, the noncomputability hypothesis of
+Theorem~\ref{thm:Rote} with the empty word allowed. This automata
+theorem is external. The reduction constructs the tables from the
+machine without a numerical certificate for its transitions.
+
+\pa{Security}
+The theorem \texttt{TapeProtocol.almost\_sure\_iff} identifies
+termination by finite cuts with probability one for the two
+independent tapes. The theorem \texttt{tape\_achieves\_iff} identifies
+attainable full-view and transcript errors for probability rows
+and nonempty output alphabet. Both comparisons include both outputs.
+The theorems \texttt{Statistical.hull} and \texttt{Graph.necessary}
+give the converse via global separately convex tests. In place of
+an arbitrary marked tree the positive direction uses the explicit
+process \texttt{Walk.exact\_walk}, with a linear forecast for each
+label. The tape implementation uses independent uniform real
+variables. The conversion of rational draws to fair-bit rejection
+sampling is outside the formalization.
+
+\pa{Tables and communication}
+In \texttt{Reduction.Machine}, \texttt{clock} and \texttt{path\_iff}
+give the path criterion. Theorems \texttt{solution\_rat},
+\texttt{payout\_bound}, \texttt{exists\_scale},
+\texttt{sampler\_mix} and \texttt{independence} establish the
+rational construction, support, mixture and linear independence.
+The theorem \texttt{cheap\_fixed} gives rational transitions,
+binary codes, expected cost and the tail in messages.
+The theorems \texttt{Protocol.clip\_tape} and
+\texttt{Graph.depth\_lower} provide explicit exponential estimates
+in the depth, from which the logarithmic order follows by taking
+logs. Expected cost is expressed by bounds on all finite partial
+sums. The theorem \texttt{Reduction.Fixed.undecidable} uses
+homogeneous quadratic coefficients for the smaller family.
+
+\pa{Computability and matrices}
+A rational code $(a,b,c)\in\mathbb N^3$ denotes $(a-b)/(c+1)$.
+The theorem \texttt{Reduction.Machine.safe\_not\_re} uses exact
+search for a strict violation. The mixture map on codes is primitive
+recursive. The theorem \texttt{Reduction.Machine.no\_tape\_gap}
+uses a verifier for finite protocols and simulators.
+The theorem \texttt{Graph.prescribed\_iff} uses the actual
+barycenter and Jensen tests along all directions of matrix rank one.
+The theorem \texttt{Reduction.Fixed.undecidable\_laminates} checks
+distinctness, rationality and the promise on the weights.
+The literature comparison is separate from the formal proof.
+
+\clearpage
+\section{Finite laminates}\label{sec:laminate}
+
+The smaller construction also gives a consequence for a question
+of Guerra and Teixeira da Costa~\cite[Question~1.2]{GT}. A probability
+measure $\nu$ of finite support on matrices is a \emph{laminate} if
+$f(\int A\,d\nu)\le\int f\,d\nu$ for every real function $f$ convex
+on all lines of rank-one direction. Such functions are continuous
+by separate convexity in the entries.
+
+\begin{corollary}\label{thm:laminate}
+There are $1{,}344$ distinct rational $2\times189$ matrices $T_z$
+and a rational $\delta>0$ such that no algorithm, given rational
+probabilities $\lambda_z\ge\delta$, accepts exactly the inputs for
+which $\sum_z\lambda_z\delta_{T_z}$ is a laminate, even if it may
+run forever on other inputs.
+\end{corollary}
+
+\begin{proof}
+Use the core without the source at $c=1/56$. Place the two blocks
+of each pair in~\eqref{eq:wells} in disjoint columns of different rows,
+\[
+ T_z=J(x_z,y_z),\qquad J(x,y)=
+ \begin{pmatrix}x^\top&0\\0&y^\top\end{pmatrix},
+ \quad x\in\R^{168},\quad y\in\R^{21}.
+\]
+The second row identifies a vertex $e_i$ or an edge $2e_i-e_k$.
+The first row then distinguishes the eight register coordinates.
+These $8(21+147)$ matrices are independent of $\pi$.
+The masses~\eqref{eq:masses} are rational affine functions of $\pi$
+with floor $\delta=(1/112)^5/448$ and barycenter $J(o)$.
+For a safe start the splits of Section~\ref{sec:splits} change one
+row at a time. Jensen's inequality passes to the limit by compactness
+and the geometric bound on unfinished mass. Proposition~\ref{prop:equiv}
+gives exactly the prescribed terminal probabilities.
+
+Conversely, the laminate condition puts $J(o)$ in the hull defined
+by bounding each rank-one convex test by its maximum on the atoms.
+Linear separation puts this compact hull in their ordinary convex
+hull, hence in the image of $J$. To apply the necessity proof of
+Theorem~\ref{thm:path}, we give the required tests on the full space.
+
+Write the rows as $(x^\top,v^\top)$ and $(u^\top,y^\top)$.
+For affine forms $l,r$ with linear parts $l_0,r_0$ the test
+\[
+ (l(x))_+(r(y))_+ + \tfrac12\bigl(l_0(u)^2+r_0(v)^2\bigr)
+\]
+is rank-one convex. On a rank-one line,
+$l_0(x')r_0(y')=l_0(u')r_0(v')$. Where both parts are positive
+the second derivative is $(l_0(u')+r_0(v'))^2$. Elsewhere it is
+nonnegative on smooth pieces, with nonnegative slope jumps.
+The squares vanish on the image of $J$. Separating from $P_i$ or
+$Q_i$ and using $y_i$ or $s_i$ for the other factor gives~\eqref{eq:faces}.
+
+In~\eqref{eq:L} replace $x_a y_j$ by the minor $x_a y_j-u_a v_j$.
+Then $g=L-tR$ is affine on rank-one lines. In Lemma~\ref{lem:cut}
+form the dominating maximum on the slice inside a ball of radius
+$C$ and include $g(A)-b+\|A\|-C$ in the maximum. For large $C$
+this test is nonpositive on the atoms and dominates $g-b$ outside
+the ball. The same chord argument applies. Since sections fixing
+either row are convex, Lemma~\ref{lem:edge} now forces every path
+to be legal. Thus the measure is a laminate exactly for safe starts.
+A recognizer would semidecide safety, contradicting
+Theorem~\ref{thm:Rote} by parallel search for a violating word.
+\end{proof}
+
+This rules out the positive semidecision procedure in
+\cite[Proposition~2.1]{GT} for exact rational inputs in general
+dimensions. The original recognition question of Kirchheim,
+M\"uller and \v Sver\'ak~\cite[Question~5]{KMS} concerns $2\times2$
+matrices and remains outside this reduction.
+
+\end{document}

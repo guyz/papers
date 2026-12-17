@@ -1,0 +1,671 @@
+% The paper and bibliography are in this file. Run pdfLaTeX twice.
+\documentclass[11pt,letterpaper]{article}
+\usepackage[letterpaper,margin=1.02in,top=.92in,bottom=.98in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,amsthm,microtype}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={The One-Sided AND Complexity of Binary Inner Product},pdfauthor={Guy Zyskind}}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newcommand{\F}{\mathbb F_2}
+\newcommand{\IP}{\operatorname{IP}}
+\newcommand{\ind}[1]{\mathbf 1_{\{#1\}}}
+\newcommand{\one}{\mathbf 1}
+\newcommand{\ceil}[1]{\left\lceil #1\right\rceil}
+\newcommand{\pa}[1]{\par\medskip\noindent\textbf{#1.}\enspace}
+\newcommand{\lean}[1]{\texttt{\small #1}}
+\setlength{\emergencystretch}{2em}
+\clubpenalty=9000
+\widowpenalty=9000
+\raggedbottom
+\numberwithin{equation}{section}
+\title{\bfseries\fontsize{17}{20}\selectfont The One-Sided AND Complexity\\[2pt]of Binary Inner Product}
+\author{Guy Zyskind\\[-1pt]\normalsize University of Miami\\[-1pt]
+\normalsize\href{mailto:guyzyskind@miami.edu}{\texttt{guyzyskind@miami.edu}}}
+\date{}
+\IfFileExists{lmmi5.pfb}{}{\DeclareMathSizes{10}{10}{7}{6}\DeclareMathSizes{10.95}{10.95}{8}{6}\DeclareMathSizes{9}{9}{7}{6}}
+\DeclareMathSizes{17}{14}{10.95}{9}
+\begin{document}
+\pagenumbering{roman}
+\maketitle
+\thispagestyle{plain}
+\vspace{0.25em}
+\begingroup
+\renewenvironment{abstract}{\begin{center}\bfseries Abstract\end{center}
+  \begin{list}{}{\setlength{\leftmargin}{1.1em}\setlength{\rightmargin}{1.1em}
+                 \setlength{\listparindent}{1.3em}\setlength{\parsep}{0pt}}
+  \item\relax}{\end{list}}
+\begin{abstract}
+How many ideal AND calls are needed to compute the inner product of
+two $m$-bit strings with perfect privacy? Alice receives the result
+of every AND and the final inner product modulo two. Bob receives
+no output. The parties may interact freely.
+
+We prove that every perfectly secure protocol using at most $q$
+calls satisfies
+\[
+                         2^m+1\le 2(3/2)^q.
+\]
+This gives a lower bound of $1.709511\ldots\,m-O(1)$, even for
+adaptive calls. It matches the leading coefficient in the upper
+bound of Aggarwal, Gupta, Mukherjee, Nguyen and Obremski, who proved
+a lower bound of $1.293815\ldots\,m+\Omega(\log m)$.
+
+For the lower bound we attach a random mark to each call after the
+protocol ends. Fixing the marks and public messages separates the
+two parties' possible views. Each party assigns probabilities to
+the marks using only its own view. If a string of marks occurs
+with probability $r$ given the execution, the two probabilities
+assigned to it multiply to $(2/3)^q r^2$. Privacy and the geometry
+of inner product let us sum this identity over all marked transcripts.
+
+We also give a single layer of nonadaptive calls using
+$(m+\tfrac32\log_2 m)/\log_2(3/2)+O(1)$ ANDs and no ordinary
+messages. The construction uses sets of columns with exactly one
+nonzero linear dependence. This reduces the additive term in the
+earlier recursive upper bound from $O((\log m)^2)$ to $O(\log m)$.
+\end{abstract}
+\endgroup
+\clearpage
+\section*{Statement on AI Use}
+\pdfbookmark[1]{Statement on AI Use}{ai-use}
+The author directed a study of open problems in secure computation
+with OpenAI's Codex. He asked for an independent assessment of the
+proposed bounds for inner product and a comparison with the recent
+work of Aggarwal and coauthors. He requested a formal proof covering
+both the lower bound and the security of the construction.
+
+OpenAI's GPT-6.3 Astra proposed the random marks, an information-theoretic
+lower bound and the one-layer protocol. Codex developed the finite-sum
+proof presented here, wrote the manuscript and formalized the results
+in Lean. Separate model sessions checked the arguments, including
+replay of adaptive executions and privacy of the masks.
+
+\clearpage
+\pagenumbering{arabic}
+\section{Introduction}
+
+Can interaction reduce the number of one-sided AND calls needed
+for private inner product? Alice holds $x\in\F^m$, Bob holds
+$y\in\F^m$, and only Alice learns $\IP_m(x,y)=x^\top y$.
+The parties have independent private randomness and can exchange
+arbitrary messages. In one ideal AND call they supply bits $a$ and
+$b$ and Alice receives $ab$. Bob receives nothing. We require
+perfect correctness and perfect privacy against either passive party.
+
+Let $T(m)$ be the minimum worst-case number of AND calls. Beimel
+and Malkin~\cite[Example~4.2]{BM} gave a randomized protocol with
+$2m$ calls and showed that the deterministic cost is exponential.
+Aggarwal, Gupta, Mukherjee, Nguyen and Obremski~\cite[Theorem~5.3
+and proof of Theorem~6.6]{AGMNO} proved
+\[
+  1.293815\ldots\,m+\Omega(\log m)
+  \ \le\ T(m)\ \le\ \frac{m}{\log(3/2)}+O((\log m)^2).
+\]
+Here and throughout, $\log$ has base two. We prove that the
+coefficient in their upper bound is optimal.
+
+\begin{theorem}\label{thm:main}
+Put $C=\log(3/2)$. Let $L(m)$ be the minimum number of calls in
+one nonadaptive layer with no ordinary messages, deterministic
+queries by Alice and a uniform finite random seed for Bob.
+For every $m\ge 1$,
+\[
+ \frac{\log(2^m+1)-1}{C}
+ \ \le\ T(m)\ \le\ L(m)\ \le\
+ \frac{m+\tfrac32\log m+20}{C}+3 .
+\]
+In particular,
+\[
+ \lim_{m\to\infty}\frac{T(m)}m
+ =\lim_{m\to\infty}\frac{L(m)}m
+ =\frac{1}{\log(3/2)}=1.709511\ldots .
+\]
+\end{theorem}
+
+The lower bound allows each party to use its entire view to
+decide what to do next. The upper bound concerns the number of
+calls. We place no restriction on local computation.
+
+\pa{Why random marks help}
+A public transcript alone leaves a difficulty for a rectangle
+argument. When Alice submits one, her next action can depend on
+Bob's private bit. Recording just these positions and their
+answers would specify Alice's entire selection. We record Bob's
+bit at every selected call and, independently, at each unselected
+call with probability $1/2$. All other positions get a star.
+Alice can reconstruct her answers from these marks. Bob can check
+every numerical mark without knowing Alice's selections.
+
+For a fixed transcript and marks, the surviving inputs and tapes
+form a rectangle. On each row of its input rectangle the inner
+product is constant, so its area is at most $2^m$. To use this
+small area we must also control the weights of the rectangles,
+since one execution can contribute to many of them. We give
+each party a probability distribution on marks computed solely
+from its view. The distributions are chosen so that each call
+contributes the same factor $3/2$ to the ratio of the squared
+likelihood to the product of the predictions. The two privacy
+conditions let us sum this identity over rectangles.
+
+\pa{Eliminating the recursive call}
+The protocol of Aggarwal et al.~\cite[Section~6]{AGMNO} lets
+Alice select a basis from a list of mask vectors. The selected masks
+are independent uniform bits. The parties then compute a smaller
+inner product to remove the sum of these masks. We choose a
+minimally dependent set of columns instead. For example, the three
+columns $u,v,u+v$ for independent $u,v$ give masks of the form
+$(r,s,r+s)$, with $r,s$ independent uniform bits. They hide
+everything but parity and already sum to zero. We show that
+enough such sets exist to encode every input in one layer.
+
+\pa{Related work}
+The lower bound uses local replay as in the consistency argument
+of Aggarwal et al.~\cite[Lemma~4.4 and Appendix~B.2]{AGMNO}.
+Their proof counts traces of faces of the Boolean cube that
+represent output fibers. We extend the transcript with random
+marks and compare masses of full views. The idea of measuring how much an auxiliary random
+variable tells each party about the other is central to
+Prabhakaran and Prabhakaran's region of tension for secure
+sampling~\cite[Definition~2.2 and Section~V]{PP}. In our setting
+the arguments to each AND can depend on earlier private answers.
+We work directly with the probabilities of the marked executions.
+Narayanan, Prabhakaran and Prabhakaran~\cite[Section~5]{NPP} use
+secure zero-communication reductions to obtain lower bounds for
+oblivious transfer.
+
+\section{Model and local views}\label{sec:model}
+
+We use the model of~\cite[Section~3.1]{AGMNO}. The private tapes
+$R_A,R_B$ have finite supports and arbitrary probability laws
+$\alpha,\beta$. The tapes are independent of each other and of
+the inputs. A local record is an input and a tape in its support.
+Fixing both records determines the execution.
+
+A protocol is a finite tree. At a public message node the designated
+party sends a bit determined by its record and the history it has
+seen. The bit selects the next node. At an AND node each party
+submits a bit determined by its local history and record. Only Alice
+learns their product. The next node is public, and Alice may use
+the product in all her later decisions. At a leaf Alice produces
+her output. An arbitrary finite message can be encoded by a sequence
+of bits. For fixed $m$, a terminating protocol has only finitely
+many executions because there are finitely many record pairs.
+
+The public transcript $c$ specifies all messages, the positions of
+the AND calls and termination. Write $o$ for the sequence of
+AND answers. The views are
+\[
+           V_A=(x,R_A,c,o), \qquad V_B=(y,R_B,c).
+\]
+These data determine each party's own actions, including its inputs
+to the ideal calls. Correctness requires Alice to output $x^\top y$
+for every pair of records. Perfect privacy requires both of the
+following equalities of distributions.
+\begin{itemize}
+\item At fixed $x,R_A$, the law of $(c,o)$ over $R_B$ is the same
+for $y$ and $y'$ whenever $x^\top y=x^\top y'$.
+\item At fixed $y,R_B$, the law of $c$ over $R_A$ is the same
+for every $x$.
+\end{itemize}
+The cost is the maximum number of AND calls over all input and
+tape pairs. If that maximum is $q$, pad each shorter execution with
+calls on $(0,0)$ to length $q$. The number of padding positions is
+determined by the public transcript and their answers are fixed.
+This preserves both privacy equalities and correctness.
+
+\section{A lower bound for adaptive protocols}\label{sec:lower}
+
+Fix a perfectly secure protocol of cost $q$. We prove
+\begin{equation}\label{eq:lower}
+                          2^m+1\le 2(3/2)^q .
+\end{equation}
+First we separate the records consistent with a marked execution.
+We then bound the mass of each marked transcript using the two
+parties' predictions and sum over all of them.
+
+\subsection{Replay with marks}
+
+After the execution, independently at each call, choose a mark
+$\ell\in\{*,0,1\}$ according to the rule
+\[
+ \ell =
+ \begin{cases}
+ b & \text{if }a=1,\\
+ *\text{ or }b\text{ with equal probability} & \text{if }a=0.
+ \end{cases}
+\]
+A description $z=(c,\ell_1,\ldots,\ell_q)$ consists of the public
+transcript and all marks. The parties never receive the marks.
+
+For a proposed description, Alice replays her part of the protocol
+from her record. She checks each message she would send against $c$.
+At a numerical mark $\ell$ she takes $a\ell$ as the answer.
+At a star she requires $a=0$ and takes zero as the answer.
+Bob checks his own outgoing messages and requires $b=\ell$ at every
+numerical mark. At a star he imposes no condition. Both follow the
+schedule in $c$ through termination, including the padding convention.
+
+Let $I_z,J_z$ be the sets of records that pass Alice's and Bob's
+checks, respectively. Each such record determines a full local
+view by replay. For fixed $z$ distinct records of a party give
+distinct views, since a view contains the record itself.
+
+\begin{lemma}\label{lem:replay}
+A pair of records can produce $z$ with positive probability exactly
+when it belongs to $I_z\times J_z$. On this product the replayed
+views are the actual views.
+\end{lemma}
+\begin{proof}
+Every execution producing $z$ passes the checks. Conversely,
+fix two passing records. Proceed in order through the proposed
+transcript. If the local histories so far agree with the two
+replays, the next public message agrees by the sender's check.
+At an AND call both parties submit the same bits as in replay.
+A star implies $a=0$, and a numerical mark agrees with $b$.
+In either case Alice's reconstructed answer is $ab$ and the mark
+has positive probability. This proves the induction, including
+all actions that depend on earlier answers. The chosen marks
+jointly have positive probability by independence after execution.
+\end{proof}
+
+Let $X_z$ and $Y_z$ be the distinct inputs appearing in $I_z$
+and $J_z$. Write $N=2^m$.
+\begin{lemma}\label{lem:rectangle}
+For every description, $|X_z|\,|Y_z|\le N$.
+\end{lemma}
+\begin{proof}
+We can assume both sets are nonempty. For each $x\in X_z$, fix
+one passing Alice record with input $x$. By Lemma~\ref{lem:replay}
+this record gives the same Alice view for every passing Bob record.
+Correctness makes $x^\top y$ constant over $y\in Y_z$.
+Fix $y_0\in Y_z$. Every $y-y_0$ is therefore orthogonal to
+$\operatorname{span}(X_z)$. If this span has dimension $d$, then
+$|X_z|\le 2^d$ and $|Y_z|\le 2^{m-d}$.
+\end{proof}
+
+\subsection{Predicting a mark from either view}
+
+Given her view, Alice knows $a$ and $d=ab$ at a call. If $a=1$,
+she predicts mark $d$ with probability one. If $a=0$, she assigns
+probabilities $1/2,1/4,1/4$ to $*,0,1$. Bob knows $b$ and
+assigns probability $1/3$ to $*$ and $2/3$ to $b$. Predictions
+are distributions used in the proof. They need not be the
+conditional laws of the marks given the views.
+
+For each possible realized mark the following three numbers are
+its true probability given the call inputs, Alice's prediction
+and Bob's prediction.
+\[
+ \begin{array}{c|ccc}
+   \text{case}&\text{true}&\text{Alice}&\text{Bob}\\ \hline
+   a=1,\ \ell=b & 1   &1   &2/3\\
+   a=0,\ \ell=* & 1/2 &1/2 &1/3\\
+   a=0,\ \ell=b & 1/2 &1/4 &2/3
+ \end{array}
+\]
+The two rows with $\ell=b$ give the same ratio of the squared
+true probability to Alice's prediction, namely one. The star row
+gives $1/2$. Assigning Bob's two probabilities in proportion to
+these ratios makes the overall factor constant.
+
+Take products of the local predictions over the $q$ calls. For a
+fixed $z$, let $\pi_i$ be Alice's prediction for its string of
+marks at the replayed view of $i\in I_z$. Define $\rho_j$
+similarly for $j\in J_z$. Write $r_{ij}$ for the probability of
+this string given the execution on $(i,j)$. The table gives
+\begin{equation}\label{eq:ratio}
+                r_{ij}^2=(3/2)^q\,\pi_i\rho_j .
+\end{equation}
+The multiplication uses independence of the extra coins once the
+records are fixed. The inputs to different AND calls may be
+arbitrarily dependent.
+
+\subsection{What privacy implies about the masses of views}
+
+Give each input pair $(x,y)$ weight $w(x)$, where
+\[
+        w(x)=1+\ind{x=0},\qquad D=\sum_{x\in\F^m}w(x)=N+1.
+\]
+Include the private tape probabilities in all masses. Thus the
+total mass is $ND$. Doubling the weight of the zero row accounts
+for the fact that its one output fiber is twice the size of
+either fiber in a nonzero row.
+
+Fix a description of positive mass. Suppress $z$ and put
+$s=|X_z|$, $t=|Y_z|$. For $i=(x_i,\sigma_i)\in I_z$ and
+$j=(y_j,\tau_j)\in J_z$, the second coordinates $\sigma_i,\tau_j$ are
+tapes. Set
+\[
+   u_i=\alpha(\sigma_i),\quad v_j=\beta(\tau_j),\quad w_i=w(x_i),
+   \qquad \mu=\sum_{i\in I_z}u_i,\quad \nu=\sum_{j\in J_z}v_j .
+\]
+The same tape may occur with several inputs. Write $P_i$ and
+$Q_j$ for the masses of the two full views obtained by replay.
+These masses sum over all executions giving that view, with
+no restriction on the marks.
+
+\begin{lemma}\label{lem:privacy}
+For every $i\in I_z$ and $j\in J_z$,
+\begin{equation}\label{eq:privacy}
+           N\nu w_i^2 u_i\le 2t P_i,\qquad
+           D\mu v_j\le s Q_j .
+\end{equation}
+\end{lemma}
+\begin{proof}
+Fix $i$. Let $f_i(y)$ be the probability over Bob's tape that this
+Alice record yields the specified Alice view on input $y$. Then
+\[
+             P_i=w_i u_i\sum_y f_i(y),\qquad
+             \sum_{y\in Y_z} f_i(y)\ge \nu .
+\]
+The second inequality counts all passing Bob records, using
+Lemma~\ref{lem:replay}. They all give the same output for $x_i$.
+Privacy makes $f_i$ constant on the entire fiber of $y$'s with
+that output. Its value there is at least $\nu/t$. The fiber has
+$Nw_i/2$ elements, since a nonzero linear form is balanced
+and the zero form is constant. This proves the first inequality.
+
+Now fix $j$. Let $g_j(x)$ be the probability over Alice's tape
+of the specified Bob view. Again replay gives
+$\sum_{x\in X_z}g_j(x)\ge\mu$. Privacy makes $g_j$ constant
+on all $N$ inputs. Consequently
+\[
+                   Q_j=v_j\sum_x w(x)g_j(x)
+                        \ge v_jD\mu/s . \qedhere
+\]
+\end{proof}
+
+\subsection{Summing over descriptions}
+
+The mass $p_z$ of the description and the two sums weighted by
+local predictions are
+\[
+ p_z=\sum_{i,j} w_i u_i v_j r_{ij},
+ \qquad
+ A_z=\sum_i P_i\pi_i,\qquad B_z=\sum_j Q_j\rho_j ,
+\]
+where $i,j$ range over $I_z,J_z$. The formula for $p_z$ uses
+Lemma~\ref{lem:replay} and independence of the private tapes.
+
+\begin{lemma}\label{lem:cell}
+Every positive-mass description satisfies
+\[
+                    D p_z^2\le 2(3/2)^q A_z B_z .
+\]
+\end{lemma}
+\begin{proof}
+Multiply the inequalities in~\eqref{eq:privacy} and use
+$st\le N$ from Lemma~\ref{lem:rectangle}. Canceling $N$ gives
+\[
+             D\mu\nu w_i^2 u_i v_j\le 2 P_iQ_j .
+\]
+Multiply by $u_i v_j r_{ij}^2$ and apply~\eqref{eq:ratio} to obtain
+\[
+ D (w_i u_i v_j r_{ij})^2
+ \le 2(3/2)^q (P_i\pi_i)(Q_j\rho_j)\frac{u_i v_j}{\mu\nu}.
+\]
+Take square roots, sum over $(i,j)$ and use Cauchy--Schwarz.
+The last factors sum to one and the sum of
+$(P_i\pi_i)(Q_j\rho_j)$ is $A_zB_z$.
+\end{proof}
+
+\begin{proof}[Proof of the lower bound in Theorem~\ref{thm:main}]
+Sum over all positive-mass descriptions. The marking rule is a
+probability distribution at every execution, so $\sum_z p_z=ND$.
+For a given full Alice view the transcript is fixed. Each possible
+mark string gives at most one term for this view in $\sum_z A_z$.
+The product prediction for the view sums to one over all strings.
+Its total contribution is therefore at most the mass of the view.
+Summing over views gives $\sum_z A_z\le ND$, and the identical
+argument for Bob gives $\sum_z B_z\le ND$.
+
+By Lemma~\ref{lem:cell} and a second Cauchy--Schwarz inequality,
+\[
+ \begin{aligned}
+ D(ND)^2
+   &=D\Big(\sum_z p_z\Big)^2
+    \le 2(3/2)^q\Big(\sum_z\sqrt{A_z B_z}\Big)^2\\
+   &\le 2(3/2)^q\Big(\sum_z A_z\Big)\Big(\sum_z B_z\Big)
+    \le 2(3/2)^q (ND)^2 .
+ \end{aligned}
+\]
+Cancel $(ND)^2$ to get~\eqref{eq:lower} and take logarithms.
+\end{proof}
+
+\section{A protocol with one layer of AND calls}\label{sec:upper}
+
+We now give the upper bound. Alice selects positions whose
+columns in one matrix sum to her input. In a second matrix,
+the selected columns must sum to zero and have no other
+nonzero dependence. The second condition gives exactly the
+randomness needed to hide the selected answers subject to
+their parity.
+
+\subsection{One linear dependence}
+
+Write $[q]=\{1,\dots,q\}$ and let $\one_S\in\F^q$ be the
+indicator of $S\subseteq[q]$. Fix integers $q\ge k\ge1$.
+For a matrix $H\in\F^{(k-1)\times q}$ call a $k$-set $S$
+\emph{good} if
+\[
+       H\one_S=0,\qquad H\one_U\ne0
+                  \quad\text{for }\varnothing\ne U\subsetneq S.
+\]
+Equivalently, the submatrix $H_S$ on these columns has kernel
+spanned by the all-ones vector in $\F^S$.
+
+\begin{lemma}\label{lem:protocol}
+Suppose $A\in\F^{m\times q}$ and $H\in\F^{(k-1)\times q}$ are such
+that every $x\in\F^m$ equals $A\one_S$ for some good $S$.
+Then $L(m)\le q$. Bob needs only $k-1$ uniform random bits.
+\end{lemma}
+\begin{proof}
+Fix one such set $S_x$ for every input and put $z=\one_{S_x}$.
+Bob samples $\lambda$ uniformly in $\F^{k-1}$. The two vectors
+of inputs to the $q$ ANDs are
+\[
+                z\qquad\text{and}\qquad
+                h=A^\top y+H^\top\lambda .
+\]
+Alice receives the coordinatewise product. Its parity is
+\[
+                z^\top h=(Az)^\top y+(Hz)^\top\lambda=x^\top y .
+\]
+There are no ordinary messages. Bob receives nothing, so his
+view at fixed $y,\lambda$ is independent of $x$.
+
+For Alice, put $S=S_x$. The restriction of the mask to $S$ is
+$H_S^\top\lambda$. The image of $H_S^\top$ is the orthogonal
+complement of $\ker H_S$, hence exactly the even-parity subspace
+of $\F^S$. Each point of this image has equally many preimages.
+Thus the answers on $S$ are uniform subject to the single
+constraint that their sum is $x^\top y$. All other answers are
+zero. This gives the required equality of full view distributions.
+\end{proof}
+
+\subsection{Finding enough good sets}
+
+We adapt the random basis argument of~\cite[Lemma~6.3]{AGMNO}.
+Imposing one specified relation costs a factor of $2^{k-1}$ in
+the count. It saves the recursive secure computation of the sum
+of the masks.
+
+\begin{lemma}\label{lem:many}
+There is an $H\in\F^{(k-1)\times q}$ with at least
+$\binom qk/(2\cdot 2^k)$ good $k$-sets.
+\end{lemma}
+\begin{proof}
+Choose the columns independently and uniformly. For $k=1$
+every singleton is good. For $k\ge2$ write $r=k-1$ and
+order the columns of a fixed $k$-set. The first $r-1$ columns
+are linearly independent with probability at least
+$1-(2^{r-1}-1)2^{-r}\ge1/2$, by a union bound over their
+nonempty subset sums. Given independence, the next column
+avoids their span with probability $1/2$. Finally the last
+column equals the sum of the preceding $r$ columns with
+probability $2^{-r}$. Together these events make the set good.
+Its probability of being good is at least
+$2^{-r}/4=1/(2\cdot 2^k)$. Sum over the $k$-sets and take
+a matrix attaining at least the mean.
+\end{proof}
+
+To represent every input we use the following form of the
+translation argument of~\cite[Lemma~6.4]{AGMNO}.
+\begin{lemma}\label{lem:cover}
+Let $q\ge1$ and $G\subseteq\F^q$ with $|G|\ge q2^m$.
+There is a linear map $A:\F^q\to\F^m$ with $A(G)=\F^m$.
+\end{lemma}
+\begin{proof}
+We have $m\le q$. Starting with $W=\{0\}$, put
+$U=\F^q\setminus(G+W)$. Adjoining a vector $v$ to the span
+$W$ replaces $U$ by $U\cap(U+v)$. For uniform $v$ the expected
+size of this intersection is $|U|^2/2^q$, by counting each
+ordered pair from $U$ once. We can therefore choose $v$ so
+that the uncovered fraction is at most the square of its
+previous value.
+
+After $q-m$ steps the dimension of $W$ is at most $q-m$ and
+the number of uncovered points is at most
+\[
+ 2^q\left(1-\frac{|G|}{2^q}\right)^{2^{q-m}}
+       \le 2^q\exp(-|G|/2^m)\le 2^qe^{-q}<1 .
+\]
+So $G$ meets every coset of $W$. Compose the quotient map with
+any linear surjection from $\F^q/W$ to $\F^m$.
+\end{proof}
+
+Taking $G$ to be the good indicators in Lemma~\ref{lem:many},
+we obtain from Lemmas~\ref{lem:protocol} and~\ref{lem:cover}
+the finite sufficient condition
+\begin{equation}\label{eq:finite}
+        \binom qk\ge 2\cdot 2^k q\,2^m
+        \quad\Longrightarrow\quad L(m)\le q .
+\end{equation}
+
+\subsection{Choosing the length}
+
+The term $\tfrac32\log m$ in Theorem~\ref{thm:main} comes from
+two factors in~\eqref{eq:finite}. The translation argument costs
+a factor $q$. Taking a single weight $k=q/3$ in the binomial
+sum costs another factor of order $\sqrt q$. We give an explicit
+estimate so the result applies at every positive input length.
+
+\begin{lemma}\label{lem:mass}
+For $k\ge1$,
+\[
+                  \binom{3k}{k}\left(\frac4{27}\right)^k
+                         \ge\frac{1}{3\sqrt k}.
+\]
+\end{lemma}
+\begin{proof}
+Let $p_k$ be the left side. The ratio $p_{k+1}/p_k$ equals
+$a/b$ for $a=2(3k+1)(3k+2)$ and $b=9(2k+1)(k+1)$.
+Since
+\[
+                 (k+1)a^2-kb^2=63k^3+126k^2+79k+16>0 ,
+\]
+the sequence $k p_k^2$ is increasing. Its first term is
+$(4/9)^2\ge1/9$.
+\end{proof}
+
+\begin{proof}[Proof of the upper bound and limits in Theorem~\ref{thm:main}]
+For $q=3k$ the lemma gives
+\[
+             \frac{\binom qk}{2\cdot 2^k}
+                  \ge \frac{(3/2)^q}{6\sqrt k}
+                  \ge \frac{(3/2)^q}{6\sqrt q}.
+\]
+Thus~\eqref{eq:finite} applies if
+\begin{equation}\label{eq:width}
+                  Cq\ge m+\tfrac32\log q+\log 6 .
+\end{equation}
+Choose
+\[
+                  q=3\ceil{\frac{m+\tfrac32\log m+20}{3C}} .
+\]
+Since $C>1/2$ and $\log m\le m$ for $m\ge1$, we have
+$q\le128m$. In particular,
+$\tfrac32\log q+\log 6\le\tfrac32\log m+\tfrac32\cdot7+3
+\le\tfrac32\log m+20$. This proves~\eqref{eq:width}.
+Rounding adds fewer than three calls. A single layer is a
+special case of an interactive protocol, so $T(m)\le L(m)$.
+Dividing the bounds by $m$ and taking limits proves both
+assertions.
+\end{proof}
+
+\section{Conclusion and Open Questions}
+
+The leading AND cost of binary inner product is the same with
+arbitrary interaction and with a single layer of calls. The proof
+leaves an additive gap of order $\log m$. Does every protocol
+need a growing number of calls beyond $m/\log(3/2)$? Can interaction save a
+logarithmic term over the best single layer?
+
+\begingroup
+\small
+\begin{thebibliography}{AGMNO26}
+\raggedright
+\setlength{\itemsep}{3.5pt}
+
+\bibitem[AGMNO26]{AGMNO}
+D. Aggarwal, R. Gupta, A. Mukherjee, H. H. Nguyen and M. Obremski.
+\href{https://opencryptology.org/2026/3038/versions/20261128T181011Z.pdf}{Beyond the Input-Length Barrier: AND and OT Complexity of Two-Party Computation}.
+Cryptology ePrint Archive, 2026/3038, 28 November 2026.
+
+\bibitem[BM03]{BM}
+A. Beimel and T. Malkin.
+\href{https://eccc.weizmann.ac.il/report/2003/086/download/}{A Quantitative Approach to Reductions in Secure Computation}.
+Electronic Colloquium on Computational Complexity, TR03-086, 2003.
+
+\bibitem[NPP20]{NPP}
+V. Narayanan, M. Prabhakaran and V. M. Prabhakaran.
+\href{https://opencryptology.org/2020/1341.pdf}{Zero-Communication Reductions}.
+\emph{TCC 2020}, 274--304, 2020.
+Full version, Cryptology ePrint Archive, 2020/1341.
+
+\bibitem[PP14]{PP}
+V. M. Prabhakaran and M. M. Prabhakaran.
+\href{https://arxiv.org/abs/1206.1282}{Assisted Common Information with an Application to Secure Two-Party Sampling}.
+\emph{IEEE Transactions on Information Theory} 60(6), 3413--3434, 2014.
+
+\end{thebibliography}
+\endgroup
+
+\appendix
+\section{Formal Verification}\label{sec:verification}
+
+In \lean{Lean/InnerProduct.lean} (Lean 4.36.0 with Mathlib),
+all names below are in \lean{OneSided}. For $T(m)$ and $L(m)$,
+respectively, \lean{worstCost\_bounds} and \lean{cost\_bounds}
+give the finite estimates for $m\ge1$ using natural logarithms.
+Theorems \lean{worstCost\_limit} and \lean{layerCost\_limit}
+give the two limits. The comparison $T(m)\le L(m)$ follows
+from \lean{worstCost\_sandwich} and \lean{treeCost\_sandwich}.
+
+\pa{Model}
+\lean{Tree} uses public bits as in Section~\ref{sec:model}.
+\lean{Protocol.Secure} requires positive normalized laws on the
+independent finite tapes, correctness for every record pair
+and both fixed-tape privacy equalities. The output is encoded
+by $(-1)^{x^\top y}$. Theorems \lean{Tree.execution\_iff}
+and \lean{Tree.clip\_secure} justify local replay and removal
+of padding beyond the maximum over actual executions.
+
+\pa{Proof}
+\lean{Tree.lower\_of\_uses} proves~\eqref{eq:lower} for a secure
+protocol using at most $q$ calls. Its main ingredients are \lean{Protocol.replay\_iff},
+\lean{Protocol.cost}, \lean{Protocol.alice\_bound} and
+\lean{Protocol.bob\_bound}. The proof uses character orthogonality
+for Lemma~\ref{lem:rectangle} and sums predictions over all mark
+strings. Theorem \lean{Upper.finite\_upper} proves~\eqref{eq:finite},
+using translation of the seed for privacy. Theorems
+\lean{Upper.layer\_upper} and \lean{Tree.layer\_secure}
+give the numerical bound and implement the layer as a tree.
+
+The main imported results concern finite Cauchy--Schwarz,
+finite products of sums, quotient dimension, extension of
+linear maps and $\log m/m\to0$. See \lean{Verification.md}
+for the precise dependencies and the treatment of finite messages.
+
+\end{document}

@@ -1,0 +1,873 @@
+% The complete submission consists of this one file. Run pdfLaTeX twice.
+\documentclass[11pt,letterpaper]{article}
+\usepackage[letterpaper,margin=1.02in,top=.92in,bottom=.98in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,amsthm,microtype}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Random OT Extension by Binary Tensor Packing},pdfauthor={Guy Zyskind}}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newcommand{\ceil}[1]{\left\lceil #1\right\rceil}
+\newcommand{\floor}[1]{\left\lfloor #1\right\rfloor}
+\newcommand{\pa}[1]{\par\medskip\noindent\textbf{#1.}\enspace}
+\setlength{\emergencystretch}{2em}
+\clubpenalty=9000
+\widowpenalty=9000
+\raggedbottom
+\numberwithin{equation}{section}
+\newcommand{\B}{\mathbb F_2}
+\newcommand{\F}{\mathbb F}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\T}{\mathsf T}
+\newcommand{\HH}{\mathcal H}
+\newcommand{\OT}{\mathsf{OT}}
+\newcommand{\Prb}{\operatorname{Pr}}
+\newcommand{\card}[1]{\lvert#1\rvert}
+\title{\bfseries\fontsize{17}{20}\selectfont Random OT Extension by\\[2pt] Binary Tensor Packing}
+\author{Guy Zyskind\\[-1pt]\normalsize University of Miami\\[-1pt]
+\normalsize\href{mailto:guyzyskind@miami.edu}{\texttt{guyzyskind@miami.edu}}}
+\date{}
+\IfFileExists{lmmi5.pfb}{}{\DeclareMathSizes{10}{10}{7}{6}\DeclareMathSizes{10.95}{10.95}{8}{6}\DeclareMathSizes{9}{9}{7}{6}}
+\DeclareMathSizes{17}{14}{10.95}{9}
+\begin{document}
+\pagenumbering{roman}
+\maketitle
+\thispagestyle{plain}
+\vspace{0.25em}
+\begingroup
+\renewenvironment{abstract}{\begin{center}\bfseries Abstract\end{center}
+  \begin{list}{}{\setlength{\leftmargin}{1.1em}\setlength{\rightmargin}{1.1em}
+                 \setlength{\listparindent}{1.3em}\setlength{\parsep}{0pt}}
+  \item\relax}{\end{list}}
+\begin{abstract}
+Can we generate $N$ random oblivious transfers with exponentially small
+error using $o(N\lambda/\log\lambda)$ bits of communication and
+polynomial work? We give such a protocol for polynomial
+$N\ge\lambda(\log_2\lambda)^4$ in the classical programmable random
+oracle model with $O(\lambda)$ ideal string transfers. It tolerates
+one static malicious corruption with abort. Total communication is
+\[
+ O\!\left(\frac{N\lambda}{(\log\lambda)^{1+\eps}}
+         +\lambda^2(\log\lambda)^{5/2}\right),
+ \qquad \eps=\log_7(24/23).
+\]
+The central construction encodes an $84$ by $8$ binary outer product
+using $92$ linear labels of seven bits each. Quadratic reconstruction
+survives tensor powers on arbitrary binary inputs. A polynomial
+consistency test makes the selected hash inputs agree across all
+accepting secrets. This gives security even for oracle queries made
+after delivery, without conditioning the error bound on acceptance.
+\end{abstract}
+\endgroup
+\clearpage
+\section*{Statement on AI Use}
+\pdfbookmark[1]{Statement on AI Use}{ai-use}
+Guy Zyskind directed the investigation of communication in oblivious
+transfer extension. He selected the large-batch result for further
+work and requested independent scrutiny of its security, a comparison
+with prior protocols and formal verification.
+
+OpenAI's Codex proposed the binary tensor construction and the polynomial
+consistency test. Codex agents developed the simulation arguments, checked
+the effect of queries after delivery and found the eight-coordinate
+construction used here. They derived its explicit quadratic formulas,
+formalized the algebra, finite security experiments and cost bounds in
+Lean, and wrote the paper. The appendix specifies how the formal
+experiments relate to the protocol.
+
+\clearpage
+\pagenumbering{arabic}
+\section{Introduction}
+
+
+Consider $N$ independent random oblivious transfers. Bob gets two
+random strings per row. Alice gets a random bit and the corresponding
+string. How much must the parties communicate to generate these
+correlations from a short batch of ideal transfers and a random oracle?
+
+In the extension of Ishai, Kilian, Nissim and Petrank~\cite{iknp},
+the basic matrix has one column per hidden bit. Sending one correction
+per column costs order $\lambda$ bits per row. Roy's
+SoftSpokenOT~\cite{roy} gives a tradeoff of roughly $\lambda/b$ bits
+with a work factor $2^{b-1}/b$. Taking $b$ of order $\log\lambda$
+gives the familiar $N\lambda/\log\lambda$ scale for polynomial work.
+We ask whether one can improve the logarithmic factor while keeping
+both the internal security parameter and the output length linear in
+$\lambda$. We compare communication for random transfers. Delivering
+chosen messages involves a separate payload cost.
+
+\begin{theorem}\label{th:main}
+Let $\lambda=2^k$, $k\ge16$, and $\eps=\log_7(24/23)$. In the model
+of Section~\ref{sec:model}, there is a protocol for $N$ random
+transfers of $\lambda$-bit strings using at most $131\lambda$ ideal
+transfers of $2\lambda$-bit strings. Its communication in bits, including
+a charge for these transfers, is at most
+\begin{equation}\label{eq:bound}
+ 32 N\lambda/k^{1+\eps}+5000\lambda^2 k^{5/2}.
+\end{equation}
+Work is polynomial in $N$ and $\lambda$. For polynomial $N$ and
+sufficiently large $\lambda$, its distinguishing error against at most
+$2^{\lambda/4}$ classical oracle queries is at most
+$36\cdot 2^{-3\lambda/2}$. For $N\ge\lambda k^4$ the bound
+in~\eqref{eq:bound} is $o(N\lambda/k)$.
+\end{theorem}
+
+Rounding the security parameter up to a power of two and truncating the
+strings gives the same asymptotic bounds. The gain $\eps$ is about
+$0.02187$. It is an asymptotic improvement. The setup cost and the
+work to evaluate the tables can be substantial.
+
+\pa{Idea}
+Suppose Bob lacks just the entry indexed by a $b$-bit linear function
+of his secret in each of several tables. Alice sends the parity of a
+table masked by a linear function of her choices. Bob fills the hole
+using this parity. The error at the hole is precisely the masking bit.
+By weighting entries before summation, the parties obtain correlated
+matrices. The problem is to recover as many products of choice and
+secret bits as possible per table.
+
+One direct table gives $b$ products. We obtain $84\cdot8/92>7$
+products per table with seven-bit indices. The small excess can be
+multiplied. We construct quadratic forms whose coefficient matrices
+are symmetric with prescribed diagonals after summation. These two
+conditions persist under tensor products. This avoids any assumption
+that the inputs to a large instance are themselves pure tensors.
+
+A second issue arises when Alice supplies inconsistent tables. Bob can
+accept for some secrets and reject for others. We check polynomial
+projections and prove that, outside a small exceptional event, the
+selected hash inputs are constant on the entire accepting set. An
+attempt to read an opposite branch then singles out at most one secret,
+even following successful delivery.
+
+\pa{Comparison}
+The scale above is a benchmark for a particular tradeoff. In
+Section~\ref{sec:cost} we also derive it by substituting direct tables
+in our own protocol, keeping the security experiment fixed. The
+malicious checks in the OT extension literature, including the
+reexamination of KOS~\cite{kos,diamond}, motivate spelling out how
+rejection and subsequent queries are handled. Our proof does not
+invoke their security theorems. Key-homomorphic PRFs~\cite{scholl}, pseudorandom correlation
+generators for silent OT~\cite{silent} and public-key techniques~\cite{quiet,root}
+give different routes to low communication under additional assumptions. Work on compressing
+small-domain linear correlations~\cite{pcf} is also relevant. Our
+algebraic requirement is a binary outer product with a single
+punctured position per table.
+
+\section{The experiment}\label{sec:model}
+
+The parties communicate over an authenticated channel in a fixed
+order. Queries to a classical random oracle are private. All local
+coins are independent. The base functionality takes a pair of
+$\kappa=2\lambda$ bit strings from Alice and a bit from Bob, and
+returns the selected string to Bob. We use one local batch. Both
+parties must supply their complete inputs before any selected keys are
+released. We charge $3\kappa$ bits per transfer for the two inputs
+and one output string.
+
+The ideal output consists of independent uniform pairs
+$(Y_{j,0},Y_{j,1})$ for Bob and $(a_j,Y_{j,a_j})$ for Alice, with
+independent uniform bits $a_j$. There is one static malicious
+corruption in a stand-alone execution with abort. The simulator learns
+the corrupt party's output before authorizing honest delivery. It
+implements the local base service and sees the corrupt party's inputs
+to it. It answers external oracle queries, programs its local
+answer table and continues to answer after delivery. There is no
+external global oracle. Any change to a previously observed answer
+is charged to the distinguishing bound. The test may see the
+honest output. We bound the difference of event probabilities in the
+two experiments. A query budget $Q$ includes preprocessing by the
+adversary or test and their later queries. Advice is independent of
+the oracle. The simulator uses polynomial work in the public
+parameters and the length of the interaction.
+
+We use independent oracle domains for setup, commitment and outputs.
+All strings and tuples have public injective encodings. Setup uses a
+$\kappa$-bit answer for each tagged key. A longer stream uses successive
+block tags and truncation. The commitment is $\HH_c(\alpha)$ with a
+$\kappa$-bit input and output. The output oracle $\HH_o$ returns
+$\lambda$ bits. Messages have fixed sizes. Early termination or
+malformed messages cause abort. There is no verification feedback
+until the final bit. We analyze the generation of hashed random
+transfers only.
+
+\section{Binary packing}\label{sec:gadget}
+
+All operations in this section are over $\B$. For integers $m,n,L,w$
+we seek weights $g_i\in\B^n$, maps $P_i:\B^L\to\B^w$ linear and
+maps $D_i:\B^w\to\B^{n\times L}$ quadratic, $1\le i\le m$, with
+\begin{equation}\label{eq:outer}
+ \sum_i (g_i^\T u) D_i(P_i x)=u x^\T
+ \qquad (u\in\B^n,\ x\in\B^L).
+\end{equation}
+Write $D_i(y)_{s\ell}=y^\T M_{i,s,\ell}y$.
+It suffices that for each choice index $a$ and output indices $s,\ell$
+the matrix
+\begin{equation}\label{eq:mat}
+ S_{a,s,\ell}=\sum_i g_{i,a}P_i^\T M_{i,s,\ell}P_i
+\end{equation}
+is symmetric with diagonal $\mathbf1_{a=s}e_\ell$. Indeed the
+off-diagonal terms then cancel and $x_j^2=x_j$ on bits. Conversely,
+evaluating the quadratic identity at the unit vectors and their
+pairwise sums gives both conditions.
+
+\begin{lemma}\label{lem:small}
+There is a family satisfying~\eqref{eq:mat} with
+$(m,n,L,w)=(92,84,8,7)$.
+\end{lemma}
+\begin{proof}
+Put $J=\{1,\ldots,8\}$ and let $A$ consist of the $28$ pairs and
+$56$ triples of $J$. Choices are indexed by $A$. A table is indexed
+by a singleton or a member of $A$. Let $v_i$ be its incidence vector.
+Choose $P_i$ with kernel $\langle v_i\rangle$ by adding the bit at a
+fixed pivot in $i$ times $v_i$ to the input and dropping the pivot.
+In the column of weights indexed by $a\in A$ place a one at the table
+$a$ and at the singletons belonging to $a$, and zeros elsewhere.
+
+Fix $s\in A$. We first construct quadratic functions $F_j$ independent
+of $x_j$ such that
+\begin{equation}\label{eq:diff}
+ \sum_{j\in a}\big(F_j(x+v_a)+F_j(x)\big)=\mathbf1_{a=s}
+ \qquad(a\in A).
+\end{equation}
+For a triple $\{p,q,r\}$ put $F_p=x_qx_r$, $F_q=x_rx_p$ and
+$F_r=x_px_q$, setting all other entries to zero. In the sum of
+differences every linear term occurs twice. The constant is three
+copies of $\mathbf1_{\{p,q,r\}\subseteq a}$ and hence equals the
+desired indicator. For a pair $\{p,q\}$ start with $F_p=x_q^2$.
+Its difference sum tests containment of the pair. Add the triple
+families for all triples containing the pair. This cancels precisely
+the other positive cases.
+
+For target $(s,\ell)$ use the following quadratic functions on the
+original eight bits at the singleton and the other tables, respectively,
+\[
+ B_{\{j\}}(x)=(v_s)_\ell F_j(x),\qquad
+ B_a(x)=\mathbf1_{a=s}x_\ell^2+(v_s)_\ell\sum_{j\in a}F_j(x).
+\]
+Each $B_i$ is unchanged by translation by $v_i$. For the second
+formula this follows from~\eqref{eq:diff}, since the two changes are
+$\mathbf1_{a=s}(v_a)_\ell$ and $\mathbf1_{a=s}(v_s)_\ell$.
+Evaluate $B_i$ on the linear section inserting zero at the pivot to
+obtain the required form on seven bits. The weighted sum for $a$ is
+$\mathbf1_{a=s}x_\ell^2$. The criterion above finishes the proof.
+\end{proof}
+
+\begin{proposition}\label{prop:tensor}
+For each $t\ge0$ there is an explicit family for
+$(m,n,L,w)=(92^t,84^t,8^t,7^t)$.
+\end{proposition}
+\begin{proof}
+Index every coordinate by a tuple. Take tensor products of the
+corresponding weights, maps and matrices, including all target
+indices in the tensor product of the matrices. Distributing the
+finite sum in~\eqref{eq:mat} gives the tensor product of the small
+$S$ matrices. Transposition and extraction of the diagonal commute
+with this product. The criterion therefore applies to every input,
+by evaluating the resulting quadratic forms on the full space.
+For $t=0$ all maps are scalar with coefficient one.
+\end{proof}
+
+
+\section{The protocol}\label{sec:construction}
+
+\pa{Parameters}
+Set $t=\floor{\log_7 k}$ and use Proposition~\ref{prop:tensor}.
+Choose
+\[
+\begin{aligned}
+ h&=\floor{2\lambda/L}+1,& K&=hL,&
+ r&=128\lambda=2^s,& s&=k+7,\\
+ d&=n(\floor{16\lambda/n}+1),&
+ c&=\floor{N/(ds)}+1,&
+ M&=ds(c+2).
+\end{aligned}
+\]
+Since $7^t\le k$, we have $8^t,84^t,92^t\le k^3\le\lambda$.
+In particular $2\lambda\le K\le3\lambda$ and $r/8\le d\le r/4$.
+
+Fix a binary basis of $F=\F_r$. A column is a polynomial in $F[z]$
+of degree less than $d$, encoded by $ds$ bits. Alice puts independent
+uniform bits $u_1,\ldots,u_N$ into $c$ data columns in a fixed order,
+padding with zeros. She appends two independent uniform mask columns.
+Write $U$ for the resulting vector of $c+2$ polynomials, or equivalently
+the $M$ bits. We use the same packing on each column of an $M$ by $K$
+binary matrix. All maps between these layouts are fixed and additive.
+
+\pa{Base transfers}
+Alice submits $K+r$ independent pairs of uniform keys. Bob uses the
+$K$ bits of a uniform $X\in\B^K$ and independent bits $\zeta_i$ for
+$i\in F$. The first keys give encodings of the input bits of $X$.
+The other keys are for the check.
+
+\subsection{Generating punctured tables}
+
+Split $X$ into $h$ chunks of $L$ bits. For each chunk $x$ and each
+table index $i$ Bob needs all entries except the one at $P_i x$.
+Alice samples a fresh uniform root and expands a binary tree of
+depth $w$. Each child is the oracle value on its parent key with a
+tag specifying the tree, parent position and side. At level $l$ let
+$T_{l,b}$ be the XOR of all child keys on side $b$. Bob is to receive
+$T_{l,1-b}$ when bit $l$ of his label is $b$. Starting at the root,
+he knows all parents except the one on his path. He can therefore
+subtract the known children on side $1-b$ from the total and recover
+the missing sibling. Induction recovers every off-path leaf.
+
+We implement the linear label map by XOR gates. An internal wire has
+two independent uniform keys $q_0,q_1$. For input occurrence $j$ of a
+gate let $p_{j,b}$ be the oracle pad on the corresponding input key for
+bit $b$. Use a distinct tag for each occurrence, including each use of
+a wire, and for each bit. Alice sends
+\begin{equation}\label{eq:gate}
+ d_j=p_{j,0}+p_{j,1}+q_0+q_1,\qquad e=q_0+\sum_jp_{j,0}.
+\end{equation}
+From his keys for $b_j$, Bob gets the key for the XOR by computing
+$e+\sum_j(p_{j,b_j}+b_jd_j)$. Add a final one-input gate for each
+label bit whose output keys are $q_b=T_{l,1-b}$. These keys are used
+only as totals. The construction has no need for a test of equality
+between a candidate key and an authentic key.
+
+\pa{Corrections}
+Break the $M$ bits into blocks of $n$ bits. Each leaf supplies one
+stream bit per block under fresh tags for its tree, leaf and block
+index. For a block $v$ and a given chunk and table, write $z_{i,y}$
+for the bit at leaf $y$. Alice sends the single bit
+\[
+ C_i=\sum_y z_{i,y}+g_i^\T v .
+\]
+Bob fills the missing entry so that the parity is $C_i$. Alice
+computes $\sum_{i,y}z_{i,y}D_i(y)$ for her $n$ by $L$ submatrix,
+and Bob does the same with the completed tables. The only change
+per table occurs at $P_i x$. Hence~\eqref{eq:outer} gives the
+following relation for the assembled matrices $V,W$,
+\begin{equation}\label{eq:matrix}
+ W=V+U X^\T .
+\end{equation}
+Here $U$ on the right is a binary column vector. After packing, the
+same equation holds for each vector of polynomials $W_\ell,V_\ell$,
+with $X_\ell$ acting by a bit.
+
+\subsection{Consistency and output}\label{sec:check}
+
+For $i\in F$, expand the two checking keys into $R_{i,b}\in F^{c+2}$,
+using disjoint tags for every row, branch and stream block. Bob knows
+$R_{i,\zeta_i}$. Alice's first message consists of the gate packets,
+the corrections, the digest $\HH_c(\alpha)$ for independent uniform
+$\alpha\in\{0,1\}^\kappa$, and
+\[
+ D_i'=R_{i,0}+R_{i,1}+U(i) \qquad(i\in F).
+\]
+Evaluation at $i$ acts componentwise. The prime distinguishes these
+packets from the binary reconstruction matrices.
+
+Bob sends $c$ independent uniform polynomials $p_j$ of degree below
+$d$, a fresh uniform $\kappa$-bit $\beta$ and $N$ fresh uniform bits
+$f_j$. For vectors of polynomials define
+\[
+ \Phi(Y)=\sum_{j=1}^c p_jY_j+Y_{c+1}+z^dY_{c+2}.
+\]
+Use ordinary polynomial multiplication. Let $\phi_i$ be the linear
+form over $F$ with coefficients $p_j(i),1,i^d$ in this order.
+
+Alice opens $\alpha$, $\bar U=\Phi(U)$, all $\bar V_\ell=\Phi(V_\ell)$
+and the two scalars $\rho_{i,b}=\phi_i(R_{i,b})$ for each $i$.
+Bob checks the digest, the degree bounds below $2d$ for projected
+polynomials, and all equations
+\begin{equation}\label{eq:test}
+\begin{aligned}
+ \rho_{i,\zeta_i}&=\phi_i(R_{i,\zeta_i}),\\
+ \phi_i(D_i')&=\rho_{i,0}+\rho_{i,1}+\bar U(i),\\
+ \Phi(W_\ell)&=\bar V_\ell+X_\ell\bar U .
+\end{aligned}
+\end{equation}
+He sends a single decision bit. On acceptance Bob takes
+\[
+ Y_{j,b}=\HH_o(\alpha,\beta,j,b,W_j+(b+f_j)X),
+ \qquad j=1,\ldots,N,\quad b\in\B,
+\]
+where $W_j$ here denotes the unpacked data row. Alice takes
+$a_j=u_j+f_j$ and $\HH_o(\alpha,\beta,j,a_j,V_j)$.
+
+\begin{proposition}
+Honest execution gives the ideal output distribution.
+\end{proposition}
+\begin{proof}
+Equation~\eqref{eq:matrix} implies the last check, and linearity gives
+the two stream checks. It also gives $W_j+(a_j+f_j)X=V_j$.
+All $2N$ output inputs are distinct by their row and branch tags.
+This domain is independent of the setup and of the choices, which
+are uniform even for fixed flips.
+\end{proof}
+
+\section{Security}\label{sec:security}
+
+We prove bounds for arbitrary finite adaptive tests with the prescribed
+query limit. Preprocessing and queries between messages are allowed.
+A deterministic test on a fixed choice of its coins is a finite tree.
+At each node it either makes a query, chooses its next message or
+finishes. One can fix oracle domains that are not being changed and
+then average over them. A query tree for the remaining domain just
+runs through all intervening steps internally. This representation
+also permits stopping early. On malformed transcripts take a fixed
+dummy continuation and ignore its output except for the simulated
+abort. An aborted party retains access to its oracle.
+
+\subsection{Three changes of experiment}\label{sec:changes}
+
+Let $P\ge1$ bound all honest setup oracle calls, counting both visible
+and hidden calls. We use complete independent random tables for the
+proof. The simulators sample entries as needed.
+
+\pa{Fresh nonce}
+Let a prefix make at most $Q$ queries, each of which can read a whole
+row of a random table. Let $h$ be a uniform $\kappa$-bit row index
+independent of the prefix. Replacing row $h$ just after the prefix by
+an independent row changes the probability of an event by at most
+$Q2^{-\kappa}$. Couple the two prefixes using the table before and
+after replacement. If the original log misses $h$, all answers agree
+by induction. We use this argument on each side of a comparison,
+once with $\alpha$ as row and once in the other corruption case with
+$\beta$ as row. Inside a fresh row, specifying independent uniform
+outputs at distinct points has exactly the law of reading those
+points from a natural oracle. This follows by counting completions
+of the remaining entries.
+
+\pa{Commitment}
+For honest Alice, replace the digest by an independent uniform string
+and set $\HH_c(\alpha)$ to this value just before opening. Resampling
+one cell as above costs at most $Q2^{-\kappa}$. For dishonest Alice,
+record the commitment queries before Bob's challenge. Use a fixed
+preimage in this log if there is one, and require any successful
+opening to equal it. The cost is at most $(Q+1)^2 2^{-\kappa}$.
+Indeed, on the first read of each new cell before the challenge,
+a collision with an earlier answer has conditional probability at
+most $Q2^{-\kappa}$. On each new read afterwards, the committed digest
+is fixed and the probability of hitting it is $2^{-\kappa}$. Include
+one final read of the supplied opening even if unqueried. In the
+absence of these events the additional requirement changes nothing.
+
+\pa{Hidden keys}
+For corrupt Bob, replace the following oracle answers by independent
+tapes without changing the public oracle. Use the pads on unselected
+wire keys, the two children of each active path node, the missing leaf
+streams and the unselected check streams. The replacement includes
+the sibling at each level. Its value can be exposed. The missing
+parent key must stay hidden.
+
+\begin{lemma}\label{lem:erase}
+The tapes and the simulated gate packets below change the probability
+of any event by at most $P(P+Q)2^{-\kappa}$.
+\end{lemma}
+\begin{proof}
+Fix the base selections and selected keys for the moment. For each
+occurrence in~\eqref{eq:gate} the unselected pad is used just once.
+Conditional on all wire keys and tree totals, the change from the
+unselected pads to the $d_j$ is a translation. We can therefore
+sample the $d_j$ independently and set $e$ by solving the selected
+output equation. Only the selected output and known pads are needed.
+At terminal gates the selected output is the opposite total, entirely
+determined by the sibling subtrees. The argument permits dependent
+terminal totals. In particular, it removes every use of an active
+path key in computing the simulated packets.
+
+The hidden calls have distinct tags and form a forest. The keys at
+the roots are unselected independent keys or tree roots. Each
+nonroot address uses a key produced earlier in the forest. On
+independent tapes the active path keys remain uniform even given
+the siblings, missing stream bits, simulated gate packets and all
+public oracle answers. The same holds for unselected wire and
+checking keys. A public or visible query at a given tag can hit the
+hidden key there with probability at most $2^{-\kappa}$. There are
+at most $P$ hidden tags and at most $P+Q$ queries to consider.
+This argument allows later disclosure of the missing bits.
+
+For clarity, the comparison can be made by filling the hidden cells
+of an independent oracle in forest order. For a fixed selection, the
+keys and hidden answers have the real joint law because each tag is
+new. On a run whose public log misses these addresses every public
+answer is unchanged. If Bob chooses his selections after oracle
+preprocessing, partition by the prefix result. In each part use
+the forest for that result and include the prefix in the log. On a
+miss, the filled table gives the same prefix and hence the same
+selection. The mass of such runs contributing to an event is bounded
+by its real mass, by summing the disjoint prefix cases. Apply the same
+argument to the complement. The hit bound is computed on the original
+independent table with its observed prefix, so there is no factor
+for the number of possible selections.
+\end{proof}
+
+
+\subsection{A corrupt sender}\label{sec:bob}
+
+The simulator records Bob's $X,\zeta$ at the local transfers. It
+supplies uniform selected keys, constructs the sibling subtrees and
+simulates the gate packets by Lemma~\ref{lem:erase}. It sends uniform
+independent corrections and checking packets and an independent
+digest. It can compute Bob's completed $W$ and the known checking
+streams. On a valid challenge it draws a uniform polynomial $Z$ of
+degree below $2d$. It answers with
+\[
+ \bar U=Z,\qquad \bar V_\ell=\Phi(W_\ell)+X_\ell Z.
+\]
+For each $i$ it supplies the true known opening and sets the other
+one to $Z(i)+\phi_i(D_i')+\rho_{i,\zeta_i}$. It assigns the digest at
+$\alpha$ and programs both output addresses of each row to Bob's
+ideal pair before disclosing $\alpha$. It honors Bob's decision on
+delivery. In this and the next simulation, a programmed cell
+replaces its previous contents. The estimates include the possibility
+of earlier queries to the cell.
+
+To prove the simulation, first apply Lemma~\ref{lem:erase} and delay
+the commitment assignment. For any fixed $U$, the missing bit in
+each block and table is a one-time pad on its correction. The
+unselected checking stream at each $i$ similarly masks $D_i'$.
+Translation to these packets as the independent variables is a
+bijection. The completed matrix $W$ and Bob's known streams now
+depend only on his view. In particular, changing the missing bits
+and choices together to preserve the corrections does not change $W$.
+
+Freeze the output oracle as well. Bob's queries, challenge, nonce
+and flips through the end of his challenge are functions of his
+earlier view and the packets. Given these, the two mask columns
+contribute $U_{c+1}+z^dU_{c+2}$ to $\Phi(U)$. This is uniform over
+all $2d$ coefficients, independently of the data. Every other opening
+is forced by~\eqref{eq:test}. Translating the uniform data by the
+fixed flips leaves the delivered choices uniform and independent.
+These substitutions hold at each fixed output table before any
+change to it.
+
+In the delayed experiment $\alpha$ is independent of every observation
+through the challenge. Refresh its entire output row, including all
+possible values of $\beta$. Within that row the cell indexed by Bob's
+chosen $\beta$ can now be programmed at the distinct branch points.
+Reverse the refresh for the simulated experiment. This order allows
+$\beta$ to depend on the packets and intervening queries. The final
+observation may even be given the full resulting output table. The
+total error is at most
+\begin{equation}\label{eq:bob}
+ \big(P(P+Q)+3Q\big)2^{-\kappa}.
+\end{equation}
+
+\subsection{A corrupt receiver}\label{sec:alice}
+
+The simulator knows both submitted keys in each base transfer, so it
+can compute both true check streams. Put
+\[
+ Z_i=D_i'+R_{i,0}+R_{i,1}.
+\]
+Decode the first $c$ components as evaluations of a vector $U^*$ of
+degree-below-$d$ polynomials, allowing at most $e=r/4$ erroneous
+rows in total. Use zero on failure. Only the first $N$ designated
+bits $u_j^*$ will be used. There is no restriction on how the
+malicious gate packets induce the matrix $W(x)$ for a hypothetical
+secret $x$.
+
+\pa{Decoding}
+There is at most one such vector because two different vectors
+agree at fewer than $d$ points. Solve for $E\ne0$ of degree at most
+$e$ and polynomials $A_j$ of degree below $d+e$ satisfying
+$A_j(i)=E(i)Z_{ij}$ for all $i,j$ in the data columns. These are
+linear equations. Test a basis of the solution space for a nonzero
+locator. If a nearby word exists, the product of the factors $z-i$
+over its error rows is a locator. Every solution then has
+$A_j=EU_j^*$ by agreement on at least $r-e\ge d+e$ points.
+Divide and recheck the distance, returning the default if necessary.
+
+\pa{Simulation}
+Extract the commitment as in Section~\ref{sec:changes}. If there is
+no preimage in the log use a fixed placeholder for programming.
+For the ideal choices $a$ set $f_j=a_j+u_j^*$. Sample the remaining
+challenge and Bob's private $X,\zeta$ honestly. Before sending the
+challenge, program the points with nonces $\alpha,\beta$, row $j$,
+branch $a_j$ and raw input
+\begin{equation}\label{eq:selected}
+ T_j(X)=W_j(X)+u_j^*X
+\end{equation}
+to Alice's prescribed selected outputs. Verify the received opening
+against the digest and apply~\eqref{eq:test}. Authorize delivery
+exactly on success. Only one $W(X)$ is computed.
+
+Except for the commitment error bounded above, on acceptance the
+received nonce equals the extracted one. Thus we can compute the
+honest output using the extracted nonce throughout. On rejection no
+output is delivered. Refresh the $\beta$ row in both experiments. This costs at most
+$2Q2^{-\kappa}$ since the extracted $\alpha$ is fixed before the
+challenge. In the refreshed cell the programmed selected values
+are uniform and private until used. We may equivalently sample a
+natural table, use uniform flips and take the ideal selected values
+by reading the selected points. The distinct points are fixed given
+the setup, secret and flips before sampling that cell. The independent
+opposite values are left unassigned. Now the predecision interaction
+can be fixed independently of $X,\zeta$. In particular the first
+message and ordinary oracle determine the entire function $W(x)$
+before $p$ is sampled. No enumeration of this function is required.
+
+\begin{lemma}\label{lem:common}
+Except with probability at most
+\begin{equation}\label{eq:bad}
+ \delta=2^{-r/8}+2^{2K}\big(r^{-d}+2^r r^{-r/8}\big),
+\end{equation}
+each $T_j(x)$ is constant over all secrets $x$ accepted by the same
+transcript and checking selections.
+\end{lemma}
+\begin{proof}
+Fix the setup, external coins, natural oracle and flips as above.
+For any challenge, if either claimed opening is false at more than
+$r/8$ rows, the probability of passing the known-opening checks is
+at most $2^{-r/8}$ over independent $\zeta$. This test is common to
+every $x$.
+
+Consider distinct $x,x'$ and let $\ell$ be their first differing
+coordinate. Put $Y=W_\ell(x)+W_\ell(x')$ in packed form. If both
+are accepted, subtraction of~\eqref{eq:test} gives
+\[
+ \Phi(Y)=\bar U,\qquad
+ \Phi\big(W_b(x)+W_b(x')+(x_b+x_b')Y\big)=0
+ \quad\text{for every coordinate }b .
+\]
+If any vector inside the second projection is nonzero, choose the
+first such coordinate before the challenge. A nonzero data component
+determines at most one multiplier polynomial when all others are fixed,
+since multiplication by a nonzero polynomial is injective. A nonzero
+mask-only vector cannot project to zero because the coefficient ranges
+are disjoint. The probability for this pair is at most $r^{-d}$.
+
+Otherwise suppose the data evaluations of $Y$ disagree with those
+in $Z_i$ on more than $r/4$ rows. Outside the first exception, at
+least $r/8$ of these rows have both truthful openings. On each such
+row, $\phi_i(Y(i)+Z_i)=0$. For any fixed subset of $r/8$ disagreeing
+rows these constraints have probability $r^{-r/8}$. Indeed, evaluations
+of each random multiplier are independent and uniform on the subset
+by interpolation, since $r/8\le d$. Each equation uses a nonzero
+data coefficient. Taking all subsets costs at most $2^r$.
+
+A union bound over fewer than $2^{2K}$ ordered distinct pairs gives
+\eqref{eq:bad}. Outside the exceptions the data of $Y$ decode to
+$U^*$, and the unprojected differences in every coordinate equal
+$(x_b+x_b')Y$. Unpacking yields $T_j(x)=T_j(x')$ for every row.
+The assertion is automatic on empty and singleton accepting sets.
+\end{proof}
+
+\pa{Queries after the decision}
+First give the test independent opposite values on success, leaving
+their oracle cells unchanged. Fix these values and the coins above,
+including $p,\zeta$. Outside the exception, on the accepting set all
+selected inputs and delivered values are common. The test therefore
+has the same query list for every accepting secret, including its
+queries after delivery. A query for an opposite point in row $j$
+must have raw input $T_j(x)+x$, so it accounts for at most one such
+secret. The probability of both acceptance and an opposite hit is at
+most $Q2^{-K}+\delta$.
+
+For a fixed secret, overwrite the opposite points with the independent
+values. If an accepting run misses the points, its answers, decision
+and observation are unchanged. The overwritten oracle is uniform, by
+distinctness of the points, which are fixed before the cell is sampled.
+This couples successful observations up to the stated loss. On rejected
+runs no strings are delivered and the two natural experiments coincide.
+Equivalently one can compare just their accepting contributions to
+an event, and use the complementary accepting event for the reverse
+inequality. This uses the unconditional hit probability throughout.
+Including the extraction error and fresh row, the error is at most
+\begin{equation}\label{eq:alice}
+ ((Q+1)^2+2Q)2^{-\kappa}+Q2^{-K}+\delta .
+\end{equation}
+
+\section{Communication and work}\label{sec:cost}
+
+The stacked label map has a circuit obtained by applying one tensor
+factor at a time. At depth zero it is the identity. To increase depth,
+run eight copies of the preceding circuit and apply the $644$ by $8$
+map to the resulting groups. Each output uses at most eight inputs,
+so~\eqref{eq:gate} costs at most nine blocks for it. If $B_t$ counts
+blocks before the terminal gates, we can reserve
+\[
+ B_0=0,\qquad B_{t+1}=8B_t+9\cdot644^{t+1}.
+\]
+Induction gives $B_t+2\cdot644^t\le32\cdot644^t$. Thus setup needs
+at most $32\kappa hmw$ bits.
+
+There are $M/n$ blocks and $hm$ corrections per block. The remaining
+traffic, in transmission order, is bounded by
+\[
+\begin{aligned}
+ &3\kappa(K+r)+rs(c+2)+\kappa\\
+ &\quad{}+dsc+\kappa+N\\
+ &\quad{}+\kappa+2ds(1+K)+2rs+1 .
+\end{aligned}
+\]
+The three lines charge the base transfers, check packets and digest,
+then the challenge, then openings and decision. We have
+$M\le N+192\lambda k$, $r/d\le 8$ and $s\le2k$. Substitution bounds
+these lines by $10N+4000\lambda^2 k$ in total. For the two main terms
+use
+\[
+ \frac{hm}{n}\le 3\lambda\left(\frac{23}{168}\right)^t
+ \le \frac{3\lambda(168/23)}{k^{1+\eps}},
+ \qquad
+ hmw\le3\lambda(644/8)^t\le3\lambda k^{5/2}.
+\]
+Here $7^{1+\eps}=168/23$ and $(644/8)^2\le7^5$. These inequalities
+give~\eqref{eq:bound}. Dividing by $N\lambda/k$ gives at most
+$32k^{-\eps}+5000k^{-1/2}$ when $N\ge\lambda k^4$.
+
+All dimensions are polynomial, including $2^w\le\lambda$. Enumerating
+every table, evaluating the quadratic forms directly and solving the
+locator system therefore take polynomial work. One may construct $F$
+by enumerating binary polynomials of degree $s$ and testing divisors
+of degree at most $s/2$. This is polynomial in $r$. In particular
+$P\le 2^{\lambda/4}$ eventually for each polynomial batch size. With
+$Q\le 2^{\lambda/4}$, $K\ge2\lambda$, $r/8=16\lambda$, $d\ge r/8$
+and $K\le3\lambda$, both~\eqref{eq:bob} and~\eqref{eq:alice} are below
+$36\cdot2^{-3\lambda/2}$. This proves Theorem~\ref{th:main}.
+
+\pa{A comparison in the same experiment}
+Use a single table with $m=n=1$, $w=L=k$, the identity label and
+$D(y)=y^\T$. Keep the same batching rule and checks, with these
+dimensions. Its label circuit needs only terminal gates. Corrections
+cost $\Theta(N\lambda/k)$ in the large-batch range and all other terms
+are $O(N+\lambda^2k)$. This comparison isolates the gain from packing.
+Shortening the hidden secret to a sublinear length would change
+the query guarantee. For example, if $K=o(\lambda)$, an honest-acting
+corrupt receiver can query both lists of all $2^K$ raw inputs for one
+row once the nonces are known. The real opposite string is on its
+list. In the ideal experiment the simulator has no access to that
+independent string, so a list fixed before delivery contains it with
+probability at most $2^{K-\lambda}$.
+
+\section{Conclusion and Open Questions}
+
+Binary quadratic reconstruction gives more products per table than
+the label length. With the consistency test this yields a smaller
+asymptotic communication bound for large batches of random transfers.
+How large can $nL/m$ be for width $w$ under~\eqref{eq:mat}? Can one
+reduce the setup cost enough to make the gain visible at moderate
+batch sizes? Can the same improvement hold with a simulator that
+cannot program the output oracle?
+
+
+\clearpage
+\begin{thebibliography}{10}
+\bibitem{silent}
+E. Boyle, G. Couteau, N. Gilboa, Y. Ishai, L. Kohl and P. Scholl.
+Efficient pseudorandom correlation generators: Silent OT extension
+and more. \href{https://eprint.iacr.org/2019/448}{IACR ePrint 2019/448}.
+
+\bibitem{quiet}
+G. Couteau, L. Devadas, S. Devadas, A. Koch and S. Servan-Schreiber.
+QuietOT: Lightweight oblivious transfer with a public-key setup.
+\href{https://eprint.iacr.org/2024/1079}{IACR ePrint 2024/1079}.
+
+\bibitem{diamond}
+B. E. Diamond. On the security of KOS.
+\href{https://eprint.iacr.org/2022/1371}{IACR ePrint 2022/1371}.
+
+\bibitem{iknp}
+Y. Ishai, J. Kilian, K. Nissim and E. Petrank.
+Extending oblivious transfers efficiently.
+\href{https://doi.org/10.1007/978-3-540-45146-4_9}{CRYPTO 2003},
+pp.~145--161.
+
+\bibitem{pcf}
+Y. Ishai, H. Krawczyk and T. Rabin.
+Compressing correlations via secret replication: PCFs from symmetric
+cryptography. \href{https://eprint.iacr.org/2026/1355}{IACR ePrint 2026/1355}.
+
+\bibitem{kos}
+M. Keller, E. Orsini and P. Scholl.
+Actively secure OT extension with optimal overhead.
+\href{https://eprint.iacr.org/2015/546}{IACR ePrint 2015/546}.
+
+\bibitem{root}
+Y. Li, C. Orlandi, L. Roy and Y. Yao.
+Batched oblivious transfer with square-root communication.
+\href{https://eprint.iacr.org/2026/1541}{IACR ePrint 2026/1541}.
+
+\bibitem{roy}
+L. Roy.
+SoftSpokenOT: Quieter OT extension from small-field silent VOLE in
+the Minicrypt model.
+\href{https://eprint.iacr.org/2022/192}{IACR ePrint 2022/192}.
+
+\bibitem{scholl}
+P. Scholl. Extending oblivious transfer with low communication via
+key-homomorphic PRFs.
+\href{https://eprint.iacr.org/2018/036}{IACR ePrint 2018/036}.
+\end{thebibliography}
+
+\clearpage
+\appendix
+\section{Formal verification}\label{app:lean}
+\raggedright
+
+The accompanying Lean development imports Mathlib. Names below omit
+the prefix \texttt{RandomOT}. It uses finite averages, binary vector
+spaces, polynomial degree spaces, interpolation, finite fields and
+real limits. Its oracle is a uniform finite table and its adaptive
+observations are finite query trees.
+
+\pa{Construction}
+\texttt{Base.gadget\_valid} and \texttt{Base.tensor\_packing}
+prove the coefficient criterion and the outer product for arbitrary
+tensor depth. \texttt{Base.run\_labels} and \texttt{Base.setup\_bound}
+give the label map and block count. \texttt{Batch.correlation},
+\texttt{Layout.bit\_encode} and \texttt{Layout.packet\_count} handle the
+binary packing. \texttt{Gate.correct}, \texttt{Tree.recover\_all},
+\texttt{Tags.opposite} and \texttt{Tags.missing} cover the gate identity,
+punctured recovery and tree tags. \texttt{Layout.stream\_ports} places both streams
+on nongate terminal cells. \texttt{Layout.always\_accepts} and
+\texttt{Layout.random\_OT} give honest acceptance and the joint output
+law from complete leaf and checking tapes.
+
+\pa{Simulation}
+\texttt{Gate.Stage.prefixed\_security} requires distinct tagged addresses,
+a ranked forest, gate occurrences at separate leaves and a bounded
+combined query log. \texttt{Commit.hide\_nonce} and
+\texttt{Commit.extract\_change} handle the honest and dishonest
+commitment cases. \texttt{Check.SenderSession.security} allows a nonce
+chosen after adaptive queries on seeing the packets.
+\texttt{Check.Setup.verify\_bound}, \texttt{Check.Setup.common} and
+\texttt{Check.Receiver.full\_security} prove the projection, accepting-set
+and adaptive output bounds for arbitrary prechallenge $W$ over a
+finite field of characteristic two. The hypotheses include
+$m_0\le d$, $2m_0\le e$, $d+2e\le r$ with $m_0=r/8$, $e=r/4$, and
+query bounds for every continuation. \texttt{Check.locator\_recovers}
+proves the decoding implication for a nonzero locator.
+
+\pa{End-to-end statements}
+For $k\ge16$, $1\le P\le2^{\lambda/4}$ and $Q\le2^{\lambda/4}$,
+\texttt{Analysis.Bob.security} and
+\texttt{Analysis.ReceiverSession.security} bound the difference
+between actual and simulated event probabilities and prove the
+traffic estimate. Each takes one adaptive strategy. The development
+compiles its queries to the respective oracle domains and proves
+agreement of the intermediate experiments. For Bob it takes a tagged
+setup plan, disjoint stream coordinates, at most $P$ hidden calls
+and the stated log bounds. For Alice it allows arbitrary setup
+functions and bounds queries to the commitment, output rows and
+chosen cell. Both use local oracle programming, including on the
+exceptional earlier hits. \texttt{Cost.improvement} proves the
+limiting ratio under the eventual batch-size hypothesis.
+
+\pa{Instantiation}
+In the sender experiment take one forest root for each tree and
+one for each unselected wire or checking key. Repeated uses of a
+wire point to the same root. The visible computation expands the
+sibling subtrees, computes the selected pads and forms the selected
+totals. The hidden computation supplies the other output keys. The
+stream embedding is \texttt{Layout.streamIndex} and the conversion to
+bits and field elements is \texttt{Layout.decodeStreams}. The initial
+strategy records the base selections. Its next tree returns the
+challenge and the final tree evaluates the test. In the receiver
+experiment the setup computation can be fixed along with its oracle
+and the private coins. Its two streams and completed matrix then
+supply the three fields of \texttt{Check.Setup}.
+
+The model uses typed messages and a local transfer service. The
+identification of these interfaces with the gate circuit and machine
+executions, the polynomial work bound and the comparisons with other
+protocols are arguments in the text. The code implementing a base
+service or a network protocol is outside the formal model.
+\end{document}

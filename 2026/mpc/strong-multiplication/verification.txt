@@ -1,0 +1,83 @@
+Lean (version 4.36.0, arm64-apple-darwin24.6.0, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
+Build completed successfully (7238 jobs).
+'Strong23.Dimensions.spanSize' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Strong23.Expand.cuts' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Strong23.Expand.partitionSize' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Strong23.Family.explicitSeparation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Strong23.Family.finiteLower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Strong23.Matching.maximalCount' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Strong23.Ordinary.spanIff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Strong23.Replication.products' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Strong23.averageAndMaximum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Strong23.exponentialSeparation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Strong23.noPolynomialConversion' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Strong23.policyBound' depends on axioms: [propext, Classical.choice, Quot.sound]
+218 theorem dependency checks passed.
+replaying Strong23.Access
+replaying Strong23.Average
+replaying Strong23.Bipartite
+replaying Strong23.Bound
+replaying Strong23.Character
+replaying Strong23.Count
+replaying Strong23.Dealer
+replaying Strong23.Dimensions
+replaying Strong23.Edge
+replaying Strong23.Expand
+replaying Strong23.ExpandBlocks
+replaying Strong23.ExpandCones
+replaying Strong23.ExpandFourier
+replaying Strong23.ExpandMatching
+replaying Strong23.Family
+replaying Strong23.Formula
+replaying Strong23.Gap
+replaying Strong23.Gradient
+replaying Strong23.Graph
+replaying Strong23.Growth
+replaying Strong23.Local
+replaying Strong23.Lower
+replaying Strong23.Model
+replaying Strong23.Ordinary
+replaying Strong23.Players
+replaying Strong23.Policy
+replaying Strong23.Profile
+replaying Strong23.Projection
+replaying Strong23.Rank
+replaying Strong23.Rate
+replaying Strong23.Reduction
+replaying Strong23.Replication
+replaying Strong23.Result
+replaying Strong23.Separation
+replaying Strong23.Shifts
+replaying Strong23.Span
+replaying Strong23.Uniform
+replaying Strong23.Vertex
+Replayed all 38 project modules with declarations.
+All seven torus replacements have the required cycles and connectivity.
+Tiny policy has 9482 players and 96 incomparable survivor sets. All triples intersect.
+p=2, field=3. Projected identity 16 by 16. Checked 299 sparse indices on the cube.
+p=2, field=5. Projected identity 16 by 16. Checked 299 sparse indices on the cube.
+p=3, field=7. Projected identity 16 by 16. Checked 2049 sparse indices on the cube.
+p=3, field=13. Projected identity 16 by 16. Checked 2049 sparse indices on the cube.
+All finite checks passed.
+p=2: 78 low gradients and 56 complete vertex orbits
+p=2: projected identity of order 81
+p=3: 197 low gradients and 98 complete vertex orbits
+p=3: projected identity of order 16
+All finite checks passed
+'Strong23.Matching.finiteSeparation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Strong23.Expand.partitions' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Strong23.Expand.cuts' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Strong23.growth' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Strong23.Ordinary.msp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Strong23.Separates.ordinaryPMF' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ModelReview.changeField' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ModelReview.inhabited' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Strong23.exponentialSeparation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Strong23.Family.maximalCount' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Strong23.Family.finiteLower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ModelReview.closed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ModelReview.everyPlayer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ModelReview.columnCost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Strong23.noPolynomialConversion' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Strong23.Dimensions.spanSize' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Strong23.Graph.Cuts.covarianceAll' depends on axioms: [propext, Classical.choice, Quot.sound]

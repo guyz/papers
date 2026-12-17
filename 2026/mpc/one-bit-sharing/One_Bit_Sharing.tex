@@ -1,0 +1,884 @@
+% The complete submission consists of this one file. Run pdfLaTeX twice.
+\documentclass[11pt,letterpaper]{article}
+\usepackage[letterpaper,margin=1.02in,top=.92in,bottom=.98in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,amsthm,microtype}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Perfect One-Bit Secret Sharing with Exponent 0.464},pdfauthor={Guy Zyskind}}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newcommand{\ceil}[1]{\left\lceil #1\right\rceil}
+\newcommand{\floor}[1]{\left\lfloor #1\right\rfloor}
+\newcommand{\pa}[1]{\par\medskip\noindent\textbf{#1.}\enspace}
+\setlength{\emergencystretch}{2em}
+\clubpenalty=9000
+\widowpenalty=9000
+\raggedbottom
+\numberwithin{equation}{section}
+\newcommand{\one}{\mathbf 1}
+\newcommand{\E}{\mathbb E}
+\newcommand{\F}{\mathbb F}
+\newcommand{\cP}{\mathcal P}
+\newcommand{\cF}{\mathcal F}
+\newcommand{\cW}{\mathcal W}
+\newcommand{\cC}{\mathcal C}
+\newcommand{\cA}{\mathcal A}
+\newcommand{\wt}{\operatorname{wt}}
+\newcommand{\supp}{\operatorname{supp}}
+\title{\bfseries\fontsize{17}{20}\selectfont Perfect One-Bit Secret Sharing\\[2pt] with Exponent 0.464}
+\author{Guy Zyskind\\[-1pt]\normalsize University of Miami\\[-1pt]
+\normalsize\href{mailto:guyzyskind@miami.edu}{\texttt{guyzyskind@miami.edu}}}
+\date{}
+\IfFileExists{lmmi5.pfb}{}{\DeclareMathSizes{10}{10}{7}{6}\DeclareMathSizes{10.95}{10.95}{8}{6}\DeclareMathSizes{9}{9}{7}{6}}
+\DeclareMathSizes{17}{14}{10.95}{9}
+\begin{document}
+\pagenumbering{roman}
+\maketitle
+\thispagestyle{plain}
+\vspace{0.25em}
+\begingroup
+\renewenvironment{abstract}{\begin{center}\bfseries Abstract\end{center}
+  \begin{list}{}{\setlength{\leftmargin}{1.1em}\setlength{\rightmargin}{1.1em}
+                 \setlength{\listparindent}{1.3em}\setlength{\parsep}{0pt}}
+  \item\relax}{\end{list}}
+\begin{abstract}
+How many bits must a dealer distribute to share one bit perfectly
+for an arbitrary access structure on $n$ players? We prove a uniform
+upper bound of $2^{0.464n+o(n)}$ on the sum of the fixed binary
+share lengths. The previous bound of Nir in this model is
+$2^{0.494n+o(n)}$. The dealer and the public description are
+unrestricted.
+
+The main ingredient is a way to select a different sharing scheme
+at each word of a Hamming layer. Its cost is linear in the largest
+child cost up to a factor subexponential in the number of signals
+and polynomial in their implementation cost. We combine two
+modular intersection tests with a change of measure that gives
+the exact child distribution conditional on the visible matrix.
+A recursive covering argument then reduces two lists of projections.
+Choosing how to split each block from the accumulated list costs
+makes the same exponent hold on every path.
+\end{abstract}
+\endgroup
+\clearpage
+\section*{Statement on AI Use}
+\pdfbookmark[1]{Statement on AI Use}{ai-use}
+The author directed a search with OpenAI's Codex for advances in
+secure computation. He selected general secret sharing for further
+development, requested a comparison with recent bounds in the same
+model and asked for an independent assessment and formal verification
+of the one-bit result.
+
+OpenAI's GPT-6.3 Astra developed the conditional selection method
+and the recursive bound. Codex agents reconstructed the privacy
+argument, refined the covering and cost estimates, and proved the
+construction in Lean through binary encoding and decoding. Codex
+wrote the manuscript, compared it with earlier work and checked the
+numerical inequalities separately using rational interval arithmetic.
+
+\clearpage
+\pagenumbering{arabic}
+\section{Introduction}
+
+A dealer distributes shares of a secret bit among $n$ players. Every
+authorized set must recover the bit. The joint distribution of all
+shares held by any other set must be identical for the two values
+of the bit. How large can the smallest total share length be, in
+the worst case over the choice of authorized sets?
+
+For linear schemes over a fixed finite field the answer in the
+leading exponent is $1/2$. Nir \cite{Nir} obtained a matching
+upper bound and combined a linear construction for restricted
+access structures with nonlinear schemes to give exponent $0.494$
+for unrestricted sharing of one bit. We improve the latter bound.
+
+\begin{theorem}\label{thm:main}
+For every $\varepsilon>0$ there is $n_0$ such that for all $n\ge n_0$
+and every monotone access structure on $n$ players rejecting the
+empty set, there is a perfect secret-sharing scheme for one bit
+with fixed binary share lengths $w_1,\ldots,w_n$ satisfying
+\[
+                     \sum_{i=1}^n w_i\le 2^{(0.464+\varepsilon)n}.
+\]
+The dealer uses a finite random seed independent of the secret.
+All decoders are deterministic.
+\end{theorem}
+
+The change in the leading logarithm of the upper bound is $0.030n$.
+The bound concerns a single bit without amortization. It is still
+exponential. We place no restriction on computation, the description
+of the access structure or the size of public tables. The parties
+receive no correlated setup. There is no restriction to linear
+maps or to a fixed number of uniform random bits.
+
+\pa{How the proof works}
+Suppose one can implement $2m$ monotone tests of the coalition.
+Above weight $m$ we want immediate reconstruction. Below it we
+want perfect privacy. At weight $m$ each possible word names an
+entire smaller sharing problem. Paying separately for all these
+problems would usually erase the saving. We give a selector that
+pays for the largest one, times a factor of order
+$2^{O(\sqrt m\log(m+2))}$ and a polynomial in the cost of a test.
+
+Two sets of monomials distinguish a word from all others. One set
+operates in characteristic two and the other in characteristic
+three. A coalition can subtract all unwanted terms using a matrix
+released in characteristic three. The desired term needs to have
+the exact distribution of an arbitrary sharing, even conditional
+on this matrix. A uniform ternary seed cannot produce even a uniform
+bit exactly by a deterministic map. We first round the distributions
+and then change the distribution of the shared random matrix by
+a polynomial in the rounding errors. Cancellation indexed by acyclic
+sets makes all the required conditional distributions exact.
+
+The selector lets us reveal a choice of positions on which a
+coalition has a prescribed pattern. Every such choice shortens a
+list of possible projections. There are two lists, one for
+authorized sets and one for unauthorized sets. The terminal scheme
+pays for their sum. We use the running costs to decide which list
+to shorten, and split intermediate-density blocks into two parts
+whose prices are easier to bound. The quadratic potential behind
+this last step is the elementary approachability argument of
+Blackwell \cite{Blackwell}.
+
+\pa{Prior work}
+Constructions for general and uniform access structures
+\cite{ABFNP} and the upslice and downslice approach of Applebaum
+and Nir \cite{AN} use the possibility of concentrating difficult
+behavior on a weight layer. The latter give complexity
+$1.5^{n+o(n)}$. The comparison here is with the subsequent
+one-bit bound in \cite[Theorem~1.5]{Nir}, using the revised
+version. Sharing a long secret and dividing by its length is a
+different optimization \cite{AA}. The modular tests are related
+to composite-modulus set systems \cite{Grolmusz}. The new use of
+the tests is to select full distributions with a common release
+and a uniform cost bound. The multislice formula model of
+\cite{BN} charges for a formula computing a monotone function.
+Our dealer may use an arbitrary public table of distributions.
+In particular there is no claim of a formula of the same size.
+
+\section{Schemes and elementary operations}\label{sec:tools}
+
+All logarithms are to base two unless written $\ln$.
+Let $I$ be the set of $n$ players. A task consists of designated
+families $\cP,\cF\subseteq 2^I$ with $\varnothing\notin\cP$ and
+$P\not\subseteq F$ for every $P\in\cP,F\in\cF$. Its obligations
+are reconstruction on $\cP$ and privacy on $\cF$. A task may
+leave other sets unconstrained. The original task takes all
+authorized and all unauthorized sets.
+
+A scheme is a finite probability space of seeds $\omega$ of positive
+mass $\pi(\omega)$, independent of the input bit $s$, and maps
+$(s,\omega)\mapsto (W_i)_{i\in I}$ with $W_i$ in a finite alphabet
+$\mathcal S_i$. Reconstruction is exact on every seed. Privacy
+requires equality of the probabilities of \emph{each joint view}
+for $s=0,1$. Charge a scheme the cost
+\begin{equation}\label{eq:cost}
+     C=1+\sum_i\log|\mathcal S_i|+\max_\omega\log(1/\pi(\omega)).
+\end{equation}
+Fixed-length binary encoding adds at most $n$ to this upper bound.
+Every positive atom of the uniform input bit together with all
+shares has probability at least $2^{-C}$. This follows by taking
+one seed that realizes it. The cost is deliberately strong enough
+to apply the selector recursively.
+
+\pa{Covering the obligations}
+An OR of children covers the positive family and requires each
+child to hide from every forbidden set. Share the same bit in all
+children on independent seeds. An AND covers the forbidden family
+and requires every child to reconstruct for every positive set.
+Give the children a uniform additive splitting of the bit over
+$\F_2$. A forbidden coalition has a child hiding its component.
+Even if all other components are disclosed, their joint distribution
+is independent of the bit, and the hidden component's view gives
+no further information. In both operations independent seeds
+and the splitting coins give cost at most the sum of the child
+costs, up to the elementary cost of an empty gate. An empty OR
+sends nothing. A constant true signal can be realized by giving
+the bit to every player. Throughout, statements about such a
+signal are for nonempty coalitions. Empty views are always private.
+
+We can thus implement a monotone formula for a signal using fresh
+coins at every occurrence. A threshold on $d$ signals has a formula
+of size $2^{O(\log^2(d+2))}$. Split into halves and take an OR
+over all allocations of the required count between them, with
+an AND joining the two subthresholds. The number of copies at
+one level is $O(d+1)$ and there are $O(\log(d+2))$ levels.
+The zero threshold and impossible thresholds use the constant
+signals above.
+
+\pa{Deliveries of correlated values}
+If each prescribed bit is separately shared by its signal using
+fresh coins, a coalition can simulate its whole view from the
+values delivered by true signals. Condition on all prescribed bits.
+An incomplete delivery has the same law for either bit, and the
+conditional law factors across occurrences. Removing the conditioning
+gives the claim for arbitrarily correlated values and overlapping
+recipients. We will repeatedly use this observation.
+
+\begin{lemma}\label{lem:terminal}
+Partition $I$ into left and right sides. If there are $F_0$ distinct
+left projections of forbidden sets and $R_0$ distinct right projections
+of positive sets, the task has cost at most
+$(n+3)^2(1+F_0+R_0)$.
+\end{lemma}
+\begin{proof}
+For each forbidden left projection $U$ choose a fresh independent
+fair pad $r_U$. Give it to every left player outside $U$.
+For each positive right projection $V$ use an independent conjunction
+on $V$ to deliver
+\begin{equation}\label{eq:pad}
+ s\ \oplus\!
+ \bigoplus_{\substack{U:\ \text{there is no }P\in\cP\\
+                         P_R=V,\ P_L\subseteq U}} r_U .
+\end{equation}
+For $V=\varnothing$ deliver to all nonempty coalitions.
+A positive set opens its own column and has a left player outside
+each included $U$. A nonempty forbidden set $F$ lacks the pad
+$r_{F_L}$. Every column it can open includes this pad, since
+otherwise some positive set would be contained in $F$. Given all
+other pads, all accessible columns depend on $s$ only through the
+same uniform masked bit. The other deliveries give no additional
+information by the preceding observation. Each row or column
+uses at most $n+1$ transmitted bits and at most $n+1$ independent
+random bits. This implies the stated cost.
+\end{proof}
+
+\section{Selecting a sharing scheme on a layer}\label{sec:selector}
+
+Write $l=2m$, and identify words of weight $m$ with members of
+$\cW=\binom{[l]}m$. Let $N=|\cW|$. For any nonempty coalition
+let $c\subseteq[l]$ denote the set of true signals.
+\begin{theorem}\label{thm:selector}
+Suppose the $l$ monotone signals each have a sharing of cost at most
+$z\ge n+1$ delivering on true and hiding on false. For each
+$d\in\cW$ let a child scheme of cost at most $C\ge1$ be specified.
+There is a scheme which reconstructs for $|c|>m$, hides for $|c|<m$,
+and for $c\in\cW$ satisfies every reconstruction or privacy obligation
+of child $c$ on the coalition. Its cost is at most
+\[
+           2^{O(\sqrt{m+1}\log(m+2))} z^{O(1)} C .
+\]
+\end{theorem}
+
+The proof occupies the rest of this section. We use different
+alphabets for the matrix observed by the coalition and for the
+binary expression from which it extracts its shares.
+
+\subsection{Two intersection tests}
+
+For $p=2,3$ use the least power $P_p=p^j$ at least
+$1+\ceil{\sqrt l}$ and put $r_p=P_p-1$.
+Use one coordinate for each $T\subseteq[l]$ with $|T|\le r_p$.
+Over characteristic $p$ take vectors
+\[
+       V_c(T)=\one_{T\subseteq c},\qquad
+       U_d(T)=\one_{T\cap d=\varnothing}\binom{r_p}{|T|}.
+\]
+Vandermonde's identity gives
+\[
+        U_d^{\mathsf T} V_c
+          =\sum_j\binom{|c\setminus d|}{j}\binom{r_p}{j}
+          =\binom{|c\setminus d|+r_p}{r_p}.
+\]
+This is one on the diagonal. By Lucas' congruence a nonzero value
+requires $P_p$ to divide $|c\setminus d|$. Indeed the low $j$
+base-$p$ digits of $r_p$ are all $p-1$ when $P_p=p^j$, so the
+upper argument must end in those digits as well. The coprime powers
+have product larger than $l$. On a common layer, vanishing of the
+difference size implies equality.
+
+Write $u_d,v_c$ for the two ternary vectors and $p_d,y_c$ for
+the binary vectors, with dimensions $D,B$ respectively. We use
+the ternary entries in an extension field. Both dimensions are
+at most $(l+2)^{3(\ceil{\sqrt l}+1)}$. We have
+\begin{equation}\label{eq:cross}
+ u_c^{\mathsf T}v_c=p_c^{\mathsf T}y_c=1,\qquad
+ c\ne d\ \Longrightarrow\
+ u_d^{\mathsf T}v_c=0\quad\text{or}\quad p_d^{\mathsf T}y_c=0 .
+\end{equation}
+
+\subsection{From rounded laws to exact laws}
+
+Use a common padded length $\ell=\ceil C$ for each player's binary
+child share. Let $\nu_c$ be the joint law of a fair child bit $K_c$
+and the corresponding padded shares. Each positive atom is at least
+$2^{-\ell}$. Choose the field $E$ of size $q=3^{5+l+\ell}$.
+For each $c$ round the positive weights $q\nu_c(y)$ to integers
+summing to $q$, with error at most one per weight, keeping zeros
+zero. This is done by taking floors and distributing the deficit
+among positive entries with a fractional part. Since
+$q\ge 32N 2^\ell$, all positive entries remain positive.
+
+Choose $G_c$ from $E$ to bit-and-share vectors with these preimage
+counts. For the law $\widehat\nu_c$ obtained on a uniform argument set
+\[
+ e_c(a)=\frac{\nu_c(G_c(a))}{\widehat\nu_c(G_c(a))}-1 .
+\]
+Then $\E_{a\in E}e_c(a)=0$, $|e_c(a)|\le1/(8N)$, and weighting a
+uniform argument by $1+e_c$ restores the entire law $\nu_c$.
+
+Put $t=D+1$. Choose pairwise distinct $\xi_c\in E$ and let
+$A_c:E^t\to E$ evaluate a polynomial of degree less than $t$,
+given by its coefficient vector, at $\xi_c$. For every set of at
+most $t$ indices the evaluations are jointly surjective by
+interpolation. Applied to a uniform vector they give independent
+uniform field elements.
+
+Draw a directed edge $c\to d$ for distinct words when
+$u_d^{\mathsf T}v_c\ne0$. Every acyclic induced set has at most
+$D$ vertices. Indeed, in a dependence among the $u_d$ take a
+sink in the support and test against its $v_c$. Only its own
+nonzero coefficient survives.
+
+For $R\in E^{D\times t}$ put
+\begin{equation}\label{eq:tilt}
+ \rho(R)=\sum_{\substack{U\subseteq\cW\\ U\ \mathrm{acyclic}}}
+             \prod_{d\in U} e_d(A_d R^{\mathsf T}u_d).
+\end{equation}
+The empty product is one. By bounding the other terms in absolute
+value, $|\rho-1|\le (1+1/(8N))^N-1<1/4$. Sample $R$ with mass
+proportional to $\rho(R)$, and independently choose a uniform
+$\Delta\in E^t$. Define
+\[
+                 Z_c=R+v_c\Delta^{\mathsf T},\qquad
+                 Y_c=G_c(A_cR^{\mathsf T}u_c).
+\]
+\begin{lemma}\label{lem:law}
+For each $c\in\cW$ and every matrix $z$,
+$\mathcal L(Y_c\mid Z_c=z)=\nu_c$.
+\end{lemma}
+\begin{proof}
+Start with uniform $R,\Delta$. Conditional on $Z_c=z$, the vector
+$\Delta$ is uniform and the arguments of the error factors are
+\begin{equation}\label{eq:var}
+             A_d z^{\mathsf T}u_d-(u_d^{\mathsf T}v_c)A_d\Delta .
+\end{equation}
+Multiply \eqref{eq:tilt} by any test of $Y_c$ and take this
+conditional expectation. In a term containing an out-neighbor of
+$c$ the corresponding argument is fresh uniform even given all
+the other varying arguments and the argument for $c$. Indeed the
+term and $c$ together use at most $D+1$ evaluations. Its zero
+mean kills the term.
+
+In each remaining term omitting $c$, all arguments are fixed
+by $z$. Adjoining $c$ preserves acyclicity because it has no
+outgoing edge into that set. Pair the two terms. The pair inserts
+precisely the factor $1+e_c$ on a uniform argument, since the
+diagonal scalar is one. Its expectation against the test gives
+the expectation under $\nu_c$. The remaining common factor is
+the conditional mean of $\rho$ as seen by taking test one.
+It is strictly positive. Dividing by it proves the assertion.
+\end{proof}
+
+\subsection{What the coalition sees}
+
+Let $s$ be the secret. Choose a fresh fair bit $Q$ and write
+$T=s\oplus Q$. Deliver $Q$ at threshold $m$ of the signals and
+$s$ at threshold $m+1$ with independent delivery coins.
+At weight $m$ we want the remaining deliveries to convey the data below up to simulatable randomness.
+\begin{equation}\label{eq:target}
+             Z_c,\quad T\oplus K_c,\quad
+             \text{the share coordinates of $Y_c$ held by the coalition}.
+\end{equation}
+Here $K_c$ is the first coordinate of $Y_c$.
+
+A monomial $\one_{U\subseteq c}$ is an AND of the indicated signals.
+At weight $m$ its negation has a monotone implementation, threshold
+$\max(0,m+1-|U|)$ on the other signals. For each ternary monomial
+deliver the corresponding encoded row of $R$ on the negative choice
+and the corresponding row of $R+\one\Delta^{\mathsf T}$ on the
+positive choice, where $\one$ is the all-ones column. The selected
+rows form $Z_c$.
+
+Over $\F_2$ form the matrix
+\[
+                         P=\sum_{d\in\cW}p_d Y_d^{\mathsf T}.
+\]
+For each output coordinate $j$ choose an independent uniform
+length-$B$ vector $b_j$ of parity zero. Add $T$ to its first entry
+for the header coordinate only. For every row $i$ deliver $b_j(i)$
+on the negative choice of the corresponding binary monomial and
+$b_j(i)+P_{ij}$ on the positive choice. For a share coordinate
+conjoin each choice with presence of its owner. The header has
+no owner condition. Use fresh coins for every delivery.
+
+At weight $m$ each selected vector for a visible coordinate is
+uniform given its parity by translation of the zero-parity
+subspace. The masks are independent across coordinates. The parity
+is $(y_c^{\mathsf T}P)_j$ with $T$ added on the header. By
+\eqref{eq:cross},
+\[
+        y_c^{\mathsf T}P=Y_c^{\mathsf T}+
+                  \sum_{d\ne c}(p_d^{\mathsf T}y_c)Y_d^{\mathsf T}.
+\]
+Every surviving term in the sum has $u_d^{\mathsf T}v_c=0$, hence
+$Z_c^{\mathsf T}u_d=R^{\mathsf T}u_d$. The whole sum is computable
+from $Z_c$ and the public tables. This gives \eqref{eq:target}.
+Conversely those data suffice to simulate all visible vectors by
+drawing uniform vectors of the prescribed parities. Together with
+$Q$ they simulate the entire view by the delivery observation of
+Section~\ref{sec:tools}.
+
+A coalition reconstructing in child $c$ obtains $K_c$, then $T$
+and $s$. If it is forbidden there, Lemma~\ref{lem:law} gives a
+fair $K_c$ independent of its child shares conditional on $Z_c$.
+Even given $Q$, the masked header therefore hides $s$ jointly
+with everything else. Below weight $m$ both thresholds hide their
+inputs. All other assigned values are functions of $T$ and independent
+randomness, whose joint law is independent of $s$. This also covers
+unexpected monomial choices off the layer. Above weight $m$ the
+higher threshold reconstructs directly.
+
+\subsection{Cost of selection}
+
+The probability of a matrix and shift is at least
+$1/(3q^{(D+1)t})$, by the bounds on $\rho$. This contributes at
+most $\log 3+(D+1)t\log q$ to the seed cost. There are at most
+$B(1+n\ell)$ binary mask coins besides $Q$. Both alternatives
+for ternary rows use at most $2Dt\ceil{\log q}$ bit deliveries
+and those for binary rows at most $2B(1+n\ell)$. A threshold of
+signals, including an optional owner conjunction, costs at most
+$2^{O(\log^2(l+2))}z$. All delivery seeds are independent of the
+assigned values, so their log costs add. Since
+$\log q=O(1+l+\ell)$ and $\ell\le2C$, this proves
+Theorem~\ref{thm:selector}. Computing $P$ can involve all $N$
+words. Their values are deterministic functions of the same
+matrix, so there is no separate seed or transmission per word.
+
+\section{Reducing two projection lists}\label{sec:block}
+
+Process blocks of positions, each position asking if a specified
+player is present. Repetitions are allowed. For a block of length
+$b$, a multiple of 200, assign its positions to the two lists
+of Lemma~\ref{lem:terminal}. At each node keep upper bounds on
+the number of positive right patterns and forbidden left patterns
+on the positions already processed. Initially both bounds are one.
+
+\pa{Orientation}
+First take positives as sources and forbidden sets as observers,
+using ordinary membership. The source patterns on one part, called
+low, go to the right list. On the other part, called high, we
+restrict the observer patterns and place them on the left list.
+Alternatively take complements of forbidden sets as sources and
+complements of positive sets as observers, using complemented
+membership. Sources are still never contained in observers.
+Now the low part goes to the forbidden left list and the high
+part to the positive right list. Complementation preserves pattern
+counts.
+
+A cover of sources in the first orientation uses OR and a cover
+of observers uses AND. In the exchanged orientation reverse these
+gates. A monotone test $f$ on complemented bits is implemented
+there by its monotone dual $1-f(1-\cdot)$ on actual bits.
+This interchanges AND and OR in the formula and exchanges constants.
+In particular a threshold separating greater source weight from
+smaller observer weight ends the task in the correct direction.
+Each child still shares for designated \emph{original} positive
+and forbidden coalitions. No operation taking the dual of an
+arbitrary nonlinear scheme is required.
+
+\pa{Profiles and splits}
+Cover sources by their count $x$ in the block. Depending on $x$
+and the orientation choose lengths $l_0+l_1=b$ and counts
+$x_0+x_1=x$ on the low and high parts. A cover by $m_0$ choices
+of split locations can force these counts with
+\begin{equation}\label{eq:splits}
+          m_0\binom{l_0}{x_0}\binom{l_1}{x_1}\le(b+2)\binom bx .
+\end{equation}
+Indeed a random permutation succeeds for a given source pattern
+with probability $\theta$ equal to the product of the part
+binomials divided by $\binom bx$. Take $\floor{(b+1)/\theta}+1$
+independent draws and use the union bound over at most $2^b$
+patterns. Use a source cover over these splits. The low list
+grows by at most $\binom{l_0}{x_0}$.
+
+Subdivide the high part into $p$ pieces of length at most $d_*$,
+allowing empty pieces. Branch by the exact source and observer
+counts in each piece using the corresponding covers. On a piece
+of length $d$ let $L$ be the number of missing source positions
+and $a$ the number of missing observer positions. If $a>L$, source
+weight exceeds observer weight there. A threshold finishes the
+branch. Otherwise $0\le a\le L\le d$ in every piece. There are
+at most $(b+1)(d_*+1)^{2p}$ count profiles apart from the split
+choices.
+
+\subsection{Finding a subset of missing positions}
+
+For one piece put
+\[
+         u=\floor{11a/20},\qquad K=\binom Lu,\qquad g=\binom au .
+\]
+\begin{lemma}\label{lem:color}
+There are $m_d$ families of $u$-subsets, called colors, with
+$m_d g\le(b+3)K$. Every $a$-set contains a candidate of at least
+one color. For each color every $L$-set contains fewer than
+$h_0=4(b+2)$ candidates. For each color there are $b+2$ labelings
+by $4h_0^2$ labels such that each of these lists has an injective
+labeling among them.
+\end{lemma}
+\begin{proof}
+Take $m_d=\floor{(b+2)K/g}+1$ colors. Independently include each
+$u$-subset in each color with probability $1/K$. A given $a$-set
+is missed with probability at most $\exp(-(b+2))$.
+For an $L$-set the list size $X$ in one color satisfies
+$\E[2^X]=(1+1/K)^K\le e$. The total failure probability is at most
+\[
+          2^b e^{-(b+2)}+2^b(b+3)2^b e\,2^{-4(b+2)}<1 .
+\]
+Here $K\le 2^b$ and $b\ge1$. Fix successful colors. For a fixed
+color a uniform labeling has a collision in a specified list
+with probability at most $\binom{h_0}2/(4h_0^2)\le1/8$.
+Taking $b+2$ independent labelings and summing over at most $2^b$
+lists gives the result for that color. Repeat for each color.
+The empty subset is allowed when $u=0$.
+\end{proof}
+
+\subsection{Using the selector without naming the subset}
+
+Take products of colors across pieces. A candidate word specifies
+one candidate per piece by its incidence vector across the high
+part. With colors, labelings and a tuple of fine labels fixed,
+consider the list of candidate words with those labels contained
+in the missing positions of the current coalition in oriented
+coordinates. The list factors as a Cartesian product.
+On missing-position bits define two signals for each position,
+one for each possible bit of a candidate word. A signal tests if
+some word on the list has that bit there. This is a monotone
+formula. On the relevant piece enumerate candidate subsets with
+that bit and require all their positions to be missing. Conjoin
+the analogous nonemptiness tests on all other pieces. This costs
+$2^{O(d_*)}\operatorname{poly}(b,n,p)$ per signal.
+
+For a high part of length $m>0$ the $2m$ signals have weight
+zero on an empty list, $m$ on a singleton and greater than $m$
+on a list with several words. In the ordinary orientation the
+missing bits are complements of actual bits. Use the dual signals
+on actual bits, reversing weights around $m$. In the exchanged
+orientation missing bits are actual bits, so use the signals
+directly. In both cases the weight-$m$ pattern recovers the
+unique candidate word, by reversing pairs when necessary.
+Unused layer patterns can be assigned a trivial child.
+
+In the ordinary orientation the gates are
+\begin{equation}\label{eq:gates}
+       \bigwedge_{\text{color tuples}}\ 
+       \bigvee_{\text{labeling tuples}}\ 
+       \bigwedge_{\text{fine label tuples}}
+                 \ \text{selector}.
+\end{equation}
+For an observer there is a covering color tuple. For every labeling
+tuple there is a fine tuple with a nonempty list. If the list is
+multiple, the dual signals have weight below $m$, giving privacy.
+If unique, pass this forbidden obligation to its child. A source
+has, for every color tuple, a labeling tuple injective on each of
+its piece lists. All fine lists are therefore empty or singletons.
+Empty gives reconstruction and a singleton passes its positive
+obligation to the corresponding child. This gives precisely the
+quantifiers of \eqref{eq:gates}.
+
+In the exchanged orientation interchange all three gates.
+Now the observer is the complement of a positive set. A nonempty
+list at the witnessing fine tuple gives reconstruction immediately
+if multiple and by the child if unique. For each source, corresponding
+to a forbidden set, the injective labelings give only empty lists
+or singletons, which hide immediately or by the child. This proves
+both orientations. A singleton child can keep every obligation
+having that singleton in the current list. They form a subtask.
+Each retained observer is missing the specified $u$ positions in
+each piece. Thus the growth factor for the high list is at most
+\begin{equation}\label{eq:growth}
+                        \prod_{\text{pieces}}\binom{d-u}{a-u}.
+\end{equation}
+If $m=0$ continue directly with the same obligations.
+
+\pa{Cost of a block}
+Write $L_0=\log\binom{l_0}{x_0}$ and let $L_1$ be the logarithm
+of \eqref{eq:growth}. The common logarithmic branching cost is
+\[
+                        A=\log m_0+\sum_{\text{pieces}}\log m_d .
+\]
+The two increments are $A+L_0,A+L_1$, exchanged if the roles
+reverse. In addition one common factor $Q_b$ pays for all profiles,
+labelings, fine tuples, gates, thresholds and the selector's
+overhead above the maximum child cost. By
+Theorem~\ref{thm:selector}, Lemma~\ref{lem:color} and the signal
+formulas,
+\begin{equation}\label{eq:overhead}
+ \log Q_b=O\bigl((p+\sqrt b)\log(b+2)+d_*+\log(n+2)\bigr).
+\end{equation}
+Indeed there are at most $((b+2)4h_0^2)^p$ pairs of labeling
+and fine tuples per color tuple. The number of inner words
+never appears in this multiplier. At each gate use its number
+of children times the largest cost. This selects a path for
+the bound, charging the branching factors on that path. Early
+thresholds pay only the common overhead and the split count
+already incurred.
+
+\section{Bounding the weighted cost}\label{sec:price}
+
+Let the price of a positive right pattern be $c$ and that of a
+forbidden left pattern be $1-c$. The branching cost is charged to
+both lists. Choose the orientation so the low part has price at
+most $1/2$, replacing $c$ by $1-c$ in the exchanged orientation.
+In this section $c$ denotes the resulting low price. Put
+\[
+           R_*=0.464,\qquad a_0=0.285,\qquad a_1=0.485.
+\]
+\begin{lemma}\label{lem:price}
+For every $0\le c\le1/2$ there is a choice of block splits, depending
+on the source count, such that every remaining count profile satisfies
+\[
+               A+cL_0+(1-c)L_1\le R_* b+O((p+1)\log(b+2)).
+\]
+The error is uniform in the price and in all count choices.
+\end{lemma}
+\begin{proof}
+Let $h$ denote binary entropy and
+$J(v,w)=(v+w)h(v/(v+w))$ with continuous boundary values. We use
+\begin{equation}\label{eq:binomial}
+           d h(j/d)-\log(d+1)\le \log\binom dj\le d h(j/d).
+\end{equation}
+For $0<j<d$ the binomial mass at its mode $j$ for probability
+$j/d$ lies between $1/(d+1)$ and one. The endpoints hold directly.
+Changing a count by a bounded amount changes the entropy estimate
+by $O(\log(b+2))$ on lengths at most $b$, by consecutive binomial
+ratios. We read a zero-length contribution as zero.
+
+\pa{A low part}
+Write $\xi=x/b$ for source density. If $c\le R_*$ put the whole
+block on the low side. Its cost per position is at most
+$c h(\xi)\le R_*$. If $\xi\le a_0$ the same choice costs at most
+$h(a_0)/2<R_*$. Neither case needs a split cover.
+
+\pa{A high part}
+Put $r=0.45$. For a piece of positive length write
+$s=1-L/d$, $t=a/d$ and $g'=1-s-t$. The color expense from
+Lemma~\ref{lem:color} and the retained list expense from
+\eqref{eq:growth}, per position up to a total
+$O(\log(b+2))$ error per piece, are bounded by
+\[
+ \alpha(t,g')=J(t,g')-J(rt,g'),\qquad
+ \beta(t)=J(rt,1-t).
+\]
+Indeed $\binom Lu/\binom au=\binom La/\binom{L-u}{a-u}$, and
+$a-u$ differs from $ra$ by less than one. The retained count
+is $\binom{d-u}{a-u}$. Apply \eqref{eq:binomial} to each term.
+
+The function $\beta$ is concave by the perspective formula for
+entropy. For the first function use
+\[
+            \alpha(t,g')=\int_r^1 t\log(1+g'/(zt))\,dz .
+\]
+Each integrand is the perspective of a concave function of $g'/t$,
+and is nondecreasing in $g'$. These facts extend to the boundary
+by continuity. Thus averaging the pieces can only increase their
+upper bound at the mean densities. For a high part of mean source
+density at least $a_1$ the weighted cost per position is at most
+the maximum over $0\le t\le1-a_1$ of
+\begin{equation}\label{eq:bc}
+          B_c(t)=\alpha(t,1-a_1-t)+(1-c)\beta(t),
+\end{equation}
+apart from the stated errors. Write $M_c$ for any valid upper
+bound on this maximum. A whole block of density at least $a_1$
+can use this rule without splitting.
+
+\pa{An intermediate density}
+Suppose $a_0<\xi<a_1$. Let $w=(\xi-a_0)/(a_1-a_0)$. Use a
+fraction $w$ at density $a_1$ and the remainder at density $a_0$.
+Specifically write $b=200v$ and set
+\[
+ j=\ceil{(97v-x)/40},\qquad i=v-j,\qquad
+ (l_1,x_1)=(200i,97i),\quad(l_0,x_0)=(200j,x-97i).
+\]
+Then $x_0=57j+\eta$ with $0\le\eta\le39$ and $j\ge1$, so
+$x_0\le l_0/2$. The high length is within 200 of $wb$.
+Apply \eqref{eq:splits} and \eqref{eq:binomial}. Including the
+low price and the high contribution, the main term per position is
+at most
+\begin{equation}\label{eq:dc}
+   D_c(\xi)= h(\xi)+(1-w)(c-1)h(a_0)+w(M_c-h(a_1)).
+\end{equation}
+The split cover contributes both entropy subtractions. The integer
+rounding costs $O(\log(b+2))$ over the whole block, also if $i=0$.
+For an early threshold the split cost alone is no larger than
+the same upper estimate, since the omitted list and high terms
+have nonnegative upper bounds.
+
+\pa{Numerical verification}
+For these choices the actual weighted expression on any fixed
+profile is affine in $c$. Thus on $[R_*,1/2]$ it suffices to
+check both endpoints. The following table gives upper bounds.
+Each tangency column specifies the point at which to take the
+supporting line of the indicated concave function.
+\begin{center}
+\begin{tabular}{ccccc}
+\hline
+$c$ & $t$ for $B_c$ & $M_c$ & $\xi$ for $D_c$ & upper bound for $D_c$\\
+\hline
+$0.464$ & $0.317522$ & $0.454708$ & $0.428988$ & $0.463868$\\
+$0.500$ & $0.311983$ & $0.435042$ & $0.386580$ & $0.463807$\\
+\hline
+\end{tabular}
+\end{center}
+For the last column one may use the unrounded bound on $M_c$
+from the first tangency. To make the precision explicit, for
+a concave $f$ on $[a,b]$ at point $z$ use
+$f(z)+\max\{(a-z)f'(z),(b-z)f'(z)\}$.
+Here $h'(z)=\log((1-z)/z)$ and the partial derivatives of $J$
+are $\log((v+w)/v)$ and $\log((v+w)/w)$. For each logarithm
+scale by a power of two to $1\le x\le2$. With $u=(x-1)/(x+1)$,
+\[
+  0\le\ln x-2\sum_{j=0}^{21}\frac{u^{2j+1}}{2j+1}
+       \le\frac{2u^{45}}{45(1-u^2)} .
+\]
+Divide by the corresponding interval for $\ln 2$. This gives
+upper bounds $0.4547079132,0.4350413919$ for the first two
+tangents to \eqref{eq:bc}, and $0.4638678575,0.4638064631$ for
+the two tangents to \eqref{eq:dc}, in row order. All four values
+are strictly below $R_*$. This proves the lemma.
+\end{proof}
+
+\section{Balancing the two costs}\label{sec:balance}
+
+For large $n$ take $k$ with $200(k-1)^8<n\le 200k^8$. Set
+\[
+       N_*=200k^8,\qquad b=200k^6,\qquad p=200k^3,\qquad d_*=k^3 .
+\]
+Place the players on $N_*$ positions using a surjection, repeating
+players as necessary. There are $k^2$ blocks. Tests on repeated
+positions are ordinary repeated occurrences of the same player
+with independent delivery coins. Counting all binary patterns
+only overestimates the required covers. On a terminal path take
+as the left side all players occurring at a left position and
+as the right side its complement. Every right player occurs at a
+right position. Thus the projections of actual coalitions on the
+two sides are determined by the corresponding recorded patterns,
+even when a player occurs on both lists.
+
+Let $B_*=R_*b+E$ where $E=O((p+1)\log(b+2))$ is a uniform upper
+error in Lemma~\ref{lem:price}. In the original order, denote the
+two increments for one block by $d_R,d_L$. They are nonnegative
+and at most $H=O(b+E)$ by the binomial bounds, including the
+costs of the covers. Start with $U=V=0$. These quantities record
+the two cumulative increments less $B_*$ per processed block.
+Before choosing the orientation set
+\[
+             c=\frac{U_+}{U_++V_+},\qquad z_+=\max(z,0),
+\]
+using $1/2$ when the denominator vanishes. Choose the orientation
+and plan of Lemma~\ref{lem:price}, so
+$c(d_R-B_*)+(1-c)(d_L-B_*)\le0$ for every continuation.
+Update $U,V$ by adding $d_R-B_*,d_L-B_*$ respectively. This
+uses only the branch history. All choices can be made before
+the dealer is given a secret.
+
+Since $(z+a)_+^2\le z_+^2+2z_+a+a^2$, the potential
+$U_+^2+V_+^2$ increases by at most $2H^2$ at each step, enlarging
+$H$ to dominate $B_*$ if necessary. On every path, including
+every prefix, both cumulative charges are at most
+$k^2 B_*+\sqrt{2}kH$. The logarithm of a product of all branching
+factors times the larger final list size is bounded by this
+quantity plus $k^2\log Q_b$. Lemma~\ref{lem:terminal} adds only
+$O(\log(n+2))$ in the logarithm. A path ending at a threshold
+satisfies the same estimate by the prefix bound. Equivalently,
+induct back from the leaves, charging each gate its multiplicity
+times its largest child and applying the linear dependence on $C$
+in Theorem~\ref{thm:selector} at every selector.
+
+By \eqref{eq:overhead}, $\log Q_b=O(k^3\log(k+2))$. Consequently
+\[
+     \log C\le R_* N_*+O(k^7),\qquad N_*-n\le1600k^7 .
+\]
+As $k^7=o(n)$, adding at most $n$ bits for encoding the share
+alphabets proves Theorem~\ref{thm:main}.
+
+\section{Conclusion and Open Questions}
+
+The construction lowers the worst-case exponent for sharing a
+single bit. Its two essential savings come from selecting an
+entire child distribution at a cost linear in the largest child,
+and charging the growth of the two projection lists separately.
+
+Can one obtain subexponential total length for a single bit?
+The present selector protects one layer word at a time. Can a
+different release support several compatible words without
+revealing the random shift? A second question is whether comparable
+bounds hold when the dealer must sample exactly with a bounded
+number of fair random bits.
+
+\begin{thebibliography}{ABFNP}
+\bibitem[AA]{AA} B. Applebaum and B. Arkis.
+\href{https://eprint.iacr.org/2018/001}{On the power of amortization
+in secret sharing: $d$-uniform secret sharing and CDS with constant
+information rate}. TCC, 2018.
+\bibitem[ABFNP]{ABFNP} B. Applebaum, A. Beimel, O. Farr\`as,
+O. Nir and N. Peter. \href{https://eprint.iacr.org/2019/231}{Secret-sharing
+schemes for general and uniform access structures}. EUROCRYPT, 2019.
+\bibitem[AN]{AN} B. Applebaum and O. Nir.
+\href{https://eprint.iacr.org/2021/470}{Upslices, downslices, and
+secret-sharing with complexity of $1.5^n$}. CRYPTO, 2021.
+\bibitem[BN]{BN} A. Beimel and O. Nir.
+\href{https://eccc.weizmann.ac.il/report/2026/213/}{The power of
+multislices in monotone computation}. ECCC TR26-213, 2026.
+\bibitem[Bla]{Blackwell} D. Blackwell.
+\href{https://msp.org/pjm/1956/6-1/pjm-v6-n1-p01-p.pdf}{An analog
+of the minimax theorem for vector payoffs}. Pacific Journal of
+Mathematics 6, 1--8, 1956.
+\bibitem[Gro]{Grolmusz} V. Grolmusz.
+\href{https://www.cs.utexas.edu/~danama/courses/codes/grolmusz.pdf}{Superpolynomial
+size set-systems with restricted intersections mod 6 and explicit
+Ramsey graphs}. Combinatorica 20, 71--86, 2000.
+\bibitem[Nir]{Nir} O. Nir.
+\href{https://eccc.weizmann.ac.il/report/2026/146/}{Resolving the
+worst-case complexity of linear secret sharing}. ECCC TR26-146,
+revision 1, 2026.
+\end{thebibliography}
+
+\appendix
+\section{Formal verification}
+
+The file \texttt{OneBitSharing.lean} imports Mathlib. All names
+below belong to the namespace \texttt{BitShare}. The theorem
+\texttt{Rate.binary\_policy}
+proves Theorem~\ref{thm:main} for every finite player type and
+monotone predicate rejecting the empty set, including the identically
+false predicate. \texttt{Rate.binary\_task} handles designated
+families. The conclusion \texttt{Binary} gives a finite seed with
+positive normalized masses, fixed binary lengths, a deterministic
+decoder for each positive coalition and pointwise equality of
+the complete joint view masses for each forbidden coalition.
+\texttt{Scheme.Solves.binary} performs the final encoding.
+
+\pa{Construction}
+\texttt{Scheme.Task.terminal\_solves} proves the terminal sharing.
+\texttt{Input.matching}, \texttt{Input.diagonal},
+\texttt{Input.round} and \texttt{Input.seed} supply the modular
+tests, rounding and joint evaluation maps. The proofs use Mathlib's
+finite fields, polynomial interpolation and binomial congruences.
+\texttt{Tilt.centered} and \texttt{Tilt.conditional} prove the
+fixed-matrix identity. \texttt{Selector.middle\_reads},
+\texttt{Selector.middle\_hides} and \texttt{Selector.routed}
+include all delivery alternatives. \texttt{select\_linear}
+bounds the selector in the seed cost. \texttt{Color.cover},
+\texttt{Color.hash}, \texttt{Rate.wins\_bucket} and
+\texttt{Rate.wins\_high} implement the covers and both orientations.
+
+\pa{Rate}
+The proof of \texttt{Rate.local\_weighted} uses finite binomial
+bounds in place of the entropy averaging in Section~\ref{sec:price}.
+For probability $p$ it bounds $\log\binom dj$ by
+$-j\log p-(d-j)\log(1-p)$ and uses the mode lower bound with
+loss $\log(d+1)$. The cut denominator is bounded below by
+$\binom{20v}{11v}$ for $v=\floor{a/20}$. Rational logarithm
+bounds follow from Mathlib's logarithm series estimates. The proof
+retains the integer rounding terms throughout.
+\texttt{Rate.accumulated} and \texttt{Rate.rate} prove the uniform
+estimate. \texttt{Rate.execute} and \texttt{Rate.universal} realize
+the cost recursion by actual schemes before encoding. There is no
+external numerical hypothesis. The theorem permits real seed masses
+and gives no dealer running time. The historical comparison and the
+separate interval check are outside the formal statement.
+\end{document}

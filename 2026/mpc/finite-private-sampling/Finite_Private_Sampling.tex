@@ -1,0 +1,753 @@
+% The complete submission consists of this one file. Run pdfLaTeX twice.
+\documentclass[11pt,letterpaper]{article}
+\usepackage[letterpaper,margin=1.02in,top=.92in,bottom=.98in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,amsthm,microtype}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Finite Private Sampling Is Undecidable},pdfauthor={Guy Zyskind}}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newcommand{\ceil}[1]{\left\lceil #1\right\rceil}
+\newcommand{\floor}[1]{\left\lfloor #1\right\rfloor}
+\newcommand{\pa}[1]{\par\medskip\noindent\textbf{#1.}\enspace}
+\setlength{\emergencystretch}{2em}
+\clubpenalty=9000
+\widowpenalty=9000
+\raggedbottom
+\numberwithin{equation}{section}
+\newcommand{\R}{\mathbb R}
+\newcommand{\Q}{\mathbb Q}
+\newcommand{\LL}{\mathcal L}
+\newcommand{\conv}{\operatorname{conv}}
+\newcommand{\mass}{\operatorname{mass}}
+\newcommand{\one}{\mathbf 1}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\gap}{\operatorname{gap}}
+\newcommand{\reg}{\mathbf b}
+\newcommand{\term}{\mathcal T}
+\title{\bfseries\fontsize{17}{20}\selectfont Finite Private Sampling Is Undecidable}
+\author{Guy Zyskind\\[-1pt]\normalsize University of Miami\\[-1pt]
+\normalsize\href{mailto:guyzyskind@miami.edu}{\texttt{guyzyskind@miami.edu}}}
+\date{}
+\IfFileExists{lmmi5.pfb}{}{\DeclareMathSizes{10}{10}{7}{6}\DeclareMathSizes{10.95}{10.95}{8}{6}\DeclareMathSizes{9}{9}{7}{6}}
+\DeclareMathSizes{17}{14}{10.95}{9}
+\begin{document}
+\pagenumbering{roman}
+\maketitle
+\thispagestyle{plain}
+\vspace{0.25em}
+\begingroup
+\renewenvironment{abstract}{\begin{center}\bfseries Abstract\end{center}
+  \begin{list}{}{\setlength{\leftmargin}{1.1em}\setlength{\rightmargin}{1.1em}
+                 \setlength{\listparindent}{1.3em}\setlength{\parsep}{0pt}}
+  \item\relax}{\end{list}}
+\begin{abstract}
+Two parties receive private inputs and must sample the same output
+without learning anything else about each other's input. Given a
+rational table of output probabilities, can they do so with some
+finite worst-case communication bound? The problem is decidable for
+each prescribed bound. We prove that the existential problem is
+undecidable, even with 68 and 13 inputs, 15,180 output labels and
+strictly positive rank-one output matrices. A reduction from the
+four-pair Post correspondence problem first encodes a matching word
+by a finite sequence of convex splits. Two auxiliary branches then
+enforce a prescribed distribution of the leaves without knowing a
+matching word. The same construction gives a fixed finite rational
+set whose separately convex hull has a countably infinite intersection
+with a polynomial curve. Thus this hull need not be semialgebraic.
+\end{abstract}
+\endgroup
+\clearpage
+\section*{Statement on AI Use}
+\pdfbookmark[1]{Statement on AI Use}{ai-use}
+Guy Zyskind directed the investigation of effective criteria for
+private computation. He asked for a comparison with the closest
+decision theorems and selected the finite communication question
+for a separate proof and formal verification after work on
+almost-sure termination.
+
+OpenAI's Codex developed the reduction from word matching, the
+separately convex invariant and the construction prescribing the
+terminal probabilities. Codex agents independently checked the
+argument, simplified the invariant and formalized the reduction
+and the protocol model in Lean. Codex wrote the manuscript and
+compared it with the published results. The formal proof uses
+the earlier Lean developments by Halava and by Halava and Salo.
+
+\clearpage
+\pagenumbering{arabic}
+\section{Introduction}
+
+
+A table $T(i,j,z)$ tells Alice and Bob the probability of the common
+output $z$ on inputs $i$ and $j$. They have independent private
+randomness and communicate over a noiseless channel. Each party must
+be able to simulate its entire view given just its own input and the
+common output. We ask whether there exists a perfectly private
+protocol whose number of communicated bits is bounded on every run.
+The bound may depend on the table.
+
+Basu, Khorasgani, Maji and Nguyen~\cite{BKMN22} decide the problem
+given a bound on bits or rounds. Enumerating bounds consequently
+finds a protocol whenever one exists. The missing step is to know
+when to stop looking. We show that no algorithm can always do this.
+
+\begin{theorem}\label{thm:main}
+There is no algorithm deciding whether a rational common-output table
+has a perfectly private protocol of some finite worst-case bit cost.
+This holds even for $68$ Alice inputs, $13$ Bob inputs and $15{,}180$
+outputs, under the promise that each matrix $T(\cdot,\cdot,z)$ has
+rank one and every entry is positive. In the reduction, positive
+instances have protocols with rational transition probabilities.
+Negative instances exclude arbitrary real transition probabilities.
+\end{theorem}
+
+The table has fixed size. All unbounded information in an instance
+lies in the numerators and denominators of its entries. In particular
+there can be no computable upper bound, as a function of the input
+description length, on the least communication cost among feasible
+instances. Such a bound would give a decision procedure by
+\cite{BKMN22}.
+
+\pa{The geometric question}
+For $K\subset\R^a\times\R^b$, let $\LL(K)$ be the smallest set
+containing $K$ that is convex in either coordinate with the other
+held fixed. We take ordinary finite convex combinations throughout.
+A point is in $\LL(K)$ precisely when it is the root of a finite tree
+with leaves in $K$, each split preserving the mean of one coordinate
+and holding the other fixed. Indeed, such roots include $K$ and are
+closed under both operations. We refer to $\LL(K)$ as the separately
+convex hull. It is the lamination hull for the two coordinate
+subspaces.
+
+\begin{theorem}\label{thm:geo}
+For $216$ rational pairs in $\R^{66}\times\R^{11}$, membership of
+the origin in their separately convex hull is undecidable. Moreover,
+there is one fixed set of at most $216$ such pairs whose separately
+convex hull is not semialgebraic.
+\end{theorem}
+
+\pa{Prior work}
+Aumann and Hart~\cite{AH} developed the connection between
+bi-martingales and separate convexity. Data and
+Prabhakaran~\cite{DP} studied the common-output question for
+restricted alphabets and round counts. The finite-stage geometric
+characterization in~\cite{BKMN22} explains why a specified bound is
+tractable in the sense of decidability.
+
+Theorem~1 and Corollary~1 of the FOCS announcement~\cite{BKMN25}
+state a membership procedure for two blocks of arbitrary dimensions
+and a decision procedure for secure computation with finite
+communication. The authors subsequently corrected the geometric
+claim~\cite[Remark 1.27 and footnote 1]{BKMN26}. Theorem~2 of
+that paper treats directions $U+W_i$ in a direct sum with
+$\dim W_i=1$ for every $i$. It leaves open the effect of removing
+this condition. Theorem~\ref{thm:geo} gives a negative answer
+already for $U=0$ and two summands. Theorem~\ref{thm:main}
+addresses the separate question about prescribed probabilities.
+Undecidability of unrestricted hull membership alone would not
+suffice for it.
+
+\pa{Proof outline}
+A word in the Post correspondence problem makes two strings.
+We encode both strings as fractions and retain their second moments.
+A linear functional then detects a match by the vanishing of a
+square. We build a finite graph of coordinate blocks in which
+successive convex splits implement prepending any one tile.
+An invariant prevents other splits from creating a spurious match.
+
+This construction determines which leaves are available. A sampling
+table also specifies how often every output must occur. A matching
+word could be arbitrarily long, so the distribution of leaves in its
+tree is unknown when we construct the table. We give a special leaf
+positive probability to force use of the original tree. Two other
+branches absorb the discrepancy between the unknown distribution
+and an explicitly computable signed distribution. Finally we use
+likelihood ratios to convert the prescribed splits to messages.
+
+\section{Private sampling and prescribed splits}\label{sec:protocol}
+
+A protocol is a finite rooted tree. At an internal node the speaker
+chooses a child using its own input, the history and private randomness.
+Terminals have common output labels. The view of a party includes
+its input, private randomness, messages and output. For every input
+pair, its joint law with the output must agree with that obtained
+by sampling $z$ from $T(i,j,\cdot)$ and applying a fixed simulator to
+its own input and $z$. This is exact passive privacy.
+There is no setup or bound on local sampling precision.
+
+Bounded bit communication gives a finite tree and conversely we can
+serialize each finite set of children. We use public stopping. Even if
+the outputs are computed privately, the tapes consistent with a
+transcript form a rectangle for each input pair. Under independent
+full-support input priors, the two input--tape pairs remain independent
+conditional on a transcript. Agreement almost surely of two independent
+outputs forces both to equal a single label. Unreachable leaves can
+be removed.
+
+\pa{Likelihoods}
+For a fixed transcript prefix the probability of reaching it is
+$f(i)g(j)$, the product of the two local consistency probabilities.
+At a leaf $t$ with label $z$, simulation of each party's transcript
+implies
+\[
+ f_t(i)g_t(j)=A_t(i)T(i,j,z)=B_t(j)T(i,j,z).
+\]
+If $T$ is strictly positive, $A_t(i)=B_t(j)$ is a single constant
+$c_t$. Thus every reachable leaf has positive probability at every
+input pair. So does every ancestor. Conversely the identity
+$f_t(i)g_t(j)=c_t T(i,j,z)$ suffices when the output law is $T$.
+Given $z$, choose $t$ with probabilities $c_t$ over leaves with
+that label. They sum to one. Given its own input and $t$ a party can
+sample its local tape conditioned on consistency with $t$. The
+rectangle factorization proves the joint view identity.
+
+\pa{Prescribed trees}
+For pairs $(x_z,y_z)$ indexed by $z$ in a finite label set, write
+$(a,b;p)$ for the requirement of a split tree at $(a,b)$ with
+leaf probabilities $p_z$. Equivalently attach the unit vector
+$\delta_z$ to each leaf and average these vectors at every node.
+Different labels may have identical pairs. With $[x]=(1,x)$, every
+such tree satisfies
+\begin{equation}\label{eq:mom}
+ \sum_z p_z [x_z]\otimes[y_z]=[a]\otimes[b].
+\end{equation}
+This follows by induction since the tensor is affine in the
+coordinate being split.
+
+\begin{lemma}\label{lem:table}
+Given rational data satisfying \eqref{eq:mom} with $p_z>0$,
+there is an effective, strictly positive rational table with rank-one
+output matrices that admits a finite private protocol exactly when
+$(a,b;p)$ has a prescribed tree. The input counts are one more than
+the two coordinate dimensions.
+\end{lemma}
+\begin{proof}
+Introduce a reference input $*$ on both sides. For the first
+coordinate take
+\[
+ F_v(*)=1,\qquad F_v(i)=1+\eps(v_i-a_i),\qquad
+ \eps=\left(4+\sum_{z,i}|(x_z)_i-a_i|\right)^{-1}.
+\]
+Define $G_w$ analogously with $b,y_z$ and its own scale. Both maps
+are affine and injective, and positive on the respective terminal
+convex hulls. Put
+\begin{equation}\label{eq:table}
+ T(i,j,z)=p_z F_{x_z}(i)G_{y_z}(j).
+\end{equation}
+Equation~\eqref{eq:mom} gives row sum $F_a(i)G_b(j)=1$.
+
+Given the tree, at a first-coordinate split $v=\sum_\ell w_\ell v_\ell$
+Alice sends $\ell$ with probability $w_\ell F_{v_\ell}(i)/F_v(i)$.
+The probabilities sum to one. Bob uses the corresponding rule for
+$G$. Multiplication along a path telescopes. A leaf of tree mass
+$r_t$ and label $z$ has probability $r_t F_{x_z}(i)G_{y_z}(j)$.
+Summing over leaves gives \eqref{eq:table} and the privacy identity
+holds with $c_t=r_t/p_z$.
+
+Conversely normalize the likelihood factors at each reachable prefix
+by dividing each by its value on $*$. At a leaf the two factors must
+then be $F_{x_z},G_{y_z}$, by evaluating the privacy identity at
+$(i,*)$, $(*,j)$ and $(*,*)$. At an Alice node the Bob factor stays
+fixed and the normalized Alice factor is the mean of the child factors,
+with weights equal to the conditional child probabilities on $(*,*)$.
+The analogous identity holds at Bob nodes. The affine inverses recover
+the required splits. The root factors are constant one and the output
+law on $(*,*)$ is $p$.
+\end{proof}
+
+\section{Encoding a matching word}\label{sec:graph}
+
+An instance $P$ consists of four pairs of binary words $(u_l,v_l)$.
+The question is whether some nonempty sequence of tile indices gives
+equal concatenations in the two components, allowing repetitions.
+Halava and Salo~\cite[Theorem 1]{HS} prove that this problem is
+undecidable.
+
+Write $c(w)$ for the base-four fraction obtained by replacing bits
+$0,1$ by digits $1,2$, respectively. Put $c(\emptyset)=0$.
+The first digit is determined by the fraction, and zero characterizes
+the empty word. Thus the code is injective. Prepending $u$ acts by
+$t\mapsto c(u)+4^{-|u|}t$. Use the probability vector
+\[
+ \reg(s,t)=\tfrac16(s,t,s^2,st,t^2,6-s-t-s^2-st-t^2).
+\]
+For a tile sequence $w$ let $b_w$ be this vector for its two
+concatenations. On the coordinates of $\reg$ the functional
+$\gap(b)=b_3+b_5-2b_4$ equals $(s-t)^2/6$. Prepending tile $l$
+acts by an invertible rational linear map $P_l$ preserving the
+coordinate sum. Indeed the six coordinates are an invertible linear
+change from $1,s,t,s^2,st,t^2$, and the two affine substitutions are
+invertible. We only use positivity on the encoded words.
+
+\pa{Vertices and edges}
+Use ordinary vertices $0,p,h,j_l,j'_l$ for $1\le l\le4$, with
+$0,p,h$ shared, and one entrance $e$. The ordinary arrows are
+\[
+ 0\longrightarrow j_l\longrightarrow h\longrightarrow 0,
+ \qquad p\longrightarrow j'_l\longrightarrow 0.
+\]
+The arrow $h\to0$ occurs once. Add $e\to p$. Assign the map
+$P_{ik}=P_l$ to $0\to j_l$ and $p\to j'_l$, and the identity to
+other ordinary arrows. Write $M_{ik}=P_{ik}^{-1}$.
+The closed outgoing neighborhoods of any two distinct vertices
+intersect in at most one vertex. The same holds for the closed
+incoming neighborhoods. For example the only closed outgoing
+neighborhoods with more than two vertices are those of $0$ and $p$,
+which are disjoint. Every other such neighborhood is the pair of
+endpoints of an arrow whose source has one successor. Inspection of
+the displayed arrows and $e\to p$ proves the assertion. Equivalently
+the incidence matrix of closed neighborhoods has no all-one
+$2\times2$ submatrix, a condition unchanged by transposition.
+
+\pa{Terminals}
+The first coordinate has a six-dimensional block for each vertex,
+the entrance block restricted to multiples of the first basis vector.
+Write $E_i b$ for insertion of $b$ in block $i$, $\eta_i$ for a
+vertex basis vector in the second coordinate and $f_a$ for a register
+basis vector. The sum in each coordinate is one. Set
+$S_i(b)=(E_i b,\eta_i)$ and $Y_{ik}=2\eta_i-\eta_k$.
+For every ordinary arrow $i\to k$ include the twelve pairs
+\begin{equation}\label{eq:edges}
+ (2E_i f_a-E_k M_{ik} f_a,\eta_i),\qquad
+ (E_k f_a,Y_{ik}),\qquad 1\le a\le6.
+\end{equation}
+For $e\to p$ use the six second pairs and five pairs
+$(2E_e f_1-E_p b,\eta_e)$ with $b$ ranging over
+\[
+ f_1,\quad f_2,\quad f_6,\quad
+ (2f_3+f_4)/3,\quad (2f_5+f_4)/3 .
+\]
+Their register vectors have gap zero. Finally include
+$S_0(b_{\emptyset})$. This gives $17\cdot12+11+1=216$
+labels. Deleting the entrance block and entrance vertex coordinate
+is an affine isomorphism on the indicated sum-one spaces. It leaves
+$66$ and $11$ coordinates and sends the query $S_e(f_1)$ to $(0,0)$.
+
+\begin{lemma}\label{lem:yes}
+The hull contains $S_0(b_w)$ for every sequence $w$ and
+$S_p(b_w)$ for every nonempty $w$. A match gives the query by
+rational splits.
+\end{lemma}
+\begin{proof}
+Suppose $S_k(M_{ik}b)$ is available and both $b$ and $M_{ik}b$
+are probability vectors. Mix the second terminals
+in~\eqref{eq:edges} with weights $M_{ik}b$. Their mean and
+$S_k(M_{ik}b)$ have midpoint $(E_kM_{ik}b,\eta_i)$.
+Mix the first terminals with weights $b$ and take a second midpoint
+to obtain $S_i(b)$. Running a cycle backwards prepends the chosen
+tile at $0$. Running the path from $p$ backwards prepends one tile
+to an arbitrary sequence. This proves both assertions about $w$.
+
+If the common code is $s$, the five entrance registers average to
+$\reg(s,s)$ with weights $s/6,s/6,\reg(s,s)_6,s^2/4,s^2/4$.
+The same two midpoint operations at the entrance give the query.
+All these operations preserve rationality.
+\end{proof}
+
+
+\section{Excluding spurious matches}\label{sec:invariant}
+
+An edge can produce a point in the desired direction. The difficulty
+is that a tree may mix leaves from many edges in any order. We give a
+separately convex set containing all the terminals on a negative
+instance, with no point above the required first coordinate.
+
+Let $D_i$ be the cone of finite nonnegative combinations of $b_w$.
+Use every word at ordinary vertices except $p$, only nonempty words
+at $p$, and set $D_e=\{0\}$. We have
+\[
+ P_{ik}D_k\subseteq D_i\quad (i\to k\text{ ordinary}).
+\]
+On a negative instance every nonzero element of $D_p$ has strictly
+positive gap. Finiteness of the combinations is essential here.
+For a register $b$ write $\mass(b)=\sum_a b_a$ and call a register
+of mass one normalized, allowing signed entries. Write $i\sim k$
+when $i=k$ or $i\to k$.
+
+At second coordinate $\eta_i$ allow a convex set $C_i$ of first
+coordinates. It is generated by the first terminals of arrows leaving
+$i$, including the five at the entrance, and the points $E_k b$ with
+$i\sim k$, $b\in D_k$ and $\mass(b)=1$.
+
+\begin{lemma}\label{lem:pure}
+On a negative instance, a normalized $E_k b$ lies in $C_i$ exactly
+when $i\sim k$ and $b\in D_k$.
+\end{lemma}
+\begin{proof}
+The reverse inclusion is part of the definition. All generators
+are supported on the closed outgoing neighborhood of $i$, so
+$i\sim k$ is necessary. If $k\ne i$, block $i$ has mass zero.
+Every first terminal contributes two units of mass to that block
+and every own-block generator contributes one. Thus only successor
+generators occur. Since these have mass one in their respective
+blocks, only those at $k$ can occur.
+
+For $k=i\ne e$, apply the linear map
+\[
+ x\longmapsto x_i+2\sum_{i\to j}P_{ij}x_j.
+\]
+It annihilates every first terminal at $i$ and sends every other
+generator into $D_i$. It fixes the register of an own-block point,
+so $b\in D_i$. At $i=e$ the gap in block $p$ is zero for the
+five first terminals and strictly positive for each successor
+generator. An own-block point would have gap zero in block $p$
+and therefore mass two in block $e$, a contradiction.
+\end{proof}
+
+For a vertex $k$, let $A_k$ be the affine space of second coordinates
+of sum one supported on $\{i:i\sim k\}$. Define
+\begin{align*}
+ \mathcal B={}&\bigcup_i C_i\times\{\eta_i\}\\
+ &{}\cup\{(E_k b,y):\mass(b)=1,\ y\in A_k,\
+                 y_k=-1\ \text{or}\ b\in D_k\}.
+\end{align*}
+In the second line $k$ ranges over all vertices and all preceding
+conditions apply to both alternatives. The slice $y_k=-1$ admits
+the second terminals of~\eqref{eq:edges} even for basis registers
+outside $D_k$.
+
+\begin{lemma}\label{lem:safe}
+On a negative instance $\mathcal B$ is separately convex, contains
+all terminals and contains no pair with first coordinate $E_e f_1$.
+\end{lemma}
+\begin{proof}
+The halt and the two types of terminals belong by construction.
+At a first coordinate with at least two nonzero blocks, the
+neighborhood intersection property allows at most one $C_i$,
+so the second-coordinate fiber is empty or a singleton. At a
+normalized pure first coordinate $E_k b$, Lemma~\ref{lem:pure}
+shows that the fiber is $A_k$ if $b\in D_k$ and
+$A_k\cap\{y_k=-1\}$ otherwise. Both are convex. For $k=e$ the
+second set is empty since $A_e=\{\eta_e\}$. This proves the exclusion.
+
+At $y=\eta_i$ the first-coordinate fiber equals $C_i$ because
+the extra pure points are already generators. For $y$ of sum one
+with at least two nonzero entries, at most one $A_k$ applies by
+the incoming neighborhood property. In that case the permitted
+registers are either all normalized registers or the normalized
+section of $D_k$. These are convex. The other fibers are empty.
+\end{proof}
+
+Deleting the entrance coordinates transports this invariant affinely
+to the stated dimensions. In particular on negative instances no
+point with first coordinate zero lies in the hull. Together with
+Lemma~\ref{lem:yes} this proves the undecidability assertion of
+Theorem~\ref{thm:geo}.
+
+\pa{A single nonsemialgebraic hull}
+Take all tiles equal to the one-letter pair $(0,1)$ in bits. There
+is no nonempty match. At vertex $0$ consider the polynomial curve
+$S_0(\reg(t,2t))$, with the entrance coordinates deleted. Its
+intersection parameters are precisely
+\begin{equation}\label{eq:slice}
+ t=q_n=\frac{1-4^{-n}}{3},\qquad n=0,1,\ldots .
+\end{equation}
+Indeed the codes of the two strings after $n$ steps are $q_n,2q_n$.
+Lemma~\ref{lem:yes} gives all these points. Conversely
+Lemmas~\ref{lem:pure} and~\ref{lem:safe} force $\reg(t,2t)$ to be
+a normalized element of $D_0$. Apply
+$b\mapsto 6b_3-12t b_1+t^2\mass(b)$. Its value is zero at the
+query and $(q_n-t)^2$ on the generators. Some generator has positive
+weight, so $t=q_n$. This strictly increasing sequence is infinite
+and contains no interval. A polynomial inverse image of a
+semialgebraic set on the line is a finite union of points and
+intervals, since finitely many univariate polynomials have constant
+sign between their roots after zero polynomials are discarded.
+This proves Theorem~\ref{thm:geo}.
+
+\section{Prescribing the terminal probabilities}\label{sec:weights}
+
+Write $(x_i,y_i)$ for the projected terminals. Our construction
+will use a signed vector $w$ of total mass one satisfying
+\begin{equation}\label{eq:signed}
+ \sum_i w_i[x_i]\otimes[y_i]=[0]\otimes[0].
+\end{equation}
+It must be computable even on negative instances. We first arrange
+this with three extra labels.
+
+\begin{lemma}\label{lem:pad}
+There is an effective enlargement by three pairs preserving positive
+instances and the exclusion of every point with first coordinate zero
+on negative instances. The enlarged list has a rational solution
+of~\eqref{eq:signed}.
+\end{lemma}
+\begin{proof}
+Choose $A=4+\sum_{i,j}|(x_i)_j|$ and likewise $B'$ for $y$.
+For $r=1,2,3$ add $(rA\one,rB'\one)$ with signed weights $3,-3,1$,
+respectively. Use zero weights on the old list. The weights evaluate
+every quadratic polynomial in $r$ at zero, proving~\eqref{eq:signed}.
+On a negative instance intersect the old invariant with the product
+of the coordinate half-spaces $x_j<A$, $y_k<B'$. It still contains
+the old list. Each added pair shares neither coordinate with this
+intersection or with another added pair. Their union with the
+intersection is therefore separately convex and retains the exclusion.
+\end{proof}
+
+\pa{A label that forces the original query}
+Let $m=219$ and $a=66$ be the enlarged list length and first
+dimension. Adjoin one coordinate at the front on each side, writing
+$\hat x=(0,x)$ and $\hat y=(0,y)$. Keep the $m$ original labels
+at their embedded positions. Add a distinguished label $\tau$ at
+$(0,(1,0))$. Put $v_*=(1/2,0)$. For any mass vector $q$ of
+a tree at $(0,0)$, the point $(0,v_*)$ has a tree with law
+\[
+ H(q)_i=q_i/2,\qquad H(q)_\tau=1/2 .
+\]
+Take the midpoint with $\tau$ in the second coordinate. We extend
+$H$ by zero on subsequent labels. Equation~\eqref{eq:signed} also
+gives the mixed moment of $(0,v_*)$ for the signed law $H(w)$.
+
+\pa{Auxiliary labels}
+In the first augmented space take the $a+2$ vertices consisting of
+$(-2,0)$ and its translates by each positive coordinate unit vector.
+Index them by $s$, write them $v_s$, put $\rho=1/(a+2)$ and let
+$\bar v=\sum_s\rho v_s$. The affine coordinates $c_{is}$ of
+$\hat x_i$ in this basis are
+\[
+ \left(-1-\sum_j (x_i)_j,\;2,\;(x_i)_1,\ldots,(x_i)_a\right).
+\]
+Set $\gamma=1/(4m)$, $b_i=\hat y_i$, and
+\[
+ b_*=\left(\frac23,-\frac{\gamma}{3/4}\sum_i y_i\right).
+\]
+Thus the distribution of mass $\gamma$ on each $b_i$ and $3/4$
+on $b_*$ has mean $v_*$. Add a separate label at each
+$(v_s,b_i)$ and $(v_s,b_*)$. Even coincident pairs retain separate
+labels.
+
+\pa{The prescribed law}
+Choose the rational parameters
+\begin{align*}
+ B&=4+\sum_{i,j}|(x_i)_j|,& M&=(a+2)B,\\
+ \beta&=\frac{\rho}{4M},& \alpha&=\frac{\gamma\beta}{32M^2}.
+\end{align*}
+Define a law $L$ on the labels by
+\begin{align}
+ L_i&=\gamma\beta/2,& L_\tau&=0,\nonumber\\
+ L_{s,i}&=\gamma(2\rho-\beta c_{is})/2,&
+ L_{s,*}&=3\rho/4.\label{eq:L}
+\end{align}
+The target root and target weights are
+\begin{equation}\label{eq:target}
+ ((1-\alpha)\bar v,v_*),\qquad
+ p=\alpha H(w)+(1-\alpha)L.
+\end{equation}
+All coordinates and weights are computable from the instance.
+
+\begin{lemma}\label{lem:adjust}
+Let $D$ be a vector on the $m$ original labels satisfying
+\[
+ \sum_i D_i[x_i]\otimes[y_i]=0,\qquad |D_i|\le\gamma\beta/2 .
+\]
+Then $(\bar v,v_*)$ has a tree with law $L+D/2$, extending $D$
+by zero on all new labels.
+\end{lemma}
+\begin{proof}
+Take two trees of equal probability at the same root. Identical
+child points are allowed. First split the second coordinate according
+to the law on $b_i,b_*$ above. At $b_*$ use the uniform first-coordinate
+mixture on the $v_s$. At $b_i$ put mass
+$t_i=\beta+D_i/\gamma$ at $\hat x_i$ and mass
+$\rho-t_i c_{is}$ at $v_s$. Affine coordinates give sum one and
+mean $\bar v$.
+
+In the other tree first split the first coordinate uniformly over
+$v_s$. At $v_s$ put second-coordinate mass $3/4$ at $b_*$ and
+$\gamma+D_i c_{is}/\rho$ at $b_i$. These have sum one and mean
+$v_*$ since $\sum_i D_i c_{is}[y_i]=0$ by affinity.
+All splits are nonnegative. Indeed $|c_{is}|\le M$,
+$\beta/2\le t_i\le3\beta/2$, and
+$|D_i c_{is}/\rho|\le\gamma/8$.
+
+After averaging the two trees, original label $i$ gains $D_i/2$.
+At $(v_s,b_i)$ the two changes are $-D_i c_{is}$ and $D_i c_{is}$
+before averaging. They cancel separately at each label. The remaining
+masses are exactly~\eqref{eq:L}.
+\end{proof}
+
+\begin{lemma}\label{lem:equiv}
+The weights in~\eqref{eq:target} are strictly positive and satisfy
+the mixed moment identity at the stated root on every instance.
+They are realized by a prescribed tree exactly on positive instances.
+\end{lemma}
+\begin{proof}
+The preceding lemma with $D=0$ realizes $L$. The signed law $H(w)$
+has the required moment at $(0,v_*)$. Combining the two identities
+with common second coordinate gives the asserted moment. Since
+$|w_i|\le B$ and $\alpha(B+1)\le\gamma\beta/8$, the terms
+$(1-\alpha)L_i$ dominate any negative contribution from
+$\alpha H(w)_i$. The label $\tau$ has mass $\alpha/2$ and the
+remaining labels are positive by $|\beta c_{is}|\le\rho/4$.
+
+On a positive instance let $q$ be the law of the original tree,
+giving the three isolated labels mass zero. Take
+\[
+ D_i=\frac{\alpha(w_i-q_i)}{1-\alpha}.
+\]
+The mixed moment of $D$ vanishes by~\eqref{eq:signed}
+and~\eqref{eq:mom}. Its coordinates have absolute value at most
+$\gamma\beta/2$, since $\alpha<1/2$ and $q_i\in[0,1]$.
+Mix the tree of law $H(q)$ with the tree of
+Lemma~\ref{lem:adjust} with probabilities $\alpha,1-\alpha$.
+Their second coordinates agree and the resulting law is $p$.
+
+On a negative instance let $\mathcal B'$ be the invariant from
+Lemma~\ref{lem:pad}. All labels except $\tau$ belong to
+\begin{align*}
+ \mathcal G={}&\{((r,x),(s,y)):r<0,\ s\le 2/3\}\\
+ &{}\cup\{((0,x),(0,y)):(x,y)\in\mathcal B'\}.
+\end{align*}
+This is separately convex. For fixed first coordinate only one
+piece can apply. For fixed second coordinate, a strict mixture using
+the first piece retains strictly negative first entry and satisfies
+the upper bound on $s$. No member shares either coordinate with
+$\tau$, by the zero-first-coordinate exclusion and the upper bound
+on $s$. After pruning zero weights, every subtree therefore either
+uses only $\tau$ or has no occurrence of $\tau$ and has root in
+$\mathcal G$. This follows inductively since the two kinds cannot
+be children of the same split. The prescribed positive mass of
+$\tau$ is strictly less than one, a contradiction.
+\end{proof}
+
+\section{The decision problem}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+Map the four pairs of words to~\eqref{eq:target} and apply
+Lemma~\ref{lem:table}. Lemma~\ref{lem:equiv} proves both implications.
+The two coordinate augmentations give $66+2$ and $11+2$ inputs.
+There are
+\[
+ 219+1+68(219+1)=15{,}180
+\]
+labels. All arithmetic in the reduction uses finite rational
+operations with computable indices, including the inverse prepend maps.
+All splits in the constructive direction are rational. A decision
+algorithm even on this promise would decide four-pair correspondence.
+\end{proof}
+
+\pa{Finite rounds with countable messages}
+Allowing countable alphabets at a bounded number of rounds leaves
+the answer unchanged on these tables. A reachable prefix has
+positive reference probability, and normalizing as in
+Lemma~\ref{lem:table} now gives countable averages. At each node
+retain the two normalized coordinates and the conditional vector
+of leaf-label probabilities. They lie in a bounded finite-dimensional
+set by backward induction. The mean of a countable probability law
+on a bounded set lies in the ordinary convex hull of its support
+points of positive mass. Indeed, work in their affine span. A proper
+supporting hyperplane of the closed convex hull through the mean
+would have to contain every point of positive mass, contradicting
+the choice of span. The relative interior of the closed hull lies
+in the convex hull, as one sees by approximating the vertices of a
+small simplex around the mean. Retain a finite mixture with the same
+mean and repeat at the chosen children. Bounded depth makes the
+result finite.
+
+\pa{Scope of the decision result}
+The feasible tables can be enumerated by testing successive bit
+bounds. For fixed bit cost there are finitely many binary protocol
+trees. Their message probabilities, the output equations and the
+simulation equations form finite systems of polynomial equalities
+and inequalities over the reals. This is another way to see why
+the finite-stage search works here. The reduction concerns the
+union of those stages. An almost-surely terminating protocol can
+have unbounded depth, and statistical privacy admits an additional
+limit. The strict gap argument at $p$ does not give a uniform
+separation from either limit.
+
+
+\section{Conclusion and Open Questions}
+The existence of a finite private protocol is undecidable even for
+strictly positive tables of fixed dimensions. The obstruction comes
+from the number of successive coordinate splits rather than the
+number of possible inputs or outputs.
+
+How small can the two input alphabets and the common output alphabet
+be while retaining undecidability? In the geometric problem, what
+is the first pair of block dimensions for which a finite rational
+configuration can have a nonsemialgebraic separately convex hull?
+
+\appendix
+\section{Formal verification}\label{app:lean}
+
+The accompanying Lean 4 development proves
+\texttt{finite\_private\_sampling\_undecidable}. Its input is a
+fixed-length vector of triples of naturals, each read as
+$(u-v)/(w+1)$. The predicate to be decided need only be correct
+on valid tables, where validity requires positivity, row sums one
+and vanishing $2\times2$ minors for each label. The conclusion rules
+out a total computable predicate on these encodings.
+
+Within \texttt{Finite29}, \texttt{Graph.yes} and \texttt{Graph.no}
+give the construction and the separating invariant.
+\texttt{Slice.not\_semialgebraic} excludes any finite Boolean test of
+multivariate polynomial signs on the fixed example.
+\texttt{Reserve.yes} and \texttt{Reserve.no} handle prescribed laws,
+using \texttt{Pad.signed} for the auxiliary signed moment.
+\texttt{Protocol.equivalence} checks the likelihood calculation.
+\texttt{Views.tapes\_iff} relates it to deterministic contingent plans
+with independent finite tapes of arbitrary real laws and simulation
+of the tape, transcript and output. \texttt{Reduction.valid},
+\texttt{Reduction.tapes\_iff} and \texttt{Reduction.encode} establish
+the promise, equivalence and primitive recursive encoding.
+\texttt{Reduction.impossible} takes undecidability of four-pair
+correspondence as a hypothesis. The separate module
+\texttt{Source} supplies it from
+\texttt{PCP4.no\_computable\_promise\_solver}~\cite{HS,PCP},
+using the earlier machine simulation~\cite{H}. The final module
+applies the reduction to this theorem.
+
+In the formal model the tree is finite and has public leaf labels.
+For fixed finite inputs and a finite tree, even an infinite random
+tape induces a law on the finite set of contingent plans. Conditioning
+on a plan recovers the original tape locally. This observation,
+serialization, the rationality of the constructed splits, the extension
+to countable messages and the discussion of finite-stage decision
+procedures are paper arguments.
+
+\begin{thebibliography}{10}
+\bibitem{AH}
+R.~J. Aumann and S.~Hart.
+\newblock \href{https://www.ma.huji.ac.il/hart/papers/bi-co.pdf}{Bi-convexity and bi-martingales}.
+\newblock \emph{Israel Journal of Mathematics} 54(2), 159--180, 1986.
+
+\bibitem{BKMN22}
+S.~Basu, H.~A. Khorasgani, H.~K. Maji and H.~H. Nguyen.
+\newblock \href{https://www.cs.purdue.edu/homes/hmaji/papers/BKMN22.pdf}{Geometry of secure two-party computation}.
+\newblock In \emph{FOCS 2022}, 1035--1044.
+
+\bibitem{BKMN25}
+S.~Basu, H.~A. Khorasgani, H.~K. Maji and H.~H. Nguyen.
+\newblock \href{https://www.cs.purdue.edu/homes/hmaji/papers/FOCS\%3ABKMN25.pdf}{Solving linear inequalities over the space of convex sets \& its applications to cryptography and hydrodynamics}.
+\newblock In \emph{FOCS 2025}, 2369--2380.
+
+\bibitem{BKMN26}
+S.~Basu, H.~A. Khorasgani, H.~K. Maji and H.~H. Nguyen.
+\newblock \href{https://arxiv.org/abs/2608.07794}{Solving polynomial inequalities over spaces of convex sets and applications}.
+\newblock arXiv:2608.07794, 2026.
+
+\bibitem{DP}
+D.~Data and M.~Prabhakaran.
+\newblock \href{https://eprint.iacr.org/2017/692}{Towards characterizing securely computable two-party randomized functions}.
+\newblock Cryptology ePrint Archive, Report 2017/692. In \emph{PKC 2018}.
+
+
+\bibitem{H}
+V.~Halava.
+\newblock \href{https://doi.org/10.5281/zenodo.24778217}{Lean companion for the five-pair Post correspondence problem}.
+\newblock Zenodo, 2026.
+
+\bibitem{HS}
+V.~Halava and V.~Salo.
+\newblock \href{https://arxiv.org/abs/2612.09469}{The Post correspondence problem with four pairs}.
+\newblock arXiv:2612.09469, 2026.
+
+\bibitem{PCP}
+V.~Halava and V.~Salo.
+\newblock \href{https://github.com/vosalo/PCP4}{Lean formalization of the Post correspondence problem for four pairs of words}.
+\newblock Version \texttt{15e38c39}, 2026.
+\end{thebibliography}
+\end{document}

@@ -1,0 +1,734 @@
+% The complete submission consists of this one file. Run pdfLaTeX twice.
+\documentclass[11pt,letterpaper]{article}
+\usepackage[letterpaper,margin=1.02in,top=.92in,bottom=.98in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,amsthm,microtype}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Complete Fairness for Finite Two-Party Functionalities},pdfauthor={Guy Zyskind}}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newcommand{\ceil}[1]{\left\lceil #1\right\rceil}
+\newcommand{\floor}[1]{\left\lfloor #1\right\rfloor}
+\newcommand{\pa}[1]{\par\medskip\noindent\textbf{#1.}\enspace}
+\setlength{\emergencystretch}{2em}
+\clubpenalty=9000
+\widowpenalty=9000
+\raggedbottom
+\numberwithin{equation}{section}
+\newcommand{\E}{\mathbb E}
+\newcommand{\one}{\mathbf 1}
+\newcommand{\TV}{\mathop{\rm TV}}
+\newcommand{\Q}{\mathbb Q}
+\newcommand{\rank}{\operatorname{rank}}
+\title{\bfseries\fontsize{17}{20}\selectfont Complete Fairness for Finite\\[2pt] Two-Party Functionalities}
+\author{Guy Zyskind\\[-1pt]\normalsize University of Miami\\[-1pt]
+\normalsize\href{mailto:guyzyskind@miami.edu}{\texttt{guyzyskind@miami.edu}}}
+\date{}
+\IfFileExists{lmmi5.pfb}{}{\DeclareMathSizes{10}{10}{7}{6}\DeclareMathSizes{10.95}{10.95}{8}{6}\DeclareMathSizes{9}{9}{7}{6}}
+\DeclareMathSizes{17}{14}{10.95}{9}
+\begin{document}
+\pagenumbering{roman}
+\maketitle
+\thispagestyle{plain}
+\vspace{0.25em}
+\begingroup
+\renewenvironment{abstract}{\begin{center}\bfseries Abstract\end{center}
+  \begin{list}{}{\setlength{\leftmargin}{1.1em}\setlength{\rightmargin}{1.1em}
+                 \setlength{\listparindent}{1.3em}\setlength{\parsep}{0pt}}
+  \item\relax}{\end{list}}
+\begin{abstract}
+Which finite two-party computations admit complete fairness against a
+malicious party? We give a decidable characterization for fixed rational
+joint output laws, allowing different outputs to the two parties.
+A local score assigns a number to an input and the output received on
+that input. Call a score centered if its mean under a uniform local
+input vanishes for every input of the other party. Full security is
+possible exactly when every pair of centered scores has zero
+correlation under independent uniform inputs. Necessity is
+unconditional in the ordered-message model. Sufficiency assumes
+malicious-secure oblivious transfer.
+
+For deterministic functions the test is the obstruction of Daza and
+Makriyannis. We prove its converse by constructing two families of
+substitute inputs from a single matrix decomposition. They permit a
+correlation between consecutive backup outputs that compensates for
+a party's decision to stop after seeing its answer. The construction
+gives a fully secure protocol for the asymmetric five-by-five example
+left open by Daza and Makriyannis.
+\end{abstract}
+\endgroup
+\clearpage
+\section*{Statement on AI Use}
+\pdfbookmark[1]{Statement on AI Use}{ai-use}
+The author directed a research project with OpenAI's Codex on open
+problems in secure computation. He selected the fairness question for
+a full treatment and asked for checks against the closest prior work,
+independent examination of the security proof and formal verification
+before publication.
+
+OpenAI's GPT-6.3 Astra developed the score criterion and the protocol
+using correlated backup outputs. Codex agents reconstructed the
+matrix argument, examined both simulations, tested the protocol on
+the example of Daza and Makriyannis and formalized the finite games
+and error bounds in Lean. Codex wrote the manuscript and compared
+the security model and conclusions with earlier results.
+
+\clearpage
+\pagenumbering{arabic}
+\section{Introduction}
+
+Two parties want to compute a function in such a way that neither can
+learn its answer and then prevent the other from obtaining an answer.
+For example, they may have different decisions to learn from the same
+private data. A malicious party can always change its own input. Full
+security requires it to make this choice before learning anything
+about the other input and to live with both consequences of that
+choice. Can one decide, from the table of the computation, whether
+this is possible?
+
+Cleve's impossibility result for coin flipping \cite{Cleve} rules out
+a general solution. Gordon, Hazay, Katz and Lindell \cite{GHKL}
+showed that nontrivial functions can nevertheless have fully secure
+protocols. Asharov, Beimel, Makriyannis and Omri \cite{ABMO}
+characterized functions with a common Boolean output. For general
+finite deterministic functions Daza and Makriyannis \cite{DM}
+gave a necessary condition and a construction requiring a further
+auxiliary protocol. Their Section~6 exhibits a pair of Boolean
+output tables for which the obstruction vanishes and the construction
+does not decide feasibility.
+
+We give a converse for the general obstruction. The criterion extends
+to randomized functionalities, where even the two marginal laws
+together need not determine feasibility. Our assumption for the
+positive direction is the availability of string oblivious transfer
+with security against a static malicious party. We use it only to
+prepare private data with abort. All subsequent communication
+consists of ordered, authenticated releases.
+
+\pa{The test}
+Consider a fixed table on nonempty finite sets $X,Y$ of inputs. At
+$(x,y)$ it specifies a rational distribution on a pair $(A,B)$
+of finite outputs. A local score for Alice is a real function $k(x,A)$.
+It is centered if
+\[
+  \sum_{x\in X}\E[k(x,A)\mid x,y]=0 \quad\text{for every }y.
+\]
+Define centered scores $h(y,B)$ for Bob by interchanging the parties.
+Use independent uniform inputs in the next display.
+\begin{theorem}\label{thm:main}
+In the stand-alone model of Section~\ref{sec:model}, full security
+implies
+\begin{equation}\label{eq:test}
+       \E[k(x,A)h(y,B)]=0
+       \quad\text{for all centered } k,h .
+\end{equation}
+Conversely, under malicious-secure string oblivious transfer, every
+table satisfying \eqref{eq:test} has a fully secure protocol.
+The test and a rational description of the release distributions
+can be computed by linear algebra over the rationals.
+\end{theorem}
+
+The uniform prior is a device for stating and checking the criterion.
+Security will hold for every pair of inputs. As a simple check, with
+a single input on each side the criterion says that the outputs are
+independent. Taking centered indicators recovers each entry of the
+joint law minus the product of its marginals. Thus two independent
+fair coins and one shared fair coin give different answers to the test.
+
+\pa{Idea of the proof}
+Suppose Bob sends first in each round. A hidden special round
+introduces the true answers. If Alice stops as soon as she receives
+hers, Bob keeps his previous backup. On earlier rounds we couple
+Alice's new backup to Bob's \emph{previous} one. This lets an ideal
+simulator explain the distribution resulting from a refusal by
+submitting a random input depending only on Alice's local observation.
+Bob's simulator needs a second explanation for the same coupling.
+It must explain Alice's backup by a random column selected from a
+label Bob already knows.
+
+The apparent difficulty is positivity. A linear decomposition gives
+signed measures for the two explanations. We center both perturbations,
+start at strictly positive uniform-substitution measures and scale the
+perturbations together. The scale determines the odds of the special
+round. The resulting equality concerns the sum over two possible
+causes of the current observation. Requiring equality conditional on
+the special round would rule out the compensation we need.
+
+\pa{Relation to earlier work}
+Our impossibility proof uses the stopping idea of \cite{Cleve}.
+For deterministic functions the resulting condition is precisely
+the absence of semi-balance in \cite[Theorem~3.5]{DM}.
+We give the change of coordinates below. We use a hidden round as
+in \cite{GHKL,ABMO,DM}. The extra freedom is a coupling that works
+in \emph{both} directions for every table passing the test. This
+removes the auxiliary feasibility hypothesis in the construction
+of \cite[Theorem~4.1]{DM}. The more recent analysis of special-round
+protocols in \cite[Section~5.2]{ASO} concerns a restricted Boolean
+setting. Here the two outputs may be different, randomized and
+arbitrarily correlated.
+
+\section{Model and notation}\label{sec:model}
+
+We work in the plain stand-alone model with a security parameter
+$\lambda$, independent private tapes and ordered synchronous sends.
+The schedule has a public polynomial bound. Parties detect silence.
+One may pad unused slots and use a fixed order for slots where only
+one party has something to say. In particular the parties have no
+primitive for simultaneous exchange. In an honest execution the
+statistical distance from the specified joint output law is negligible.
+
+A static malicious adversary controls at most one party. We use the
+full-security convention of \cite[Definitions~2.1--2.2]{GHKL}.
+For each efficient real adversary there is an efficient ideal
+simulator. The simulator has the corrupt input and auxiliary data.
+It submits one legal input without information from the functionality
+about the honest input. The functionality samples the joint law
+on the submitted inputs and delivers both answers irrevocably.
+The simulator receives only its own answer. It can produce any
+corrupt output. The distributions of this output together with the
+honest output must be computationally indistinguishable for every
+input pair and auxiliary string. The adversary may output its entire
+view. We allow nonuniform efficient tests and require one simulator
+over all honest inputs. In the necessity proof we choose auxiliary
+data independent of the fresh honest input.
+
+The oblivious transfer assumption uses the corresponding stand-alone
+security with abort, auxiliary inputs, fresh private coins and strict
+polynomial simulation. The ordinary communication in its implementation
+also uses ordered sends. We detail the reduction in
+Section~\ref{sec:implementation}. No oblivious transfer oracle or
+correlated setup is supplied to the parties in the lower bound.
+
+\pa{Local indices}
+Keep one index $i=(x,a)$ for every label $a$ attainable at Alice
+input $x$ for some $y$, and similarly $j=(y,b)$ for Bob. Write
+$I_x,J_y$ for these blocks, $I,J_0$ for their disjoint unions, and
+\[
+ N_{ij}=\Pr[A=a,B=b\mid x,y],\qquad
+ C_{iy}=\sum_{j\in J_y} N_{ij},\qquad
+ D_{xj}=\sum_{i\in I_x} N_{ij}.
+\]
+Rows of $N$ belong to Alice. Let $L_{xi}=\one_{i\in I_x}$ and
+$W_{jy}=\one_{j\in J_y}$. With the all-ones column $e$ on $X$
+and row $f$ on $Y$,
+\begin{equation}\label{eq:blocks}
+ LN=D,\qquad NW=C,\qquad LC=DW=ef .
+\end{equation}
+Thus \eqref{eq:test} says
+\begin{equation}\label{eq:lin}
+            kC=0,\quad Dh=0\quad\Longrightarrow\quad kNh=0 .
+\end{equation}
+It suffices to test pairs of rational nullspace basis vectors.
+
+\pa{Semi-balance}
+For comparison with \cite{DM}, pad missing labels by zero probabilities
+and fix a reference label on each side. Subtract the reference score
+at each local input from all scores at that input. The new scores
+$\tilde k,\tilde h$ vanish on the reference labels and satisfy
+$\tilde k C=\delta_1 f$, $D\tilde h=e\delta_2$ for constants
+$\delta_1,\delta_2$. By \eqref{eq:blocks},
+$\tilde k N\tilde h=kNh+\delta_1\delta_2$. Conversely subtract any
+input offsets summing to $\delta_1,\delta_2$, respectively.
+This recovers centered scores and subtracts exactly
+$\delta_1\delta_2$ from the pairing. For deterministic tables
+the nonreference blocks are the indicator matrices in
+\cite[Theorem~3.5]{DM}. Their strict inequality is failure of
+\eqref{eq:lin}.
+
+\section{A quantitative stopping bound}\label{sec:lower}
+
+Suppose \eqref{eq:lin} fails. Clear denominators in rational witnesses
+and divide by sufficiently large powers of two. We obtain dyadic
+scores of absolute value at most one with $kNh\ne0$. Give failure
+or an unrecognized output score zero.
+
+Run both honest algorithms with independent uniform inputs and
+independent complete tapes. After the first $t$ slots let $a_t,b_t$
+be the respective scores if each party separately runs its own
+algorithm to completion with no further incoming messages. The two
+continuations need not agree. At an Alice send, $a_{t+1}=a_t$,
+since Alice's local continuation already includes that send. At
+a Bob send, $b_{t+1}=b_t$. This is where ordered communication enters.
+
+\begin{lemma}\label{lem:stop}
+For $m$ slots there are four randomized stopping strategies and two
+immediate stops with the following property. Suppose the magnitude
+of the expected honest score against each is at most $\eta$, and
+honest execution changes the expected product of the prescribed
+scores by at most $\delta$. Then
+\[
+           \frac{|kNh|}{|X|\,|Y|}\le \delta+8m\eta+\eta^2 .
+\]
+\end{lemma}
+
+\begin{proof}
+If $m>0$, corrupt Alice and choose $t$ uniformly in
+$\{0,\ldots,m-1\}$. Behave honestly through the first $t$ slots.
+If the next slot is Alice's, compute $a_t$ on a copy of her local
+state with her complete tape. Send the honest message with probability
+$(1+a_t)/2$ and otherwise stay silent. In either case send nothing
+further. Compare with the strategy using probability $1/2$.
+At a Bob slot both strategies simply stop. The difference of the
+expected Bob scores equals
+\[
+ \frac{1}{2m}\sum_{t:\,\text{Alice sends}}
+                   \E[a_t(b_{t+1}-b_t)] .
+\]
+Indeed the chosen message and the continuation score use the same
+tape as the coupled honest execution up to the choice to send.
+The fresh coin used to decide is separate. The difference has
+magnitude at most $2\eta$. Bob's two strategies give the same
+bound for the complementary sum with the roles reversed. At each
+slot the corresponding summand is $\E[a_{t+1}b_{t+1}-a_tb_t]$.
+Thus $|\E[a_mb_m]-\E[a_0b_0]|\le 8m\eta$, also when $m=0$.
+
+The initial scores are independent. Each has the distribution of an
+honest score against immediate silence, so
+$|\E[a_0b_0]|\le\eta^2$. The prescribed expectation is
+$kNh/(|X|\,|Y|)$. Apply the correctness bound.
+\end{proof}
+
+Every substitute in the ideal experiment is independent of the
+privately drawn honest input. Centering makes the expected honest
+score zero even after averaging over substitutes. A test that accepts
+with probability one half plus half the honest score transfers this
+bound to the real world up to a negligible term. Formally one uses
+the finite family of tests indexed by the honest input and then
+averages the comparisons. The simulator is the same in each.
+The corrupt party can sample its own input internally. Uniform
+choices from sets of non-power-of-two size may be approximated
+with negligible loss in strict polynomial time. Since the number
+of strategies is fixed, $\eta$ can be taken negligible for all of
+them. Correctness gives negligible $\delta$ as the scores are bounded.
+The positive left side in Lemma~\ref{lem:stop} is constant. This proves
+necessity.
+
+\section{Constructing the two substitute laws}\label{sec:algebra}
+
+Write $u$ for the uniform row on $X$ and $v$ for the uniform column
+on $Y$. Put $p=Cv$, $q=uD$. On their respective blocks these are
+the output laws against a uniform substitute. Every coordinate is
+positive by our choice of indices. Write $p_x,q_y$ for restrictions
+to the corresponding blocks. Define $Q_{yj}=W_{jy}q_j$, so
+$QW=I$ and $fQ=q$. In particular $(CQ)_{ij}=C_{iy}q_j$.
+
+\begin{lemma}\label{lem:release}
+Condition \eqref{eq:lin} holds if and only if there exist a rational
+$r>0$, distributions $\alpha_j$ on $Y$ and $\beta_i$ on $X$,
+and a distribution $M_{xy}$ on each $I_x\times J_y$ with marginals
+$p_x,q_y$ such that
+\begin{align}
+ M_{ij}&=q_j(C\alpha_j)_i, \label{eq:bob}\\
+ M_{ij}+rC_{iy}q_j&=rN_{ij}+p_i(\beta_iD)_j . \label{eq:alice}
+\end{align}
+Here $\alpha_j$ depends on $j$ alone and $\beta_i$ on $i$ alone.
+\end{lemma}
+\begin{proof}
+First, \eqref{eq:lin} is equivalent to a decomposition $N=CS+RD$.
+Indeed take rational inner inverses $U,V$ with $CUC=C$, $DVD=D$,
+obtained by ordinary elimination. Each row of $I-CU$ and each
+column of $I-VD$ satisfies the respective centering constraint.
+Thus $(I-CU)N(I-VD)=0$. Take $S=UN$, $R=(I-CU)NV$.
+The reverse implication follows on multiplying by $k,h$.
+
+Next normalize this decomposition. Put
+\[
+ T=S-SWQ,\qquad Z=R-Reu.
+\]
+Then $TW=0$, $Ze=0$ and $CT+ZD=N-CQ$ since
+$CSW+Ref=C$. Multiplying on the left by $uL$ gives
+$fT+uLZD=0$. The two final corrections
+\[
+ G=T-vfT,\qquad K=Z-puLZ
+\]
+therefore give
+\begin{equation}\label{eq:normal}
+        N-CQ=CG+KD,\qquad fG=0,\quad GW=0,\quad Ke=0 .
+\end{equation}
+Set
+\[
+                  H=vq+rG,\qquad J=pu-rK .
+\]
+The two unperturbed matrices have strictly positive entries. For
+example choose the minimum of one and half the ratios of baseline
+entry to absolute nonzero perturbation coefficient. This single
+rational $r>0$ makes both matrices positive.
+We have $fH=q$, $HW=vf$, $Je=p$. Take
+$\alpha_j=H_{\cdot j}/q_j$, $\beta_i=J_{i\cdot}/p_i$ and $M=CH$.
+The block sums $MW=pf$ and $LM=eq$ give the marginals.
+Equation~\eqref{eq:normal} gives $M+rCQ=rN+JD$.
+
+Conversely define $H,J$ from the proposed distributions by multiplying
+by $q_j,p_i$, respectively. Then $rN=C(H+rQ)-JD$, the required
+decomposition after division by $r$.
+\end{proof}
+
+For fixed inputs the first equation explains Alice's retained label
+given an earlier Bob label. The second accounts for a refusal by
+Alice, at relative odds $r$ that she has just obtained her true label.
+The two equations constrain the same $M$. Neither party needs to
+know the other input to sample its substitute.
+
+\section{The release protocol}\label{sec:protocol}
+
+First consider an ideal private preparation and authentic releases.
+After receiving its private preparation data a party can withhold its
+next prescribed release. It cannot replace it by another valid one.
+Section~\ref{sec:implementation} implements this interface and accounts
+for everything a party sees. Until then it suffices to specify the
+labels, the order in which they are seen and the outputs on refusal.
+
+Let $s=r/(1+r)$ and choose $d=\ceil{\lambda/s}$. After both inputs
+have been fixed, independently mark each round with probability $s$
+until the first mark. Write $\tau$ for its index, or $d+1$ if
+there is no mark. Prepare labels as follows.
+\begin{enumerate}
+\item Draw $A_0$ independently from $p_x$.
+\item For $1\le t<\tau$ draw $(A_t,B_{t-1})$ independently with
+law $M_{xy}$. Draw $B_{\tau-1}$ independently from $q_y$.
+\item If $\tau\le d$, draw \emph{one} pair $(A,B)$ from the
+prescribed law at $x,y$, independently of the preceding draws.
+Set $(A_t,B_t)=(A,B)$ for all $\tau\le t\le d$.
+\end{enumerate}
+The initial private backups are $A_0,B_0$. In round $t$ Bob first
+releases $A_t$ to Alice. Alice then releases $B_t$ to Bob. A party
+retains its newest valid label. On refusal it outputs this backup
+and sends nothing further. At the end each outputs its last label.
+The probability of failure to reach a true pair in an honest
+execution is
+\[
+                   (1-s)^d=(1+r)^{-d}\le e^{-\lambda}.
+\]
+
+\pa{The offset}
+For example, when $\tau=3$, the independent draws before the true
+pair are
+\[
+             A_0,\quad(A_1,B_0),\quad(A_2,B_1),\quad B_2 .
+\]
+If Bob refuses to release $A_3$, Alice keeps $A_2$. Its partner in
+the preparation is $B_1$, even though Bob has already seen $B_2$.
+This distinction is essential to his simulation.
+
+\subsection{A malicious Alice}
+
+Let $x$ be the legal input used by the adversary in preparation.
+The simulator supplies $A_0$ locally. While no previous mark has
+occurred, it privately tosses the next marking coin.
+On a mark it submits $x$ to the ideal functionality \emph{before}
+showing Alice her returned label. Thereafter it reuses that answer.
+On an unmarked round it shows Alice a fresh sample from $p_x$.
+If Alice refuses the release after such a sample $a$, the simulator
+submits a row drawn from $\beta_{(x,a)}$. If the last unmarked
+round finishes with a valid release and there was no earlier mark,
+it submits a uniform row.
+
+To verify the simulation fix the corrupt tape and any independent
+information supplied at preparation. Consider an arbitrary surviving
+history with all earlier rounds unmarked. Alice's earlier labels have
+the same product law for every remaining mark position. Neither her
+decisions nor those labels give information about the next marking
+coin. For a current observation $i=(x,a)$ and Bob's output $j=(y,b)$
+on refusal, the real and ideal masses, before multiplying by the
+decision to refuse and scaled by $1+r$, are respectively
+\[
+           rC_{iy}q_j+M_{ij},\qquad rN_{ij}+p_i(\beta_iD)_j .
+\]
+Equation~\eqref{eq:alice} equates them. A rule depending on the
+entire history including $a$ multiplies both sides by the same
+factor. This comparison also covers a rule ignoring $a$. Only
+the sum over the two hidden branches is equated.
+
+On a valid marked release both worlds use the same true pair in
+the joint experiment. Subsequent observations and Bob's retained
+answer therefore agree for every continuation. On a valid unmarked
+release the old Bob label is discarded. The future draws are
+independent, with the next unobserved backup distributed as specified
+by the remaining procedure. Induction on the remaining rounds gives
+equality for every test of the complete history and the honest
+output. The endpoint on exhaustion uses the independent $B_d$
+with law $q_y$, exactly the uniform substitute.
+
+\subsection{A malicious Bob}
+
+Let $y$ be Bob's submitted column. The simulator first supplies a
+sample $B_0$ from $q_y$. At round $t$ it waits for Bob's release
+before submitting the true input on a mark. If he refuses and there
+has been no earlier mark, submit a uniform column for $t=1$ and
+otherwise draw a column from $\alpha_{(y,B_{t-2})}$. On a valid
+marked release submit $y$ and show the returned label for the rest
+of the protocol. On a valid unmarked release show a fresh sample
+from $q_y$. On all-unmarked exhaustion submit a column drawn from
+$\alpha_{(y,B_{d-1})}$.
+
+Indeed, before the first valid marked release Bob's observed labels
+have the independent law $q_y$ for every compatible future mark
+position. At the first refusal Alice keeps an independent $A_0$
+if $t=1$. For $t>1$ her backup $A_{t-1}$ is paired with $B_{t-2}$.
+Given all Bob's observations its conditional law at label $i$ is
+\[
+                  M_{ij}/q_j=(C\alpha_j)_i,
+                 \qquad j=(y,B_{t-2}) .
+\]
+The newer $B_{t-1}$ is independent of this pair, including when
+$t$ is the marked round. Selection by a refusal rule based on these
+observations preserves the identity. On exhaustion $A_d$ is paired
+with $B_{d-1}$ and $B_d$ is independent. After a valid marked
+release Alice already has her true answer and the actual joint
+law supplies both the honest output and Bob's entire further
+label sequence. This proves equality for arbitrary tests also in
+this direction.
+
+\section{Implementing private preparation and release}\label{sec:implementation}
+
+\pa{Private preparation with abort}
+Use one private randomized computation with abort to distribute the
+initial backups and the material below for all $2d$ sends. Inputs
+outside the domain are mapped to a fixed legal input. The corrupt
+party can prevent delivery to the honest party, including after
+seeing its own package. Fix a public boundary between preparation
+and the first release. If preparation fails, the honest party
+sends nothing further and outputs a fresh draw from $p_x$ or $q_y$
+as appropriate. The simulator submits a uniform substitute on
+this event. This works even for selective refusal after inspecting
+the whole package, since the fallback draw is independent of the
+package. The simulator uses the legal input actually submitted
+to preparation for all the rules in Section~\ref{sec:protocol}.
+
+\pa{Packets}
+For each direction fix a common padded binary encoding of the
+output alphabet. In a slot with encoded label $z$, choose a uniform
+pad $w$ of that length and a table of independent uniform
+$\lambda$-bit strings $T_c$, one per possible ciphertext. Give
+the sender $(c,T_c)$ where $c=z\oplus w$, and give the receiver
+$(w,(T_a)_a)$. Use independent randomness for every slot.
+The sender releases its packet. The receiver accepts only one
+well-formed packet in the slot, with a correct tag and legal
+decoding. Failure, including silence, ends participation immediately
+with the previous backup. There are no retries.
+
+Compare to a game that rejects every change to the prescribed
+packet. A changed tag on the same ciphertext always fails. At the
+first attempt to use a different ciphertext its table entry is
+still uniformly random even given the sender's information and
+choice. The rejection game stops there. Coupling to this point
+bounds the probability of any discrepancy by $2^{-\lambda}$,
+with no factor for the number of slots.
+
+\pa{The entire view}
+For a fixed label the sender's packet is uniform, and the receiver's
+material has the same distribution for all labels. With one corruption
+the entire collection of its slot material is therefore independent
+of the label schedule. The simulator can produce all of it before
+any release. The initial backup is supplied separately from its
+known local law. On an incoming release the wire string is a
+deterministic function of the label and the receiver material.
+
+Fix the corrupt tape, auxiliary state and slot material. A decision
+to change or withhold a packet in the rejection game is now a rule
+on the observed labels and the history they determine. The final
+test, including all further local computation after refusal, is a
+function of that history and the honest output. Preparation may
+itself select which histories continue, using the initial backup
+and the fixed material. The comparisons above hold with these
+decisions included. In particular conditioning on $B_0$ in Bob's
+simulation uses its identical marginal $q_y$ for every mark position.
+Averaging over the fixed data proves the asserted joint comparison.
+No honest party needs to use private preparation state other than
+its package in a successful release phase.
+
+\pa{Sampling}
+Every distribution used for the labels or a substitute has a fixed
+common denominator $a$ after clearing fractions. Use
+$\ceil{\log_2 a}$ uniform bits per trial. Assign the first $a$
+integers to the atoms according to their multiplicities and reject
+the rest. Conditional on acceptance the distribution is exact.
+Stop after $m$ trials and use a fixed legal value on failure. The
+probability of reaching this exception is at most $2^{-m}$.
+Unused blocks may be supplied and ignored, giving a fixed size circuit.
+
+One marking trial and one pair draw per round, with the independent
+initial and unpaired draws, suffice for preparation. On a marked
+round draw the true pair and retain it. The number of distribution
+calls is at most $2d+2$. Couple the bounded samplers to the rational
+ones before conditioning on any observations. Including the possible
+fallback and the simulator, $(4d+5)2^{-m}$ bounds the distinguishing
+loss. Taking $m=\lambda$ gives negligible loss and strict polynomial
+time. Honest correctness incurs at most $(2d+2)2^{-m}+(1+r)^{-d}$
+in the preparation hybrid.
+
+\pa{Cryptographic reduction}
+For clarity, one may implement the randomized preparation by a
+deterministic two-output circuit. Each party supplies a seed in
+addition to its input. Use their bitwise exclusive-or for all the
+circuit's random bits. In the ideal circuit the hidden honest seed
+is uniform conditional on the substituted input and seed, which
+are fixed before corrupt delivery. The corrupt party can then block
+honest delivery. This is precisely the interface used above.
+
+We use the malicious circuit construction of Ishai, Prabhakaran
+and Sahai \cite[Section~2 and Theorem~2]{IPS} in the OT hybrid,
+with the two-party abort convention. In applying their reduction
+for a batch of transfers one first binds the batch through the
+random transfers and the subsequent corrections as in \cite{IPS}.
+The independent transfers can be scheduled serially on fresh tapes.
+Simply allowing new live choices after each output of a desired
+batch would change its interface. Fix the order of ordinary
+messages, the slot timeouts and the end of each subprotocol.
+Sequential composition with auxiliary inputs
+\cite[Theorem~6.3]{Lindell} permits the stand-alone implementations
+of the transfers. This use requires no concurrent implementation
+of the OT assumption.
+
+Finally apply the single preparation replacement
+\cite[Proposition~1]{GHKL}. Let the subprotocol adversary output
+its entire state at the public boundary. Continuing the adversary
+and the honest release algorithm from this state and the honest
+package or failure is efficient joint postprocessing. The preparation
+simulator may use the corrupt package in producing its state and
+in deciding delivery. Our simulator can supply that package and
+handle the decision as above. The ideal fair submission is never
+rewound. Each replacement has negligible distinguishing cost and
+there are polynomially many. In the all-honest execution the circuit
+implementation uses its ordinary correctness guarantee. This
+completes the proof of Theorem~\ref{thm:main}.
+
+\section{The candidate of Daza and Makriyannis}
+
+The two Boolean output matrices from \cite[Section~6]{DM} are
+\[
+ A=\begin{pmatrix}
+ 1&1&1&1&0\\0&1&0&1&1\\1&1&1&1&1\\0&0&1&0&1\\1&0&0&0&1
+ \end{pmatrix},\qquad
+ B=\begin{pmatrix}
+ 1&1&0&0&0\\1&0&0&0&1\\1&0&0&1&0\\0&0&1&1&1\\0&1&0&1&0
+ \end{pmatrix}.
+\]
+Their construction left this example as a possible separation
+between fairness without privacy and full security. The following
+certificate gives full security with marking probability $1/11$.
+
+Use indices starting at one. Let $P$ be $A$ with its row means
+subtracted, and $R$ be $B$ with its column means subtracted.
+With $\circ$ denoting entrywise product, direct multiplication gives
+\begin{align*}
+ P\circ R &= Pg+\ell R,\\
+ g&=\tfrac1{20}(-3,0,5,0,-2)^{\mathsf T}(1,1,0,1,1),\\
+ 100\ell&=\begin{pmatrix}
+ -4&26&-24&-4&6\\-8&22&-28&12&2\\0&0&0&0&0\\
+ 58&-27&-22&48&-57\\-2&-7&-2&8&3
+ \end{pmatrix}.
+\end{align*}
+For a retained label $i=(x,a)$ or $j=(y,b)$ write
+$\sigma_a=2a-1$, $\sigma_b=2b-1$. Take $r=1/10$ and
+\[
+ \alpha_j(w)=\tfrac15+\frac{r\sigma_b g_{wy}}{q_j},
+ \qquad
+ \beta_i(z)=\tfrac{11}{50}-r\one_{z=x}
+                    -\frac{r\sigma_a\ell_{xz}}{p_i}.
+\]
+The columns of $g$ and rows of $\ell$ sum to zero. Substitution of
+the row and column frequencies gives nonnegative entries in both
+laws. In row three the absent label zero is omitted. To check the
+identities, put $M_{ij}=q_j(C\alpha_j)_i$. Expanding the indicator
+of Alice's label as $p_i+\sigma_aP_{xy}$ gives
+$M_{ij}=p_iq_j+r\sigma_a\sigma_b(Pg)_{xy}$.
+The correction sums to zero in both label directions, also on
+row three since $P$ vanishes there. Expanding Bob's indicator
+as $q_j+\sigma_bR_{xy}$, equation~\eqref{eq:alice} reduces to
+$P\circ R=Pg+\ell R$. Lemma~\ref{lem:release} applies.
+
+At the first row and column, $p_x(1)=4/5$ and $q_y(1)=3/5$.
+Alice observes a dummy one paired with a Bob one with probability
+$49/100$, and with a Bob zero with probability $31/100$.
+The product law would give $48/100$ in the first cell. The small
+difference is exactly what the stopping comparison uses.
+
+\section{Conclusion and Open Questions}
+
+A pair of local linear spaces determines complete fairness for fixed
+rational tables. The simultaneous normalization of two substitute
+laws supplies the converse even when the parties receive different
+answers.
+
+For growing tables, can one characterize efficient realizability
+in terms of a quantitative version of the score test? The positive
+scale obtained here may shrink rapidly with the table. For a fixed
+table, how closely does the largest feasible scale in
+Lemma~\ref{lem:release} predict the optimal round complexity among
+general protocols?
+
+\begin{thebibliography}{ABMO}
+\bibitem[ABMO]{ABMO} G. Asharov, A. Beimel, N. Makriyannis and
+E. Omri. \href{https://doi.org/10.1137/18M1232656}{Complete
+characterization of fairness in secure two-party computation of
+Boolean functions}. SIAM Journal on Computing, 2024.
+\bibitem[ASO]{ASO} B. Alon, B. Saldman and E. Omri.
+\href{https://eprint.iacr.org/2025/522}{New techniques for analyzing
+fully secure protocols: A case study of solitary output secure
+computation}. IACR ePrint 2025/522.
+\bibitem[Cleve]{Cleve} R. Cleve.
+\href{https://doi.org/10.1145/12130.12168}{Limits on the security
+of coin flips when half the processors are faulty}. STOC, 1986.
+\bibitem[DM]{DM} V. Daza and N. Makriyannis.
+\href{https://eprint.iacr.org/2017/098}{Designing fully secure
+protocols for secure two-party computation of constant-domain
+functions}. TCC, 2017. Numbering follows the ePrint version.
+\bibitem[GHKL]{GHKL} S. D. Gordon, C. Hazay, J. Katz and Y. Lindell.
+\href{https://www.cs.umd.edu/~jkatz/papers/fair2party.pdf}{Complete
+fairness in secure two-party computation}. Journal of the ACM, 2011.
+\bibitem[IPS]{IPS} Y. Ishai, M. Prabhakaran and A. Sahai.
+\href{https://www.cse.iitb.ac.in/~mp/pub/mpc-ot.pdf}{Founding
+cryptography on oblivious transfer---efficiently}. CRYPTO, 2008.
+\bibitem[Lin]{Lindell} Y. Lindell.
+\href{https://eprint.iacr.org/2016/046}{How to simulate it---a
+tutorial on the simulation proof technique}. IACR ePrint 2016/046.
+\end{thebibliography}
+
+\appendix
+\section{Formal verification}\label{sec:lean}
+The companion Lean file \texttt{Fairness.lean} imports Mathlib.
+Names below are in \texttt{Fairness8}. Tables have nonempty finite
+input types, finite dependent label types, rational probability
+masses with unit block sums and a positive uniform marginal at
+each retained label. The equivalence uses rational scores, which
+suffice by elimination.
+
+\pa{Obstruction}
+\texttt{Protocol.stable}, \texttt{Protocol.start},
+\texttt{Protocol.chargeA} and \texttt{Protocol.chargeB} connect
+ordered local state updates and silence continuations to the
+stopping calculation. \texttt{Table.necessary\_bound} proves the
+finite bound, with \texttt{Table.obstruction} and
+\texttt{Table.necessary} giving its separation consequences.
+The interface takes bounds on the honest test and stopping
+experiments. The transfer of computational security to those bounds
+is argued in Section~\ref{sec:lower}.
+
+\pa{Construction}
+\texttt{scores\_iff}, \texttt{release\_iff} and
+\texttt{Table.certificate} give the algebraic criterion and release
+laws. The second positive mass matrix is called $K$ in the code.
+\texttt{Table.simulateA} and \texttt{Table.simulateB} check the two
+adaptive observation orders. \texttt{Table.hybrid\_iff} is an
+equivalence in the specified authenticated release family.
+\texttt{Packet.hide}, \texttt{Packet.altered} and
+\texttt{Packet.transfer} handle the packet comparison.
+\texttt{Bits.trial} and \texttt{Bits.Calls.compile} give bounded
+binary sampling for fixed rational laws.
+
+\pa{Quantitative interface}
+\texttt{Table.compile} produces release data and finite sampling
+programs. For unit-interval tests, \texttt{Table.correct\_bits},
+\texttt{Table.securityA} and \texttt{Table.securityB} give the
+bounds in Section~\ref{sec:implementation} plus the sum of supplied
+adjacent replacement advantages. The tag loss in the code is the
+reciprocal of the tag alphabet size. Strategies and tests are
+finite functions with fixed side information. The interpretation of
+a probabilistic machine by fixing tapes and then averaging, circuit
+realization, efficient composition from OT, asymptotic negligibility
+and the comparison with the literature are separate arguments.
+The numerical example has an independent exact arithmetic check.
+\end{document}

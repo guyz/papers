@@ -1,0 +1,704 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=1.04in,top=.93in,bottom=.96in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,amsthm,microtype}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={An Exponential Price for Multiparty Coin Flipping},pdfauthor={Guy Zyskind}}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newcommand{\E}{\mathbb E}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\sgn}{\operatorname{sgn}}
+\newcommand{\ind}{\mathbf 1}
+\newcommand{\negl}{\operatorname{negl}}
+\newcommand{\ceil}[1]{\lceil #1\rceil}
+\setlength{\emergencystretch}{2em}
+\clubpenalty=9000
+\widowpenalty=9000
+\raggedbottom
+\title{\bfseries\fontsize{17}{20}\selectfont An Exponential Price for\\Multiparty Coin Flipping}
+\author{Guy Zyskind\\[-1pt]\normalsize University of Miami\\[-1pt]
+\normalsize\href{mailto:guyzyskind@miami.edu}{\texttt{guyzyskind@miami.edu}}}
+\date{}
+\begin{document}
+\pagenumbering{roman}
+\maketitle
+\thispagestyle{plain}
+\begin{abstract}
+How much must the constant in an $O(1/r)$ bias guarantee grow with
+the number $n$ of parties in an $r$-round coin flip?
+In synchronous broadcast without setup, a bound $F(n)/r$ uniform
+in the round count requires $F(n)=\Omega(2^{2n/35})$ against static
+rushing coalitions of up to $n-1$ parties. In particular, for
+$n\ge(7/2)\log_2 r+5$, polynomial-time deviations force bias
+$\Omega(r^{-4/5})$. Zhou gives an upper bound
+$O(n^3 2^n/r)$ under cryptographic assumptions when $2^n$ is
+polynomial in the security parameter. Our bound uses a sequence
+with $r<2^n$ and leaves the optimal exponential rate open.
+
+We average the outputs that would remain after different sets
+of parties stop sending. A fractional moment estimate controls
+changes of two such averages. Sampling a round according to the
+variation of one average lets us test the other at that round.
+A sampled version gives bias $\Omega_\alpha(1/\sqrt r)$ for
+$n\ge r^\alpha$ and every fixed $\alpha>0$.
+\end{abstract}
+
+\clearpage
+\section*{Statement on AI Use}
+\pdfbookmark[1]{Statement on AI Use}{ai-use}
+Guy Zyskind directed a study of open problems in secure computation
+with OpenAI's Codex. He selected multiparty coin flipping for further
+investigation and asked for a formal proof. The question about
+exponential dependence on the number of parties comes from Zhou.
+
+OpenAI's GPT-6.3 Astra developed the fractional moment argument.
+Separate model runs examined the proof and developed the two-block
+method. Codex contributed the variation sampler and wrote the paper.
+Anthropic's Claude Fable~5.2 formalized the broadcast model,
+interactive deviations, moments, stopped paths and sampling in Lean.
+Codex formalized the explicit scalar bound, uniform selection and
+asymptotic rates and checked the combined proof.
+
+\clearpage
+\pagenumbering{arabic}
+\section{Introduction}
+
+Can $n$ parties flip a coin in $r$ rounds with bias at most a
+polynomial in $n$ divided by $r$, even if all but one collude?
+Cleve proved a lower bound of order $1/r$ without an honest
+majority~\cite{Cleve}. Zhou obtained a protocol with bias
+$O(n^3 2^n/r)$ up to negligible terms under constant-round oblivious
+transfer and a constant-round passive computation assumption, with
+$2^n$ polynomial in the security parameter~\cite[Theorem~1]{Zhou}.
+More precisely, Zhou uses $O(n^3T)$ rounds and obtains bias
+$O(2^n/T)$ up to a negligible term.
+The bound is optimal in $r$ for each fixed $n$. Zhou asks whether
+the exponential dependence on $n$ is necessary~\cite[Section~11]{Zhou}.
+
+We prove that it is necessary for a guarantee uniform over round
+counts. We use round counts below $2^n$, where the upper bound
+can exceed one. The argument does not settle the dependence on $n$
+under a promise that $r\ge 2^n$. All logarithms below have base two. We use synchronous
+authenticated broadcast, independent private coins and no correlated
+setup. A static rushing adversary may corrupt up to $n-1$ parties.
+Honest parties must output a bit even after omissions and must agree
+except with negligible probability. The public parameters $n,r$ are
+polynomially bounded in the security parameter $\lambda$.
+The protocol is public and uniform, with polynomial running time
+and independent tapes of fair bits. We measure bias at an honest
+party. The deviations we construct either follow the protocol or
+permanently suppress selected broadcasts from a cutoff onward.
+
+\begin{theorem}\label{main}
+Suppose $r$ tends to infinity. A common upper bound $e$ on absolute
+bias from $1/2$ in honest execution and against uniform
+polynomial-time deviations satisfies the following inequalities.
+It suffices that each such deviation respect the bound up to its
+own negligible additive error.
+\begin{enumerate}
+\item If $n\ge (7/2)\log r+5$, then $e=\Omega(r^{-4/5})$.
+For every fixed $\alpha>2$, if $n\ge\alpha\log r$, then
+$e=\Omega_\alpha(r^{-1+\eta_\alpha})$ for some $\eta_\alpha>0$.
+\item If $n\ge r^\alpha$ for fixed $\alpha>0$, then
+$e=\Omega_\alpha(r^{-1/2})$. If $n/\log r\to\infty$, then
+$e\ge r^{-1/2-o(1)}$.
+\end{enumerate}
+In particular, a uniform guarantee $F(n)/r+\negl(\lambda)$
+that covers the round counts in Corollary~\ref{prefactor}
+requires $F(n)=\Omega(2^{2n/35})$.
+\end{theorem}
+
+Beimel, Haitner, Makriyannis and Omri~\cite[Theorem~5.1]{BHMO}
+obtain $\Omega(1/(\sqrt r(\log r)^k))$ for the least positive $k$
+such that $\binom nk\ge r(\log r)^{2k}$. At $n=\lceil r^\alpha\rceil$ for fixed $\alpha>0$ their
+$k$ is bounded. Part 2 removes the logarithmic loss in this
+broadcast model. At $n=o((\log r)^3)$ no such $k$ exists. Indeed,
+putting $L=\log r$ gives
+\[
+ \max_k \binom nk L^{-2k}\le(1+L^{-2})^n
+ \le \exp(n/L^2)=r^{o(1)}.
+\]
+In particular that hypothesis misses every constant multiple of $\log r$.
+
+\paragraph{Proof idea.}
+After each round consider what one group of parties would output if
+everyone else stopped. Following~\cite[Definition~5.6]{BHMO}, we
+couple these fallback outputs using the parties' actual random tapes.
+We average over many possible groups obtained by including each of
+$m$ extra parties independently. If no deviation produces much bias,
+adding one possible survivor contracts a fractional moment of the
+difference between two averages. This makes large changes unlikely.
+
+We track two disjoint groups. At the beginning their errors in
+predicting the common bit have expected product close to $1/4$.
+At the end both errors vanish except on disagreement. We express the
+drop as a sum of signed changes in one prediction times the other
+prediction's error. We can sample a change using only the first
+group's tapes. At that time the second prediction can be replaced by
+one with an additional survivor, whose private tape the test never
+uses. A bound on the bias of that survivor now controls the sum.
+This separation of the choice of round from the evaluation of the
+test is the reason two groups suffice.
+
+\section{Observable deviations}
+
+Let $b$ be a designated party's output in an honest execution.
+Each tape is fixed in advance. Messages in a round depend on the
+previous rounds and local state. A rushing coalition sees the current
+honest broadcasts before sending its own. Pad all executions to $r$
+rounds. For nonempty $S$, let $D_{S,t}$ be the bit output by the
+least-indexed member of $S$ if parties outside $S$ fall silent after
+$t$ completed rounds. This continuation uses the original tapes of
+$S$ and the honest public prefix. In particular it can be computed
+from those tapes and that prefix alone.
+
+Let $\delta$ bound disagreement in honest execution and when all
+members of $S$ are honest and the outsiders follow the protocol
+until a fixed cutoff. We will specify which sets are needed. Set
+$\nu=(r(1+\lambda))^{-3}$ and $\eps=e+r\delta+\nu$. We assume the
+honest algorithms and public parameters are efficiently computable.
+The deviations below choose their corrupted sets before execution.
+We first take $e$ to bound the bias of each indicated algorithm.
+Section~\ref{efficiency} reduces this list to a fixed number of
+uniform algorithms, at cost $O(\nu)$ plus a negligible term.
+Until the final comparisons we include both errors in $e$.
+The selection error is inverse polynomial and is charged separately
+from the negligible term. Since $r$ is polynomially bounded, this
+does not change any of the stated rates.
+
+\begin{lemma}\label{observable}
+Fix $i\in S$. A coalition of all parties except $i$ may select
+a round $\tau$ online using its tapes, independent coins and the
+prospective honest broadcasts through that round. Let $f\in[-1,1]$
+be a test computable from the same information. An unused stop
+contributes zero. For $d\in\{0,1\}$,
+\[
+ \left|\E[(b-D_{S,\tau-d})f]\right|=O(\eps).
+\]
+Here and below the tests used in the computational statement are
+efficient up to additive error $O(\nu)$ in expected absolute value.
+\end{lemma}
+
+\begin{proof}
+First take both outputs at $i$. At the stop, silence the outsiders
+of $S$ with probability $\max(f,0)$. For $d=1$ suppress their current
+messages, and for $d=0$ finish this round before suppressing further
+messages. Other corrupted parties follow the honest algorithm.
+The coalition can compute its own prospective messages before
+deciding. Its change in output probability has magnitude at most
+$2e$, up to the sampling error. Subtract the analogous change for
+$\max(-f,0)$. The two probabilities differ by $f$. Equivalently, a signed
+weight $g_t$ in each round with $\sum_t|g_t|\le1$ can be used by
+drawing one threshold in $(0,1]$ and stopping when the cumulative
+absolute weight first reaches it. Take the sign of the selected
+weight as the test.
+
+Replacing the bit at $i$ by the designated output costs at most
+$(r+1)\delta$ by a union bound over the honest execution and the
+possible fixed cutoffs. This bound is applied before conditioning on
+the selected round. It remains valid when the test uses tapes of
+other members of $S$.
+\end{proof}
+
+The lemma also holds when $S$ is sampled before execution independently
+of the honest tapes, with $i$ always included. The two deviations
+sample $S$ internally. In this form the absolute value is taken
+\emph{after} averaging over $S$. For each fixed cutoff, $\delta$
+need only bound disagreement averaged over the same sampler.
+
+\section{A fractional moment bound}
+
+Fix rational $1<p<2$ and $0<\rho<1$. Write
+$\phi(u)=\sgn(u)|u|^{p-1}$, with $\phi(0)=0$. Choose $C_p$ such that
+\begin{equation}\label{scalar}
+ |u+v|^p\le |u|^p+p\phi(u)v+C_p|v|^p,\qquad
+ a=(1-\rho)^p+C_p\rho^p<1.
+\end{equation}
+For the first inequality $C_p=2^{2-p}$ suffices. On each half-line
+the map $\phi$ is H\"older of order $p-1$ with constant one.
+Across zero the constant $2^{2-p}$ follows by concavity.
+Integrate $p(\phi(u+tv)-\phi(u))v$ from $0$ to $1$.
+
+For disjoint sets $G,B$ with $G$ nonempty define
+\[
+ Z_t(G,B)=\E_I D_{G\cup I,t},
+\]
+where each label in $B$ belongs to $I$ independently with probability
+$\rho$. This expectation is over the subset only. It leaves the
+honest tapes fixed.
+
+\begin{lemma}\label{moment}
+Let $|B|=m$ and let $G,G'$ be nonempty and disjoint from $B$.
+The sets $G$ and $G'$ may overlap. Suppose the stop $\tau$
+uses the public transcript, independent coins and tapes outside
+$G\cup G'\cup B$. For $d,d'\in\{0,1\}$ put
+$Z=Z_{\tau-d}(G,B)-Z_{\tau-d'}(G',B)$, setting $Z=0$ on unused stops.
+For fixed $p,\rho$ and polynomially bounded $2^m$,
+\[
+ \E|Z|^p\le W:=a^m+C\eps
+\]
+for a constant $C$ depending only on the parameters.
+\end{lemma}
+
+\begin{proof}
+Choose $i\in B$ and split $Z=(1-\rho)Z_0+\rho Z_1$ according to
+exclusion or inclusion of $i$. The value $Z_0$ is computable without
+$i$'s tape. Every term of $Z_1$ includes $i$. In the expectation of
+$\phi((1-\rho)Z_0) Z_1$, replace each output in the two included averages by
+$b$ using Lemma~\ref{observable}. The coefficients have total absolute
+weight two and the two copies of $b$ cancel. Hence the mixed
+expectation is $O(\eps)$ in absolute value.
+
+Apply~\eqref{scalar} to the split. The two child differences
+have one fewer optional label. In the included child, add $i$
+to both distinguished sets. The external stop remains valid.
+A common bound $W_j$ for the moments at $j$ optional labels
+therefore obeys $W_j\le aW_{j-1}+O(\eps)$, with $W_0=1$.
+Sum the geometric series and increase $C$ so that $W\ge\eps$.
+\end{proof}
+
+\section{Stopping the product of two errors}
+
+Take disjoint blocks $\{x\}\cup B_X$ and $\{y\}\cup B_Y$ of size
+$m+1$ and a further party $z$. Write $X_t=Z_t(\{x\},B_X)$
+and $Y_t=Z_t(\{y\},B_Y)$. The superscript $+$ adds $z$ to the
+distinguished set. Put $P_t=(b-X_t)(b-Y_t)$.
+
+\begin{lemma}\label{paths}
+If $2m+3\le n$ and the hypotheses of Lemma~\ref{moment} hold, then
+\[
+ e\ge c r^{-p/2}-C'(a^m+r\delta+\nu)
+\]
+for positive constants depending only on $p,\rho,C_p$.
+\end{lemma}
+
+\begin{proof}
+At time zero $X_0,Y_0$ are independent and both have mean
+$1/2+O(\eps)$ by Lemma~\ref{observable} with constant test and
+cutoff zero. Apply the lemma with $S=\{z\}$ at the same cutoff
+and tests $X_0-1/2$ and $Y_0-1/2$. The singleton fallback is
+independent of either test, so both
+$\E[(b-1/2)(X_0-1/2)]$ and $\E[(b-1/2)(Y_0-1/2)]$ are $O(\eps)$.
+Expanding the product and using $(b-1/2)^2=1/4$ gives
+$\E P_0=1/4+O(\eps)$.
+
+Write $\Delta X_t=X_t-X_{t-1}$, $A^X_t=\sum_{s=1}^t|\Delta X_s|$,
+and similarly for $Y$. Set $H=\lfloor\sqrt r\rfloor+1$ and let $L$ be the
+last index at which both variations are at most $H$. The condition
+$t\le L$ is observable through round $t$. Applying
+Lemma~\ref{moment} to consecutive times in the same block gives
+$\E|\Delta X_t|,\E|\Delta Y_t|\le W^{1/p}$. Markov's inequality
+therefore gives
+\[
+ \Pr[L<r]\le 2rW^{1/p}/H,\qquad
+ \E|P_L|\le 2rW^{1/p}/H+\delta .
+\]
+For the second bound, all terminal fallbacks agree with $b$ when
+the honest parties agree.
+
+The exact identity
+\begin{equation}\label{product}
+ P_0-P_L=\sum_{t=1}^L
+ \big((b-Y_{t-1})\Delta X_t+(b-X_t)\Delta Y_t\big)
+\end{equation}
+uses different offsets in the two terms. Sample a threshold uniformly
+on $(0,H]$ independently of the tapes. Let $\tau$ be the first
+round when $A^X_t$ reaches that threshold. Leave the stop unused
+if there is no crossing. Select the round using $X$ alone. Only then
+evaluate the test $f=\sgn(\Delta X_\tau)\ind_{\{\tau\le L\}}$.
+For each fixed pair of paths, the thresholds selecting $t\le L$
+form an interval of length $|\Delta X_t|$. Consequently
+\begin{equation}\label{threshold}
+ \E\sum_{t=1}^L (b-Y_{t-1})\Delta X_t
+     =H\E[(b-Y_{\tau-1})f].
+\end{equation}
+For $\rho=u/v$ the endpoints lie on the grid $v^{-m}\mathbb Z$.
+A uniform threshold from $1,\ldots,Hv^m$ divided by $v^m$ gives
+exactly the same weights.
+
+The selection of $\tau$ uses no tapes of the $Y$ block or of $z$.
+Lemma~\ref{moment} therefore bounds the cost of replacing $Y_{\tau-1}$
+by $Y^+_{\tau-1}$ in the expectation on the right by $W^{1/p}$,
+before multiplication by $H$. This uses $|f|\le1$, even though
+the indicator in $f$ uses both paths. The test itself uses no
+tape of $z$. Every term of $Y^+$ contains $z$, so
+Lemma~\ref{observable} at $i=z$ bounds the remaining expectation
+by $O(\eps)$. The test never computes the additional survivor's
+fallback.
+
+For the other sum, sample a crossing of $Y$ alone, use $X^+$ and
+take offset zero. Combining the estimates gives
+\[
+ \tfrac14\le O\big(\eps+\delta+(r/H)W^{1/p}
+                     +H(\eps+W^{1/p})\big).
+\]
+For $W\le1$ the right side is $O(\sqrt r\,W^{1/p})$.
+Hence $W\ge c' r^{-p/2}$, which also holds for $W>1$ after reducing
+$c'$. Substitution proves the lemma.
+\end{proof}
+
+\subsection{Uniform computation}\label{efficiency}
+
+The algorithm can evaluate an exact path using $O(r2^m)$
+continuations. A moment recursion tree uses at most
+$O((m+1)2^m)$ constituent replacements, since each level has
+total subset count at most $2^m$. There are $O(r)$ roots.
+More precisely, the two initial correlations, the initial means
+and final replacements, and the moment tests give
+$2+2^{m+1}(2+m(r+1))$ entries before taking signs.
+Each round $t$ of a test reads at most $2^{m+1}(t+1)$ continuation
+outputs. A threshold for the variation needs $O(\log r+m\log v)$ bits.
+
+Write $p-1=a_0/b_0$ with positive integers $a_0,b_0$ and
+$L_0=1/\nu$. Round $\phi(x)$ down to the nearest multiple of
+$1/L_0$. For rational $x\in[-1,1]$ find the largest integer
+$-L_0\le j\le L_0$ with $j/L_0\le\phi(x)$. After comparing signs,
+this requires comparing $|j/L_0|^{b_0}$ with $|x|^{a_0}$, reversing
+the comparison for two negative numbers. Use $j/L_0$. This
+changes the test by at most $\nu$ and keeps it in $[-1,1]$.
+Even a linear search has polynomial cost. The comparisons involve
+only integers after clearing denominators. A signed test now uses
+one finite threshold per sign. The common denominator $2Hv^mL_0$
+suffices. In a moment test at a crossing, multiply the rounded
+power by the length of the crossing interval divided by $H$.
+That length depends only on the selecting path through the current
+round. The indicator involving the other path enters only the final
+replacement test.
+
+To sample an index among $D$ choices, draw $\lfloor\log D\rfloor+1$
+fair bits and reject values at least $D$. After $s$ unsuccessful
+trials use a fixed index. The probability of this exceptional
+event is at most $2^{-s}$. Taking $s=\lambda$ makes the total
+effect negligible even over polynomially many draws.
+
+To avoid advice identifying a good deviation, let $\mu_j$ be the
+output probability for candidate $j$ in a list of size $M$.
+Before the real execution simulate
+$N_0=\ceil{(2M/\nu)^2}$ independent runs of each candidate
+and compute the empirical probabilities $\widehat\mu_j$.
+Let $h$ maximize these estimates, breaking ties by index.
+For every $j$,
+\[
+ \mu_j-\mu_h\le 2\sum_{i=1}^M |\widehat\mu_i-\mu_i|.
+\]
+The expected right side is at most $2M/\sqrt{N_0}\le\nu$ by
+the variance bound. The minimizing index gives the reverse
+comparison. Two uniform algorithms therefore suffice. Each selects
+its corrupted set before the real execution and uses fresh tapes
+there. The maximum of their two negligible bias errors is negligible.
+The simulations use the implemented, rounded algorithms.
+In particular, comparing the implemented probabilities with the
+finite threshold probabilities in this section costs only the
+negligible rejection error. The rounding of the signed power
+already enters the moment estimate.
+
+Likewise, a uniform choice among $M'$ fixed-cutoff agreement
+experiments has disagreement probability equal to their average.
+Each individual probability is at most $M'$ times this average.
+When $M'$ is polynomial this still gives negligible disagreement.
+Sampling an index by capped rejection can be arranged to lose at
+most $2^{-\lambda}$ in total variation.
+
+\section{The logarithmic range}
+
+For $\rho=1/2$ and $C_p=2^{2-p}$, $a$ tends to $1/2$ as
+$p$ increases to two. Given $\alpha>2$, take
+$p=1+(j+1)/(j+2)$ for a fixed integer $j\ge0$ large enough
+that $a<2^{-2/\alpha}$. Fix an integer $b_0'\ge\max(3,\alpha)$.
+Put
+\[
+ J=\lfloor\log r\rfloor+1,\qquad
+ n'=\min(n,b_0'J),\qquad m=\lfloor(n'-3)/2\rfloor.
+\]
+Then $2m+3\le n$, $2^m\le(2r)^{b_0'}$ and $r^\alpha\le 2^{n'}$.
+Since $2m\ge n'-4$, we have $ra^m\le2^{4/\alpha}\le4$.
+Thus $a^m=o(r^{-p/2})$. This proves the claim with
+$\eta_\alpha=1-p/2$.
+
+For the explicit bound take $p=8/5$, $\rho=2/5$.
+We first show that $C_p=31/25$ is admissible in~\eqref{scalar}.
+By homogeneity and sign symmetry we can take $v=1$.
+For $u\ge0$ the remainder is at most one by subadditivity of the
+power $p-1$ and integration. With $u=-t$, $t\ge0$, it is
+\[
+ g(t)=|1-t|^p-t^p+pt^{p-1}.
+\]
+For $t\ge1$ concavity of the power $p-1$ gives $g'(t)\le0$.
+For $1/2\le t<1$, $t^{p-1}+(1-t)^{p-1}\ge1>(p-1)t^{p-2}$,
+so again $g'(t)\le0$. For $0<t\le1/2$,
+\[
+ \frac{g''(t)}{p(p-1)}=(1-t)^{p-2}-t^{p-2}+(p-2)t^{p-3}<0.
+\]
+The tangent at $1/6$ has negative slope since $(13/5)^5<5^3$.
+Its intercept therefore bounds the maximum, including the
+endpoint by continuity. This intercept is
+\[
+ \tfrac{11}{10}(5/6)^{3/5}+\tfrac{37}{50}(1/6)^{3/5}
+ <\tfrac{11}{10}(0.897)+\tfrac{37}{50}(0.342)<31/25.
+\]
+It follows that
+\[
+ a=(3/5)^{8/5}+(31/25)(2/5)^{8/5}
+ <0.4417+(31/25)(0.2309)<0.7284,\qquad a^{35}<2^{-16}.
+\]
+Now $m=\ceil{(7/4)\lfloor\log r\rfloor}$ gives $a^m=o(r^{-4/5})$ and
+$2m+3\le (7/2)\log r+5$. Lemma~\ref{paths} proves part 1.
+
+\begin{corollary}\label{prefactor}
+Suppose a family has a common bias guarantee $F(n)/r+\negl(\lambda)$
+for $n=\lfloor\log\lambda\rfloor$ and
+$r=2^{\lfloor 2(n-5)/7\rfloor}$ for all sufficiently large $\lambda$.
+Then $F(n)=\Omega(2^{2n/35})$.
+\end{corollary}
+\begin{proof}
+The parameters satisfy the explicit bound of part 1 and
+$2^n\le\lambda$. Multiplying by $r$ gives
+$F(n)\ge c r^{1/5}-r\negl(\lambda)$. In particular take $\lambda=2^n$. This visits every sufficiently
+large $n$, the round count is polynomial in $\lambda$, and
+$r^{1/5}\ge 2^{2n/35}/2$.
+\end{proof}
+
+
+\section{Sampling when the number of parties grows}
+
+We prove a uniform estimate for $r\ge2$, $J=\lfloor\log r\rfloor+1$ and
+every integer $k\ge2$ with $8\cdot4^k J+3\le n$.
+The constants and the polynomial time bound below are independent of $k$.
+We claim
+\begin{equation}\label{growing}
+ e\ge c r^{-1/2-1/(2k)}-C(r\delta+\nu+r^{-2}).
+\end{equation}
+Put
+\[
+ p=1+1/k,\quad \rho=4^{-k},\quad m=4\cdot4^kJ,\quad
+ C_p=2,\quad N=\ceil{(4/(\rho\nu))^2}.
+\]
+We have $C_p\rho^{p-1}=1/2$, so
+$a\le1-\rho/2$, $a^m\le\exp(-2J)\le r^{-2}$ and $\rho/(1-a)\le2$.
+The exact averages in the proof may have exponentially many terms.
+We now construct tests that need only polynomially many samples.
+
+\subsection{A sampled test for the exact moment}
+
+We can evaluate the signed power directly at an estimate $u'$ of
+$u$. For $1<p\le2$,
+\begin{equation}\label{displaced}
+ |u+v|^p\le |u|^p+p\phi(u')v+
+           2\bigl(|u-u'|^p+|v|^p\bigr).
+\end{equation}
+Indeed, use~\eqref{scalar} at $u'$ with increment $u-u'+v$
+and the sharper coefficient $2^{2-p}$. Convexity gives
+$|u'|^p+p\phi(u')(u-u')\le|u|^p$. Bounding the power of the
+increment by $2^{p-1}(|u-u'|^p+|v|^p)$ gives~\eqref{displaced}.
+This avoids estimating a derivative near zero as $p$ tends to one.
+
+Fix a use of Lemma~\ref{moment} with an efficiently selectable
+external stop. Order the $m$ optional labels. For a membership
+prefix $w$ of length $\ell$, let $Z_w$ denote the stopped difference
+averaged over the remaining independent $\rho$-bits. Use zero at
+an unused stop. Then $Z_w=(1-\rho)Z_{w0}+\rho Z_{w1}$.
+Let $W_\ell=\E|Z_w|^p$, sampling the prefix bits independently
+of the tapes and external stop with probabilities
+\[
+ q_0=(1-\rho)^p/a,\qquad q_1=2\rho^p/a.
+\]
+The suffix in $Z_w$ retains the original law.
+
+Leave the next label $i$ honest. Before execution draw $w$, one
+suffix for the included child and $N$ independent suffixes for the
+omitted child. At the external stop, average the $N$ differences
+omitting $i$ to obtain $\widehat Z_{w0}$. Conditional on the tapes,
+prefix and stop, its expected absolute error is at most $1/\sqrt N$.
+Indeed, each sample lies in $[-1,1]$ and the conditional variance
+of their mean is at most $1/N$.
+
+Use~\eqref{displaced} with $u=(1-\rho) Z_{w0}$,
+$u'=(1-\rho)\widehat Z_{w0}$ and $v=\rho Z_{w1}$.
+Since $|u-u'|\le2$, the expected error term
+$2\E|u-u'|^p$ is at most $4/\sqrt N$. Thus
+\begin{equation}\label{sample}
+ W_\ell\le a W_{\ell+1}
+   +p\rho\,\E[\phi(u') Z_{w1}]+4/\sqrt N .
+\end{equation}
+The test $\phi(u')$ uses no tape of $i$. In each of two applications
+of Lemma~\ref{observable}, use the same prefix, test and stop.
+Use the independent included suffix for the surviving set.
+Its conditional mean gives the exact included child, and the two
+copies of $b$ cancel. The mixed expectation in~\eqref{sample} is
+therefore $O(\eps)$ in absolute value, including the effect of
+rounding the test. No maximization over prefixes is needed.
+Since $W_m\le1$ and $4/\sqrt N\le\rho\nu$, iteration gives
+\[
+ W_0\le a^m+O\big(\rho\eps/(1-a)\big)\le a^m+C\eps=:W.
+\]
+The factor $\rho$ multiplying the mixed expectation is essential
+for an absolute constant.
+
+\subsection{Sampling the paths}
+
+Independently for each block, draw $N$ optional subsets with the
+$\rho$ law and keep the same list throughout the execution. Use the
+resulting empirical averages $\widehat X,\widehat Y$ in the
+stopping rule. At any deterministic time each expected absolute
+approximation error is at most $1/\sqrt N$. At the crossing selected
+by $\widehat X$ alone, this estimate still holds for $\widehat Y$
+at either offset. Conditional on the honest tapes and the crossing,
+the $Y$ list is independent. The same argument applies with the
+roles reversed.
+
+Apply~\eqref{product} and~\eqref{threshold} to these paths with
+grid spacing $1/N$. At zero, independence and the singleton test
+again give expected product $1/4+O(\eps)$. The expected absolute
+increments are at most $W^{1/p}+2/\sqrt N$ by the exact moment
+estimate at deterministic times. At the crossing chosen by
+$\widehat X$, first replace $\widehat Y$ by $Y$ and then $Y$ by
+$Y^+$ at total cost at most $1/\sqrt N+W^{1/p}$ inside the
+expectation. Use Lemma~\ref{observable} on a fresh subset containing
+$z$ with the original empirical test. This test uses both lists
+but no tape of $z$. The other term uses the opposite crossing
+and offset zero. Consequently
+\[
+ \tfrac14\le C\sqrt r\,(W^{1/p}+\eps+1/\sqrt N)+C\delta .
+\]
+Since $1/\sqrt N\le\nu$, increasing $C$ in $W$ if needed gives
+$W\ge c r^{-p/2}$ with an absolute $c>0$. This proves~\eqref{growing}.
+
+Here $\rho^{-1}\le n$, $k=O(\log n)$ and $N$ is polynomial in
+$n,r,\lambda$. The suffix probabilities are dyadic. Since $2\rho^p=\rho/2$,
+round $q_1$ down on a grid of denominator $L_1=2m\,2^\lambda$.
+Take the largest integer $0\le j\le L_1$ such that
+\[
+ j^k(1-\rho)^{k+1}\le (L_1-j)^k(\rho/2)^k .
+\]
+Then $j/L_1\le q_1<(j+1)/L_1$. The left side of the comparison
+increases with $j$ and the right side decreases. Binary search takes
+$O(\lambda+\log m)$ comparisons on integers of polynomial bit length.
+Coupling the prefix draws changes the expectation of any payoff in
+$[-1,1]$ by at most $2m/L_1=2^{-\lambda}$. This remains negligible
+after summing over the agreement experiments.
+
+For a signed test at a sampled crossing, let $w_t$ be the probability
+of selecting round $t$ given the empirical selecting path. It is the
+length of the threshold interval for $t$ divided by $H$. For a fixed
+round use the point mass there. With $D=r/\nu$, round each positive
+and negative part of $w_t\phi(u')$ down to a multiple of $1/D$.
+For the positive part choose the largest $0\le j\le D$ with
+\[
+ j^k\le (D w_t)^k\max(u',0).
+\]
+For the negative part replace $u'$ by $-u'$. Round rational weights
+in the same way by ordinary division. In each round at most one
+part is positive. The total error in a signed correlation is at most
+$r/D=\nu$. One uniform threshold per sign realizes these weights
+online. The cumulative mass never exceeds one.
+
+The two initial means, two initial correlations and two final
+replacements give six entries. Each block and depth gives two
+entries for each increment and two for the moment at a crossing.
+Thus there are $6+4m(r+1)$ entries before taking signs. For each
+entry use the sampled agreement experiment at each fixed cutoff.
+The selection argument in Section~\ref{efficiency} applies to these
+polynomial lists. We only use disagreement averaged over the
+sampled subsets.
+
+For $n\ge r^\alpha$ choose a fixed integer $q>2/\alpha$ and
+$k=\lfloor\lfloor\log r\rfloor/q\rfloor+1$. Eventually $k\ge2$
+and $8\cdot4^kJ+3\le n$ since $4^k\le4r^{2/q}$.
+Also $r^{-1/(2k)}\ge2^{-q/2}$. For $n/\log r\to\infty$
+every fixed $k$ eventually fits. This gives the bound with each
+fixed exponent loss $\eta>0$ by taking $1/(2k)<\eta$.
+In both cases the negligible errors and $O(r^{-2}+\nu)$
+are of smaller order than the claimed lower bound.
+This proves part 2 of Theorem~\ref{main}.
+
+\section{Conclusion and Open Questions}
+
+An exponential dependence on the party count is necessary for a
+uniform inverse-round bias bound. For each fixed $\alpha>2$, the lower bound exceeds
+Cleve's rate by a polynomial factor in $r$ when $n\ge\alpha\log r$. What is the optimal exponential rate of the prefactor? Can a
+stronger lower bound reach the regime $r\ge 2^n$? For polynomially
+many parties, can one match the inverse-square-root lower bound
+with an upper bound independent of the party count?
+
+\begin{thebibliography}{9}
+\bibitem{BHMO} Amos Beimel, Iftach Haitner, Nikolaos Makriyannis
+and Eran Omri. \emph{Tighter Bounds on Multi-Party Coin Flipping
+via Augmented Weak Martingales and Differentially Private Sampling}.
+\href{https://arxiv.org/abs/2105.00743}{arXiv:2105.00743}, 2021.
+\bibitem{Cleve} Richard Cleve. \emph{Limits on the Security of Coin
+Flips When Half the Processors Are Faulty}.
+\href{https://doi.org/10.1145/12130.12168}{STOC}, 1986, pp.~364--369.
+\bibitem{Zhou} Yuwen Zhou. \emph{Cleve's Bound Is Tight: Optimally
+Fair Coin Flipping for Every Fixed Number of Parties}.
+\href{https://eprint.iacr.org/2026/2916}{Cryptology ePrint Archive,
+Report 2026/2916}, 2026.
+\end{thebibliography}
+
+\appendix
+\clearpage
+\section{Formal verification}
+
+The Lean development uses Lean 4.36.0 and Mathlib. Names below
+are relative to \texttt{Coin13}. A \texttt{Protocol} specifies deterministic
+broadcast and output functions on private tapes and public histories.
+The tapes are independent and uniform on arbitrary nonempty finite sets.
+\texttt{FailStop.attack\_outR} identifies the honest output in an
+interactive suppression strategy with the corresponding continuation.
+\texttt{Protocol.thrMean\_eq\_attack} gives the threshold experiment.
+The scalar inequalities use \texttt{Roots.scalar},
+\texttt{scalarIneq\_two\_rpow} and \texttt{displacedIneq\_two}.
+
+\paragraph{Security hypothesis.}
+\texttt{Reduction.Pilot} takes bounded simulated payoffs with a common
+expectation operator, independent repetitions and empirical maximizing
+and minimizing indices. It assumes the upper and lower bias bounds
+on their respective fresh runs. It also takes a bound $\xi$ on the
+difference between each implemented and ideal expected payoff.
+\texttt{Reduction.Pilot.bound} uses a budget
+$e\ge e_0+2M/\sqrt{N_0}+\xi$, where $e_0$ bounds the selected runs.
+For agreement, $\delta$ bounds the uniform mean of the fixed-cutoff
+tests times their number. The two reductions
+\texttt{Reduction.secure} and \texttt{Reduction.sampledSecure}
+give security for the listed experiments.
+
+\paragraph{Logarithmic range.}
+\texttt{Protocol.effExps\_sound} checks access to the continuation
+queries and \texttt{Protocol.effExps\_queries} bounds their count.
+\texttt{Reduction.explicit} gives the $r^{-4/5}$ bound for
+$7\lfloor\log r\rfloor+10\le2n$, sufficiently large $r$ and
+$\delta\le1/8$. \texttt{Reduction.logarithmic} gives the other
+exponents of part 1. The error budget in these inequalities is
+$4e+(r+1)\delta+1/(2L_0)$.
+On the sequence in Corollary~\ref{prefactor},
+\texttt{Reduction.exponential} assumes
+$e=F(n)/r+\eta(\lambda)+(1+\lambda)^{-3}$, with $\eta,\delta$
+negligible and $L_0=(r(1+\lambda))^3$. It gives
+$F(n)\ge 128^{-13/5}2^{2n/35}$ eventually.
+
+\paragraph{Growing party count.}
+In the namespace \texttt{Sampling}, \texttt{Fallback.Family.legit}
+checks observability and the mass bound. \texttt{Bridge.observable}
+handles the two rounded threshold attacks.
+\texttt{Fallback.sampled\_moment} and
+\texttt{Fallback.sampled\_capped\_product} include the errors of
+empirical averaging. For $r\ge32768$, $k\ge1$,
+$8\cdot4^kJ+3\le n$ and integer $L_0>0$,
+\texttt{Reduction.finite} in \texttt{Coin13} gives
+\[
+  2^{-19} r^{-(1+1/k)/2}\le e+(r+1)\delta+1/L_0 .
+\]
+\texttt{Reduction.polynomial} and \texttt{Reduction.superlogarithmic}
+give part 2 with the same error terms, the latter for each fixed
+positive exponent loss.
+
+\paragraph{Scope.}
+The rounding rules are verified in \texttt{Grid.implements}
+and \texttt{Sampling.Bridge.weighted}. The sampling estimates use
+\texttt{Prefix.implementation} and \texttt{Uniform.capped}.
+The paper proves that uniform polynomial-time algorithms implement
+these experiments. This includes bit costs, combining the implementation
+errors and applying computational security. Lean starts with the
+finite security hypotheses above and imports no coin-flipping lower bound.
+\end{document}

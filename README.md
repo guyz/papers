@@ -4,6 +4,14 @@
 
 ## 2026
 
+### Secure computation and a question in geometry
+
+[Ten preprints and proofs](2026/mpc/) · [Download the collection](https://github.com/guyz/papers/releases/download/mpc-v1/MPC-Preprints-v1.zip) · [Three open problems](2026/mpc/#three-open-problems)
+
+Can two parties sample a shared answer without revealing anything else about their private inputs? [Basu, Khorasgani, Maji and Nguyen](https://www.cs.purdue.edu/homes/hmaji/papers/BKMN22.pdf#page=3) gave an algorithm for any specified communication budget. [Finite Private Sampling Is Undecidable](2026/mpc/finite-private-sampling/Finite_Private_Sampling.pdf) shows that no algorithm can always decide whether *some* finite budget suffices. [A companion paper](2026/mpc/eventual-private-sampling/Private_Sampling.pdf) proves undecidability even when the protocol need only finish with probability one.
+
+The collection also covers [strong multiplication](2026/mpc/strong-multiplication/), [two-party fairness](2026/mpc/two-party-fairness/), [batched secret sharing](2026/mpc/batched-sharing/) and five further results.
+
 ### Improved Constants for Elliptic Curve Discrete Logarithms
 
 [Paper](2026/ecdlp/Improved_Constants_for_ECDLP.pdf) · [LaTeX](2026/ecdlp/Improved_Constants_for_ECDLP.tex) · [Figure 1](2026/ecdlp/Cost_Comparison.pdf) · [Lean proofs and checks](2026/ecdlp/#verification)

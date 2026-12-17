@@ -1,0 +1,832 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=1.04in,top=.93in,bottom=.96in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,amsthm,microtype}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={The Exponential Cost of Strong Multiplication in Secret Sharing},pdfauthor={Guy Zyskind}}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newcommand{\F}{\mathbb F}
+\newcommand{\calH}{\mathcal H}
+\newcommand{\calA}{\mathcal A}
+\newcommand{\one}{\mathbf1}
+\newcommand{\rank}{\operatorname{rank}}
+\newcommand{\wt}{\operatorname{wt}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\ang}[1]{\langle #1\rangle}
+\newcommand{\ind}[1]{\one_{\{#1\}}}
+\setlength{\emergencystretch}{2em}
+\clubpenalty=9000
+\widowpenalty=9000
+\raggedbottom
+\title{\bfseries\fontsize{17}{20}\selectfont The Exponential Cost of Strong Multiplication\\in Secret Sharing}
+\author{Guy Zyskind\\[-1pt]\normalsize University of Miami\\[-1pt]
+\normalsize\href{mailto:guyzyskind@miami.edu}{\texttt{guyzyskind@miami.edu}}}
+\date{}
+\begin{document}
+\pagenumbering{roman}
+\maketitle
+\thispagestyle{plain}
+\begin{abstract}
+Can every linear secret-sharing scheme for a $Q_3$ access structure
+be made strongly multiplicative with a polynomial increase in size?
+We give a negative answer to this question of Cramer. We construct
+explicit access structures on $n$ players with linear-size monotone
+formulas for which the minimum total share length for strong
+multiplication is $2^{\Theta(n)}$ over every finite field.
+
+The lower bound holds per secret element even when the dealer is
+nonlinear and shares arbitrarily many secrets together. We require
+only perfect privacy and exact recovery of the inner product of two
+secret vectors by a linear combination of the surviving players'
+local share products after each allowed erasure.
+
+We use privacy for two erasures and multiplication after a third
+to obtain a matrix identity. We weight the identity by a function
+of the three erasures and sum over the third. A system of inconsistent
+equations on a colored graph gives weights for which the resulting
+matrix has large rank, while each player's contribution has rank
+bounded by its share length times a common factor. The ratio of the
+full rank to this factor is exponential.
+\end{abstract}
+\clearpage
+\section*{Statement on AI Use}
+\pdfbookmark[1]{Statement on AI Use}{ai-use}
+The author directed a study of open problems in secure computation
+with OpenAI's Codex. He asked for an independent assessment of the
+proposed answer to Cramer's question and a formal proof covering both
+the construction and the lower bound.
+
+OpenAI's GPT-6.3 Astra proposed the colored graph construction and a
+scalar lower bound using slice rank. Codex developed the matrix
+argument for packed secrets, used equality tests on the edges and
+extended the proof to nonlinear dealers. Codex wrote the manuscript
+and formalized the separation in Lean. Separate Codex sessions checked
+the proof and tested finite cases. Anthropic's Claude Fable~5.2
+independently reviewed the mathematical argument.
+
+\clearpage
+\pagenumbering{arabic}
+\section{Introduction}
+
+How much larger must a linear secret-sharing scheme be if it has
+to support multiplication after any allowed set of players drops out?
+Cramer, Damg{\aa}rd and Maurer~\cite{CDM} showed that ordinary
+multiplication costs at most a factor of two whenever no two corrupt
+sets cover the players. Strong multiplication is possible precisely
+when no three corrupt sets cover the players, the $Q_3$ condition~\cite{HM,CDM}.
+Cramer, Damg{\aa}rd and Maurer~\cite[discussion after Theorem~7]{CDM}
+left open the cost of the strong form.
+In 2002, Cramer~\cite[Section~2.32]{Cramer} asked whether the
+minimum size with strong multiplication is polynomial in the
+ordinary linear sharing complexity. See also~\cite{Codes,Zhang}.
+Replicating one additive share for each maximal corrupt set gives
+an upper bound of $n2^n$ field elements. We show that an exponential
+cost is sometimes necessary even for a linear-size input scheme.
+
+\begin{theorem}\label{thm:main}
+For every square $N=L^2\ge4\cdot10^7$, put
+\[
+ h=64N,\quad t=\lfloor N/10^7\rfloor,\quad B=2^{160},\quad
+ D_0=2(256\cdot 10^7 B^{12}+39).
+\]
+There is an explicit $Q_3$ access structure on $n$ players, with
+$n$ unbounded as $L$ grows, satisfying the following properties.
+\begin{enumerate}
+\item It has $6B^{4h}=2^{\Theta(n)}$ maximal corrupt sets and a
+monotone formula with at most $6B^{64}n$ leaves. Over every finite
+field it admits a linear sharing of one element within this size.
+\item Let $K$ be a finite field and $\ell\ge1$. Suppose a dealer
+shares each $a\in K^\ell$ as a random $U\in\prod_u K^{s_u}$ whose
+marginal on every corrupt set of this structure is independent of
+$a$. For each such set $A$, suppose there are matrices
+$C_u(A)\in K^{s_u\times s_u}$, zero for $u\in A$, satisfying
+\[
+           a^\top b=\sum_u U_u^\top C_u(A)V_u
+\]
+for every $a,b$ and every pair $U,V$ in the respective supports.
+Then the total share length satisfies
+\[
+             s=\sum_u s_u\ \ge\ \ell\,2^{38t-122}
+                 \ \ge\ \ell\,2^{\lfloor n/D_0\rfloor}.
+\]
+\end{enumerate}
+\end{theorem}
+
+For $\ell=1$ this rules out a polynomial bound in the size of the
+input monotone span program, even if the conversion changes fields.
+For arbitrary $\ell$, summing the outputs of coordinatewise
+multiplication gives the inner product. Thus packing more secrets
+cannot reduce the cost per element below exponential. The same
+conclusion holds for the average and maximum share lengths divided
+by $\ell$, since both are at least $s/(n\ell)$.
+
+\paragraph{Proof idea.}
+We encode inconsistent vertex equations in the policy.
+A player common to three complements of corrupt sets identifies
+a violation. Each complement supplies only part of the input to
+the equations. Testing whether a coalition meets every complement
+splits into independent tests on short cycles, giving a small
+monotone formula.
+
+Privacy localizes differences of shares to the first two complements.
+The third determines the recombination coefficients. We weight the
+resulting identity and sum over the third input. For each player
+we can then group the products by one of their two share indices.
+This costs one rank unit per coordinate for each separated term of
+the weight. The full matrix contains one copy of a large identity
+matrix for each secret coordinate.
+
+\paragraph{Related work.}
+Zhang et al.~\cite[Theorems 2 and 3]{Zhang} relate strong
+multiplication to multiplication of three secrets. Barkol, Ishai
+and Weinreb~\cite{BIW} give general constructions for higher
+multiplicity. Eriguchi, Kunihiro and Nuida~\cite{EKN} obtain
+polynomial size when players form a constant number of
+interchangeable classes. The six labels in our construction index
+families of corrupt sets. Players within a family can have different
+incidences. Damg{\aa}rd, K{\"o}lker and Miltersen~\cite[Theorem 4]{DKM}
+show how to compose strongly multiplicative gates. Our small formula
+uses AND gates, whose access structures already fail $Q_2$ at fan-in
+two. The $Q_3$ property holds for the whole formula.
+
+Our vertex constraints are Tseitin equations. The use of roots
+of unity to study them in a different characteristic is related to
+degree lower bounds for polynomial calculus~\cite{BGIP}. Rank
+comparisons on rectangles occur in the work of Razborov~\cite{Raz}
+and G\'al~\cite{Gal}. Our edge tests are related to lifting arguments
+for span-program lower bounds~\cite{PR,Simple}. Here the span program
+itself is small. Multiplication supplies a third family of sets.
+We sum over this family with two lists of inputs tied together,
+producing a large identity matrix after projection.
+Each input appears on just two edge colors, which form short cycles.
+All three colors together give an expanding graph.
+
+\section{The model and a rank bound}\label{sec:rank}
+
+Let $P$ be a set of $n$ players and let $\calA$ be a downward
+closed family of corrupt subsets of $P$. Write $\calH$ for the complements of maximal
+corrupt sets. A coalition is qualified if it lies outside $\calA$,
+equivalently if it meets every $H\in\calH$. Under $Q_3$, any three
+members of $\calH$, with repetitions allowed, intersect.
+
+A dealer shares $a\in K^\ell$ by sampling a vector
+$U\in\prod_{u\in P}K^{s_u}$. Write $s=\sum_u s_u$. Qualified sets
+recover $a$, and the marginal on any corrupt set is independent of
+$a$. We use only this last condition for the lower bound.
+For each $A\in\calA$ we require matrices $C_u(A)\in K^{s_u\times s_u}$,
+zero for $u\in A$, such that
+\begin{equation}\label{eq:recombine}
+           a^\top b=\sum_u U_u^\top C_u(A)V_u
+\end{equation}
+for every pair of secrets and all shares $U,V$ in their supports.
+The matrices may depend on $A$ and use all ordered pairs of local
+coordinates. They are fixed before the secrets and the dealer's
+coins are chosen. For a linear dealer and $\ell=1$ this is the usual
+strong multiplication requirement~\cite[Definition 1]{Zhang}.
+Interactive multiplication lies outside this model.
+
+For comparison, use replicated sharing~\cite{Maurer}. Split the secret additively into $|\calH|$ pieces,
+uniformly subject to their sum, and give piece $H$ to all players
+in $H$. Every corrupt set misses a whole piece, and every qualified
+set sees them all. If the survivors contain $H''$, every pair of
+pieces $H,H'$ has a common surviving holder in $H\cap H'\cap H''$.
+Sum the inner products over all ordered pairs, using one such
+holder per pair. This gives
+$s\le \ell n|\calH|$. Thus $\log_2(s/\ell)=O(n)$ is attainable.
+The constant in the linear lower bound of Theorem~\ref{thm:main}
+is much smaller than the one in this upper bound.
+
+\subsection{Three families of complements}
+
+Choose any three finite families $H_X(x),H_Y(y),H_Z(z)$ of
+complements of allowed erasures. Write
+\[
+  R_u=\{x:u\in H_X(x)\}\times\{y:u\in H_Y(y)\}
+       \times\{z:u\in H_Z(z)\}.
+\]
+For each $x$ and each standard basis vector $e_i$ choose shares of
+$e_i$ and of $0$ agreeing off $H_X(x)$. Equal marginal laws have the
+same nonempty support there, so the choice exists. Let $f_u(x,i)$
+be the difference at player $u$. Choose $g_u(y,j)$ in the same way
+for $H_Y(y)$. Write $C_u(z)=C_u(P\setminus H_Z(z))$. Take the
+alternating sum of~\eqref{eq:recombine} for the four possible
+pairs of the chosen shares. Bilinearity gives
+\begin{equation}\label{eq:id}
+ \ind{i=j}=\sum_u f_u(x,i)^\top C_u(z)g_u(y,j).
+\end{equation}
+Each player's summand vanishes off $R_u$. The differences themselves
+need never occur as actual shares.
+
+\begin{lemma}\label{lem:rank}
+Let $W$ be a function on the product of the three finite index
+sets with values in an extension field of $K$. Put
+$M(x,y)=\sum_z W(x,y,z)$. Suppose that for each player $u$ there
+are at most $r$ functions on the full product, each of the form
+\[
+                 F(x)G(y,z) \qquad\text{or}\qquad F(y)G(x,z),
+\]
+whose sum agrees with $W$ on $R_u$. Then $\ell\,\rank M\le rs$.
+\end{lemma}
+\begin{proof}
+Multiply~\eqref{eq:id} by $W$ and sum over $z$. With row index
+$(x,i)$ and column index $(y,j)$ the left side is $M\otimes I_\ell$.
+Since the contribution of $u$ vanishes off $R_u$, we may
+use its decomposition throughout the sum. A term of the first form
+then contributes
+\[
+ \sum_{a=1}^{s_u}
+   \bigl(F(x)f_{ua}(x,i)\bigr)
+   \left(\sum_z\sum_{b=1}^{s_u} G(y,z)C_{uab}(z)g_{ub}(y,j)\right).
+\]
+This is a sum of $s_u$ outer products. For the second form group
+by $b$ instead. Subadditivity of matrix rank gives the claim.
+\end{proof}
+
+\paragraph{Scope of the argument.}
+The lower bound uses only matching supports on corrupt sets and
+works over any field with discrete share distributions. It uses
+no reconstruction hypothesis. If the target is $a^\top Jb$,
+the same proof replaces $I_\ell$ by $J$ and $\ell$ by $\rank J$.
+For instance, multiplication in a degree-$\ell$ extension followed
+by a nonzero linear functional has rank $\ell$ over the base field,
+since multiplication by any nonzero element is bijective.
+
+\section{The access structures}\label{sec:policy}
+
+We need a graph with two competing properties. Any two colors
+should decompose into many independent pieces. All three together
+should have no small balanced cut.
+
+\begin{lemma}\label{lem:graph}
+For every square $N\ge4\cdot10^7$ there is an explicitly
+constructible connected cubic bipartite graph with a proper edge
+coloring by $XY,XZ,YZ$. Each color has $h=64N$ edges. Every cycle
+formed by two colors has length at most $32$. A cut with fewer than
+$t=\lfloor N/10^7\rfloor$ edges has a side with fewer than a quarter
+of the vertices.
+\end{lemma}
+We prove the lemma in Section~\ref{sec:graph}. Fix such a graph
+$G=(V,E)$, with $t\ge4$. Orient its edges and let $\delta_v$ be
+the signed incidence row at $v$, with $+1$ on outgoing edges and
+$-1$ on incoming edges. Give one vertex charge
+$b_v=1$ and every other vertex charge zero.
+
+\paragraph{Inputs to the equations.}
+Fix $B=2^{160}$, $q=B-1$, $\Sigma=(\{\bot\}\cup[q])^2$ and
+$D=|\Sigma|=B^2$. Write $E_0(a,b)=1$ if $a=b\ne\bot$ and $0$
+otherwise. Use two copies of the following system, one for each
+$p\in\{2,3\}$. The groups $X,Y,Z$ each supply one symbol of
+$\Sigma$ on every edge whose color contains that group. A group
+assignment is a list of $2h$ symbols. For an edge with symbols
+$s,r$, in the order of its color, put
+\begin{equation}\label{eq:value}
+   a_e=E_0(s_1,r_1)-E_0(s_2,r_2)\quad\text{in }\F_p .
+\end{equation}
+Choosing the symbols gives the values $0,1,-1$, which exhaust $\F_p$. The
+vertex equations
+\[
+                       \delta_v\cdot a=b_v \qquad(v\in V)
+\]
+are inconsistent, since summing them gives $0=1$.
+
+\paragraph{Players and complements.}
+A label is a pair $(p,I)$ with $I\in\{X,Y,Z\}$. For each prime,
+vertex and assignment $\sigma$ of the six incident symbols violating
+the equation there, create a player $(p,v,\sigma)$. This player
+belongs to $H_{p,I}(x)$ exactly when its two group-$I$ symbols
+agree with the assignment $x$. It belongs to no set of the other
+prime. For each nonempty subset of at most three of the six labels,
+except the two triples consisting of all three groups of one prime,
+add a player belonging to all sets of the specified labels and no
+others. There are $6+15+20-2=39$ such players. Declare the corrupt
+sets to be all subsets of complements of the displayed $H$'s.
+
+For three displayed sets, take the subset of their distinct labels. Its
+additional player belongs to all three sets unless the
+labels form one of the two excluded triples. In that case the
+three assignments specify every symbol in one copy. A violation
+gives a common player. This proves $Q_3$.
+
+Sets of different labels are incomparable by the players for
+singleton labels. For distinct assignments of one label, take an
+endpoint of an edge on which they differ. Fix the two incident
+symbols of the first assignment there. The edge whose color omits
+this group still has both symbols free. Varying its value forces
+a violation, giving a player absent from the second set. Interchanging
+the assignments proves incomparability in both directions. Hence
+there are exactly $6D^{2h}$ maximal corrupt sets. There is at least
+one player for each vertex of each copy, and at most $D^6$ per
+vertex per copy. Thus
+\begin{equation}\label{eq:n}
+                  4h\le n\le 4hD^6+39 .
+\end{equation}
+
+The separation is asymptotic. Even the smallest instance has
+more than $2^{1920}$ players. At the charged vertex of each copy
+there are $(B^2-q)^6$ assignments for which all six digit tests
+are zero. Each violates the equation, and the two copies together
+give at least $2B^{12}(1-6/B)>B^{12}$ players.
+
+\paragraph{A small monotone formula.}
+For a fixed label, a coalition containing an additional player of
+that label meets all its sets. Otherwise consider the cycles of the
+two colors containing the group. For each cycle form the following
+test. For every assignment of the group's symbols on that cycle,
+the coalition must contain a player of this copy at a vertex of the
+cycle agreeing with the assignment. This is an AND of ORs of player
+variables. Take the OR of the cycle tests. If any test passes, the
+coalition meets every set for the label. If all fail, combine a
+failing assignment from each cycle. Their union gives a single
+assignment whose set the coalition misses.
+
+For each label take the OR with its additional players, then take
+the AND over the six labels. The formula has depth at most four,
+with gates AND, OR, AND, OR from the root. A violation player can
+occur for three labels. On each corresponding cycle it fixes two
+of at most 32 symbols, leaving at most $D^{30}$ assignments. Each
+additional player occurs at most three times. This gives at most
+$3D^{30}n\le 6B^{64}n$ leaves, with $B^{64}=2^{10240}$.
+
+We use the sharing construction of Benaloh and Leichter~\cite{BL}.
+At each AND gate split the incoming field element uniformly into
+additive shares for its children. At each OR gate send the same
+element to all children. Use fresh independent coins below each
+gate. A true subtree reconstructs by induction. At a false OR all
+child views are independent of the incoming value and conditionally
+independent given it. At a false AND at least one child hides its
+piece, and every proper subset of pieces has a distribution
+independent of their sum. This proves perfect privacy by induction,
+including when a player labels several leaves. The construction is
+linear, with one coordinate per leaf, and hence gives a monotone span
+program~\cite{KW} of the same size.
+
+\section{A witness for the rank bound}\label{sec:witness}
+
+Fix a sharing field $K$. Choose $p\in\{2,3\}$ different from
+$\operatorname{char}K$. Work in a finite extension containing a
+primitive $p$th root of unity $\omega$. Exponents are in $\F_p$.
+A field of characteristic $p$ has no primitive $p$th root.
+The two copies ensure that one works for every $K$.
+Order the $h$ edges of each color arbitrarily. Write
+$\Gamma=[q]^2\subseteq\Sigma$. Use the entire domains
+$x=(x_{XY},x_{XZ})$ and $y=(y_{XY},y_{YZ})$. For the third family
+use only assignments
+\[
+                      (z_{XZ},z_{YZ})=(z,z),\qquad z\in\Gamma^h .
+\]
+Fix any bijection from the $XZ$ edges to the $YZ$ edges and use
+corresponding orders for the two lists. These are legal erasures.
+A player of the other copy belongs to none of these sets. Every
+additional player misses at least one of the three chosen labels
+by construction. Thus $R_u$ is empty for all these players.
+For the remaining players a nonempty $R_u$ fixes the six symbols
+of a violation. If the repeated list prevents this assignment,
+$R_u$ is again empty.
+
+\subsection{Edge factors and coefficients}
+
+For $j\in\F_p$ define the edge factor
+\begin{equation}\label{eq:edge}
+   T_j(s,r)=\omega^{(1-j)E_0(s_1,r_1)+(1+j)E_0(s_2,r_2)} .
+\end{equation}
+Two properties of these factors drive the proof. First, increasing
+$j$ by $\lambda$ multiplies $T_j$ by $\omega^{-\lambda a_e}$.
+Second, if $j\ne0$ then $j=1$ or $-1$, so $T_j$ ignores at least
+one digit at each end. For $p=2$ it is constant.
+
+Write $\wt(\alpha)$ for the number of nonzero entries of
+$\alpha\in\F_p^E$. For $\wt(\alpha)<t$ define $d(\alpha)=0$ unless
+$\alpha$ is a gradient, meaning $\alpha=\sum_v \phi_v\delta_v$ for
+some $\phi\in\F_p^V$. For such a gradient choose $\phi$ with most
+frequent value zero and put
+\[
+                         d(\alpha)=\omega^{\sum_v b_v\phi_v}.
+\]
+This is well defined. Connectivity makes $\phi$ unique up to adding
+a constant. A largest value class has at least $|V|/3$ vertices
+and boundary at most $\wt(\alpha)<t$. Lemma~\ref{lem:graph} makes
+its size greater than $3|V|/4$. Adding $\lambda$ to one vertex
+leaves a strict majority unchanged. Consequently, whenever both
+weights are below $t$,
+\begin{equation}\label{eq:shift}
+             d(\alpha+\lambda\delta_v)=\omega^{\lambda b_v}d(\alpha).
+\end{equation}
+For a nongradient both sides are zero. In particular $d(0)=1$.
+
+Use the edge inputs $s_e,r_e$ specified by $x,y,(z,z)$ and set
+\begin{equation}\label{eq:W}
+ W(x,y,z)=\sum_{\wt(\alpha)<t}d(\alpha)\prod_{e\in E}T_{\alpha_e}(s_e,r_e),
+ \qquad M(x,y)=\sum_{z\in\Gamma^h}W(x,y,z).
+\end{equation}
+
+\subsection{Global rank}
+
+\begin{lemma}\label{lem:global}
+The matrix $M$ has rank at least $q^{4h}$.
+\end{lemma}
+\begin{proof}
+For $i=(i_1,i_2)\in\Gamma$ take the row functional
+\[
+  L_i=\frac{(e_{i_1}^\top-e_\bot^\top)\otimes
+                (e_{i_2}^\top-e_\bot^\top)}{(\omega-1)^2}
+\]
+on the first symbol of an edge. For $j\ne0$ one difference kills
+$T_j$ because a digit is absent. For $j=0$ the
+two differences each extract $(\omega-1)$ times an equality indicator.
+Thus
+\begin{equation}\label{eq:proj}
+                    L_i T_j(\cdot,r)=\ind{j=0}\ind{i=r}.
+\end{equation}
+
+Apply these functionals to both lists of $x$ and to the $YZ$ list
+of $y$. Restrict the $XY$ list of $y$ to $\Gamma^h$. These are
+separate linear maps on the rows and columns of $M$. Each edge
+receives exactly one functional, and the other symbol lies in $\Gamma$.
+Hence only $\alpha=0$ survives, with coefficient one.
+For projected row $(a,c)$ and column $(b,d)$, all four lists in
+$\Gamma^h$, the entry is
+\[
+          \sum_{z\in\Gamma^h}\ind{a=b}\ind{c=z}\ind{d=z}
+                 =\ind{(a,c)=(b,d)} .
+\]
+This is the identity of order $|\Gamma|^{2h}=q^{4h}$. Linear maps
+on either side cannot increase rank.
+\end{proof}
+
+\subsection{The contribution of one player}
+
+\begin{lemma}\label{lem:local}
+On each $R_u$, the function $W$ agrees with a sum of at most
+\[
+              B^{4h-(t-3)/4}(1+2B^{-1/4})^{3h}
+\]
+terms of the two forms in Lemma~\ref{lem:rank}.
+\end{lemma}
+\begin{proof}
+Fix a nonempty $R_u$ and let $v$ be its violated vertex. First
+consider the indices $\alpha$ with at most $t-4$ nonzero coordinates
+outside the three edges incident to $v$. All ways of filling in the
+three remaining coordinates have weight below $t$. Adding $\delta_v$
+therefore permutes the indices of this partial sum $\Sigma_1$.
+By~\eqref{eq:edge} and~\eqref{eq:shift}, on $R_u$ we have
+\[
+       \Sigma_1=\omega^{b_v-\delta_v\cdot a}\Sigma_1 .
+\]
+The exponent is nonzero, so $\Sigma_1=0$. Every remaining index
+has weight $w\ge t-3$.
+
+The numbers of nonzero edges incident to $X$ and to $Y$ add up
+to at least $w$, since an $XY$ edge counts twice and every other
+edge counts once. Choose a group incident to at least $w/2$ such
+edges. Suppose it is $X$. Its full input has $4h$ digits, and at
+least $w/2$ are ignored by the product in~\eqref{eq:W}. For each
+possible list of the retained digits take its indicator as a
+function of $x$ and multiply by the value of the summand for that
+list as a function of $(y,z)$. This uses at most $B^{4h-w/2}$
+terms. The same count applies with $Y$ chosen. This choice can be
+made independently for every $\alpha$.
+
+There are $\binom{3h}{w}(p-1)^w$ indices of weight $w$. For
+$w\ge t-3$ we have $B^{-w/2}\le B^{-(t-3)/4} B^{-w/4}$.
+Consequently the count is at most
+\[
+ B^{4h-(t-3)/4}\sum_{w=0}^{3h}\binom{3h}{w}
+                  \bigl((p-1)B^{-1/4}\bigr)^w
+ \ \le\ B^{4h-(t-3)/4}(1+2B^{-1/4})^{3h} .
+\]
+\end{proof}
+
+\subsection{The separation}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+Section~\ref{sec:policy} proves the first part, subject to the
+graph construction below. Lemmas~\ref{lem:rank}, \ref{lem:global}
+and~\ref{lem:local} give
+\begin{equation}\label{eq:rate}
+ \frac{s}{\ell}\ \ge\
+ (1-2^{-160})^{4h}\,2^{40(t-3)}(1+2^{-39})^{-3h}.
+\end{equation}
+For $0\le x\le1$ and an integer $m$ with $mx\le1/2$,
+Bernoulli's inequality gives $(1-x)^m\ge1/2$ and
+$(1+x)^{-m}\ge(1-x)^m$. Since $N<10^7(t+1)$,
+\[
+  4h\le 2^{159}(t+1),\qquad 3h\le 2^{38}(t+1).
+\]
+Each of the two loss factors in~\eqref{eq:rate} is therefore at
+least $2^{-(t+1)}$, by grouping the factors into $t+1$ blocks
+of sizes at most $2^{159}$ and $2^{38}$, respectively. We obtain $s/\ell\ge 2^{38t-122}\ge 2^t$
+for $t\ge4$. By~\eqref{eq:n},
+\[
+    n\le (256\cdot10^7 B^{12}+39)(t+1),\qquad
+    n/D_0\le(t+1)/2\le t .
+\]
+This gives the second claimed inequality.
+\end{proof}
+
+\begin{corollary}\label{cor:triple}
+The same lower bound holds for a perfectly private sharing that
+admits a sum of local trilinear forms computing
+$\sum_{i=1}^\ell a_i b_i c_i$ with all players present.
+\end{corollary}
+\begin{proof}
+For each erasure choose shares of the all-ones vector and of zero
+that agree on the erased players. Substitute their difference into
+the third argument of every local form. The forms vanish on the
+erased players and give~\eqref{eq:recombine} by trilinearity.
+\end{proof}
+
+\section{The colored graph}\label{sec:graph}
+
+We give details of the expansion estimate to fix all constants.
+The base graph is a variant of the torus expanders of Margulis~\cite{Margulis}
+and Gabber and Galil~\cite{GG}. We use the Fourier argument with shears of
+coefficient three. See Lee~\cite{Lee} for related constructions.
+
+\begin{proof}[Proof of Lemma~\ref{lem:graph}]
+Write $N=L^2$ and let the base vertices be $(\mathbb Z/L\mathbb Z)^2$.
+From every point draw an undirected edge to its image under each of
+\[
+ (x,y)\mapsto(x+1,y),\quad (x,y+1),\quad (x+3y,y),\quad (x,y+3x).
+\]
+Keep multiplicities and count a loop twice toward the degree.
+This gives a connected multigraph of degree eight.
+
+\paragraph{Balanced cuts.}
+We claim that a set of density $\rho\in[1/8,7/8]$ has at least
+$10^{-6}N$ crossing edges. Suppose otherwise. Subtract the mean from
+its indicator and divide by $\sqrt{\rho(1-\rho)}$ to obtain $f$ of
+unit norm for the uniform probability measure. For each of the four
+permutations $\pi$ and its inverse,
+\[
+                \|f-f\circ\pi\|_2^2
+                   <\frac{10^{-6}}{\rho(1-\rho)}<10^{-4}.
+\]
+Indeed the numerator before normalization is the fraction of points
+whose image is on the other side of the cut.
+
+Use the orthonormal characters
+$\exp(2\pi\mathrm i(ax+by)/L)$, with orthogonality given by
+geometric summation. Let $\mu(a,b)=|\widehat f(a,b)|^2$.
+This is a probability measure with no mass at $(0,0)$. Use centered
+representatives of frequencies and let
+$C=\{(a,b):|a|,|b|\le L/10\}$.
+Outside the first coordinate interval the phase change under the
+first translation has magnitude at least $2\sin(\pi/10)>1/2$.
+Thus the mass there is below $4\cdot10^{-4}$, and the same holds
+for the second interval. Hence $\mu(C)>0.999$.
+
+The frequency shears are $(a,b)\mapsto(a,b\pm3a)$ and
+$(a,b)\mapsto(a\pm3b,b)$. For each such permutation $\tau$,
+$|\mu(\tau S)-\mu(S)|<0.02$ for every set $S$. Indeed the difference
+of the squared norms on $S$ is bounded by the norm of the difference
+of the two Fourier vectors times the sum of their norms, which is
+less than $0.01\cdot2$.
+
+Partition the nonzero frequencies into $A=\{|a|\ge |b|\}$ and its
+complement $A'$. The two vertical shears send $A\cap C$ into disjoint
+parts of $A'$. There is no wraparound since $|b\pm3a|\le0.4L$,
+and the sign of $(b\pm3a)/a$ distinguishes the images. Likewise the
+horizontal shears send $A'\cap C$ into disjoint parts of $A$.
+It follows that
+\[
+ \mu(A')\ge2\mu(A\cap C)-0.04,\qquad
+ \mu(A)\ge2\mu(A'\cap C)-0.04 .
+\]
+Adding gives $1\ge2\mu(C)-0.08>1$, a contradiction.
+
+\paragraph{Replacement by blocks.}
+Use a block of $64$ black vertices $B_{ij}$ and $64$ white vertices
+$W_{ij}$ for each base vertex, with both indices modulo eight. In a
+block join $B_{ij}$ to
+\[
+              W_{ij},\qquad W_{i+1,j},\qquad W_{i,j+1}
+\]
+in colors $XY,XZ,YZ$, respectively. Assign the eight edges
+$B_{ii}W_{ii}$ bijectively to the eight base incidences, say in
+permutation order, with outgoing before incoming. For each base
+edge exchange the white endpoints of the two assigned edges.
+The three colors remain perfect matchings of size $64N$. A swapped
+edge between blocks cannot duplicate either unit step. For a loop
+its endpoints have distinct diagonal indices, so again there is no
+duplication.
+
+The last two colors form cycles of length 16. Before the exchanges
+each cycle using the first color also has length 16 and contains
+exactly one assigned edge, since one index is fixed on the cycle.
+Each exchange joins two distinct such cycles into one of length 32,
+even for a base loop. Blocks stay internally connected after all
+assigned edges are removed. Indeed the last two colors connect all
+black vertices of a fixed index sum. The unassigned first-color
+edges link each such sum to the preceding one, since at most two
+of the eight pairs with a given sum are diagonal. Connectivity of
+the base graph now gives connectivity of the whole graph.
+
+\paragraph{Cuts after replacement.}
+A cut of size $r<t$ splits at most $r$ blocks, by internal
+connectivity. If both sides contain at least a quarter of the
+vertices, the base set of blocks wholly on the first side has density
+between $1/4-r/N$ and $3/4$. Its boundary has size at most $r+8r$.
+Indeed every base edge between opposite intact blocks gives a
+crossing, and there are at most $8r$ incidences at split blocks.
+This contradicts $9r<10^{-6}N$ and the balanced-cut estimate.
+\end{proof}
+
+\section{Conclusion and Open Questions}
+The construction separates ordinary linear sharing from strong
+multiplication by an exponential factor, even per element of an
+arbitrarily long secret. The proof uses the bilinear
+form of each player's contribution.
+
+How much of the separation survives if each player may apply an arbitrary function
+to its two shares before an additive reconstruction? Can one obtain
+a comparable separation with a substantially larger explicit
+constant in the exponent?
+
+\begin{thebibliography}{99}
+\bibitem{BIW}
+O. Barkol, Y. Ishai and E. Weinreb.
+\href{https://doi.org/10.1007/s00145-010-9056-z}{On $d$-multiplicative secret sharing}.
+\emph{Journal of Cryptology} 23, 580--593, 2010.
+
+\bibitem{BL}
+J. Benaloh and J. Leichter.
+\href{https://doi.org/10.1007/0-387-34799-2_3}
+{Generalized secret sharing and monotone functions}.
+In \emph{CRYPTO}, 1988.
+
+\bibitem{BGIP}
+S. Buss, D. Grigoriev, R. Impagliazzo and T. Pitassi.
+\href{https://doi.org/10.1006/jcss.2000.1726}
+{Linear gaps between degrees for the polynomial calculus modulo distinct primes}.
+\emph{Journal of Computer and System Sciences}, 2001.
+
+\bibitem{Cramer}
+R. Cramer.
+\href{https://drops.dagstuhl.de/storage/15dagstuhl-seminar-reports/2002/DagSemRep.355/DagSemRep.355.pdf}
+{Linear secret sharing and efficient reconstruction of the secret from corrupted shares}.
+In \emph{Cryptography}, Dagstuhl Seminar 02391, Section 2.32, p.~19, 2002.
+
+\bibitem{CDM}
+R. Cramer, I. Damg{\aa}rd and U. Maurer.
+\href{https://iacr.org/archive/eurocrypt2000/1807/18070321-new.pdf}
+{General secure multi-party computation from any linear secret-sharing scheme}.
+In \emph{EUROCRYPT}, 2000.
+
+\bibitem{Codes}
+R. Cramer, V. Daza, I. Gracia, J. Jim\'enez Urroz, G. Leander,
+J. Mart\'i-Farr\'e and C. Padr\'o.
+\href{https://doi.org/10.1109/TIT.2008.921692}
+{On codes, matroids, and secure multiparty computation from linear
+secret-sharing schemes}. \emph{IEEE Transactions on Information
+Theory} 54, 2644--2657, 2008.
+
+\bibitem{DKM}
+I. Damg{\aa}rd, J. K{\"o}lker and P. B. Miltersen.
+\href{https://eprint.iacr.org/2012/536}
+{Secret sharing and secure computing from monotone formulae}.
+Cryptology ePrint Archive, Report 2012/536.
+
+\bibitem{Simple}
+S. F. de Rezende, O. Meir, J. Nordstr{\"o}m, T. Pitassi, R. Robere and M. Vinyals.
+\href{https://arxiv.org/abs/2001.02144}
+{Lifting with simple gadgets and applications to circuit and proof complexity}.
+arXiv:2001.02144, 2020.
+
+\bibitem{EKN}
+R. Eriguchi, N. Kunihiro and K. Nuida.
+\href{https://eprint.iacr.org/2022/1390}
+{Multiplicative and verifiably multiplicative secret sharing for multipartite adversary structures}.
+Cryptology ePrint Archive, Report 2022/1390.
+
+\bibitem{GG}
+O. Gabber and Z. Galil.
+\href{https://doi.org/10.1016/0022-0000(81)90040-4}
+{Explicit constructions of linear-sized superconcentrators}.
+\emph{Journal of Computer and System Sciences} 22, 407--420, 1981.
+
+\bibitem{Gal}
+A. G\'al.
+\href{https://web.vu.lt/mif/s.jukna/boolean/Gal-span-programs.pdf}
+{A characterization of span program size and improved lower bounds for monotone span programs}.
+\emph{Computational Complexity} 10, 277--296, 2001.
+
+\bibitem{HM}
+M. Hirt and U. Maurer.
+\href{https://doi.org/10.1007/s001459910003}
+{Player simulation and general adversary structures in perfect multiparty computation}.
+\emph{Journal of Cryptology} 13, 31--60, 2000.
+
+\bibitem{KW}
+M. Karchmer and A. Wigderson.
+\href{https://doi.org/10.1109/SCT.1993.336536}{On span programs}.
+In \emph{Structure in Complexity Theory}, 1993.
+
+\bibitem{Lee}
+J. R. Lee.
+\href{https://homes.cs.washington.edu/~jrl/papers/pdf/margulis.pdf}
+{On expanders from the action of $\mathrm{GL}(2,\mathbb Z)$}.
+Expository note, University of Washington.
+
+\bibitem{Margulis}
+G. A. Margulis.
+\href{https://www.mathnet.ru/eng/ppi925}{Explicit constructions of concentrators}.
+\emph{Problems of Information Transmission} 9, 325--332, 1973.
+
+\bibitem{Maurer}
+U. Maurer.
+\href{https://doi.org/10.1016/j.dam.2005.03.020}
+{Secure multi-party computation made simple}.
+\emph{Discrete Applied Mathematics} 154, 370--381, 2006.
+
+\bibitem{PR}
+T. Pitassi and R. Robere.
+\href{https://eccc.weizmann.ac.il/report/2017/165/}
+{Lifting Nullstellensatz to monotone span programs over any field}.
+In \emph{STOC}, 2018.
+
+\bibitem{Raz}
+A. A. Razborov.
+\href{https://people.cs.uchicago.edu/~razborov/files/comb.pdf}
+{Applications of matrix methods to the theory of lower bounds in computational complexity}.
+\emph{Combinatorica} 10, 81--93, 1990.
+
+\bibitem{Zhang}
+Z. Zhang, M. Liu, Y. M. Chee, S. Ling and H. Wang.
+\href{https://arxiv.org/abs/0812.2518}
+{Strongly multiplicative and 3-multiplicative linear secret sharing schemes}.
+In \emph{ASIACRYPT}, 2008. Extended version, arXiv:0812.2518.
+\end{thebibliography}
+
+\appendix
+\clearpage
+\section{Formal coverage}\label{app:lean}
+\raggedright
+The following Lean 4.36.0 results in the namespace
+\texttt{Strong23} give Theorem~\ref{thm:main} with its stated constants
+and the consequence for polynomial conversions. Put $C_0=6B^{64}$.
+
+\texttt{Family.explicitSeparation} constructs the family for
+$L^2\ge40000000$ and $q+1=2^{160}$. The proposition \texttt{Separates} includes a
+monotone formula and a linear sharing of size at most $C_0 n$,
+the $Q_3$ property, between $2^{\lfloor n/D_0\rfloor}$ and $2^n$ maximal corrupt sets, the lower bound $\ell\,2^{\lfloor n/D_0\rfloor}$ and
+the replication upper bound. \texttt{exponentialSeparation} gives
+unbounded $n$. For arbitrary $C,k$ and any player threshold,
+\texttt{noPolynomialConversion} gives a policy beyond that threshold
+with an input span program of size $s_0$ over any finite field.
+For every output field and finite nonempty set of secret coordinates, total
+length exceeds $C(s_0+1)^k\ell$. This last step uses mathlib's
+\texttt{tendsto\_pow\_const\_div\_const\_pow\_of\_one\_lt}.
+
+\paragraph{Construction.}
+\texttt{Expand.basePoincare} bounds $|S|(N-|S|)$ by $21N$ times
+the base boundary, using the unnormalized Fourier transform,
+\texttt{ZMod.isPrimitive\_stdAddChar}, \texttt{AddChar.sum\_eq\_zero\_of\_ne\_one}
+and \texttt{ZMod.valMinAbs\_spec}. \texttt{Expand.cuts} uses one
+representative black vertex per block. \texttt{Expand.partitions}
+certifies closed blocks of at most 16 black vertices for each pair
+of colors. This suffices for the formula without computing exact
+cycle lengths. \texttt{Matching.q3}, \texttt{Family.maximalCount}
+and \texttt{Family.playerCount} check the policy and exact counts.
+The edges of each color are indexed by their black endpoint.
+This fixes the pairing in Section~\ref{sec:witness}.
+\texttt{Matching.Partitions.correct} and \texttt{Matching.Partitions.sizeBound} check the four-level formula, counting player occurrences. \texttt{Formula.ordinary}
+constructs a linear dealer for one field element and linear recovery. \texttt{Ordinary.privateLaw}
+couples uniform coins by a permutation and \texttt{Ordinary.spanIff}
+proves the span criterion with one row per coordinate.
+\texttt{Dimensions.spanSize} bounds the columns by
+$7+6(h+1)B^{64}$ and ensures that every player labels a row.
+
+\paragraph{Lower and upper bounds.}
+\texttt{Separates.lower} allows any field with a probability mass
+function for each secret. \texttt{Private.agree} derives support
+matching from equality of the marginals on every corrupt set.
+\texttt{Matching.lower} uses \texttt{Products}, which gives one
+family of local matrices for each corrupt set, zero there and valid
+for every pair of secrets and every pair of shares in their supports. The rank proof
+uses \texttt{primeCopy}, \texttt{packedBound} and
+\texttt{globalProjection}, with mathlib's
+\texttt{AddChar.primitiveZModChar}, \texttt{Matrix.rank\_mul\_le\_left},
+\texttt{Matrix.rank\_le\_card\_width}, \texttt{Matrix.rank\_one}
+and \texttt{Fintype.prod\_sum}. \texttt{Graph.Cuts.covarianceAll}
+gives~\eqref{eq:shift} using a potential that is zero on more
+than three quarters of the vertices. The unit shift suffices for
+\texttt{Phase.violation} and \texttt{Shift.remove}, which cancel
+all complete orbits below the cutoff. \texttt{profile},
+\texttt{countBound} and \texttt{rate} give the integer estimates.
+\texttt{Family.finiteLower} gives $s\ge\ell\,2^{38t-122}$.
+\texttt{averageAndMaximum} gives the per-player consequences.
+\texttt{Separates.coordinatewise} and \texttt{Separates.triple}
+check the two reductions. \texttt{replicated} checks reconstruction,
+privacy and recombination for the upper bound.
+
+\paragraph{Scope.}
+The axiom reports for \texttt{Family.finiteLower},
+\texttt{averageAndMaximum}, \texttt{exponentialSeparation} and
+\texttt{noPolynomialConversion} list only \texttt{propext},
+\texttt{Classical.choice} and \texttt{Quot.sound}.
+The minimum instance size observation, the remarks on other
+bilinear forms and the literature comparisons are outside the
+formalization.
+\end{document}
