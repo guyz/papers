@@ -34,4 +34,8 @@ The [source comparison](Novelty.md), the interpretation of prior papers and attr
 
 ## Membership for a fixed matrix set
 
-[PrivateSampling.lean](../eventual-private-sampling/Lean/PrivateSampling.lean) imports Mathlib. Given a machine `A` with `Hard A` and a finite ordering of coordinates, `PrivateSampling.Reduction.Fixed.matrix_hull_not_re` proves that the predicate on encoded rational queries in the block embedding is not recursively enumerable. It uses `root_prim`, `fixed_hull_not_re` and `Graph.rank_hull_iff`. Existence of the machine uses the external fixed-automaton theorem of Rote. The passage to all rational matrix queries follows by the computable embedding. Run `sh check.sh` in [eventual-private-sampling](../eventual-private-sampling/) to replay this result.
+The shared [PrivateSampling.lean](../eventual-private-sampling/Lean/PrivateSampling.lean) uses the namespace `PrivateSampling.Reduction.Fixed`. Given `Hard A` for a machine `A`, `fixed_matrix_set` proves that the 1,344 matrices are rational and distinct and the rational point predicate is not recursively enumerable. Each of the 378 entries of the query may vary independently.
+
+* `inFunctionalHull` quantifies over real functions convex along all lines of rank-one direction. `slice_iff` identifies the old test on the synchronized slice.
+* `readMatrix_onto` covers all rational matrices for any enumeration of the entries. `pad_prim` supplies the primitive recursive map to those codes. `ambient_not_re` reduces the earlier block predicate `matrix_hull_not_re` to the unrestricted one.
+* [Rote's Theorem 1(b)](https://doi.org/10.4230/LIPIcs.MFCS.2025.86) supplies the existence of the machine outside Lean. Run `sh check.sh` in [eventual-private-sampling](../eventual-private-sampling/) to check the shared result.

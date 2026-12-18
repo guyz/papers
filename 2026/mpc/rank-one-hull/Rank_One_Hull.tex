@@ -72,8 +72,8 @@ to rank-one convexity, found the linear map and parabola, and
 developed the localization proof and the reduction to thirteen
 columns. Separate Codex agents checked the argument. Codex wrote
 the manuscript and formalized both the fifteen-column example
-and its projection in Lean. Codex added the fixed-hull
-recognition argument using the companion paper.
+and its projection in Lean. Codex formalized the fixed-hull
+reduction in the companion paper.
 
 \clearpage
 \pagenumbering{arabic}
@@ -766,12 +766,19 @@ are outside the formalization.
 
 
 \pa{Fixed hull}
-The companion development \cite{PS} imports Mathlib.
-Under the hard-machine hypothesis from Rote,
-\texttt{PrivateSampling.Reduction.Fixed.matrix\_hull\_not\_re}
-rules out a recursively enumerable predicate for rational blocks
-of $J$ with the specified terminal set. The proof uses the
-synchronized-slice equivalence \texttt{Graph.rank\_hull\_iff}.
-The elementary padding by zeros, and the use of the external
-automaton theorem, are described in the text.
+The companion file \texttt{PrivateSampling.lean} in \cite{PS}
+imports Mathlib. The proof in \texttt{PrivateSampling.Reduction.Fixed} uses a machine
+$A$ satisfying \texttt{Hard}. The existence of such a machine is the
+external automaton theorem of Rote. The theorem \texttt{matrix\_hull\_not\_re}
+treats rational queries in the two blocks. For the full matrix space
+\texttt{slice\_iff} identifies the restriction of the functional hull,
+\texttt{readMatrix\_onto} covers every rational matrix, and \texttt{pad\_prim}
+proves that insertion of the prescribed zeros is primitive recursive.
+The theorems \texttt{ambient\_not\_re} and \texttt{fixed\_matrix\_set} give
+non-enumerability with all $378$ entries free, for each ordering
+of the coordinates. The latter includes rationality and the count
+of $1344$ distinct matrices.
+
+\href{https://github.com/guyz/papers/tree/mpc-v3/2026/mpc/rank-one-hull}{Lean sources and verification guide}.
+
 \end{document}

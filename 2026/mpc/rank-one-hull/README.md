@@ -29,4 +29,6 @@ The project pins Lean 4.36.0 and Mathlib. The [script](check.sh) runs [exact ari
 
 The two main theorems are `Sturmfels.counterexample` and `Sturmfels.Compression.counterexample13`. The [verification guide](Verification.md) maps the paper to the formal statements. The o-minimal consequence is proved in the paper.
 
+For the additional fixed-set result in dimension $2\times189$, run `sh ../eventual-private-sampling/check.sh` from this directory. The [shared proof](../eventual-private-sampling/Lean/PrivateSampling.lean) handles arbitrary rational queries and assumes the hard automaton. The 24-point example in dimension $2\times13$ is independent of this premise.
+
 To build the paper, run `pdflatex Rank_One_Hull.tex` twice. The bibliography is included in the source.

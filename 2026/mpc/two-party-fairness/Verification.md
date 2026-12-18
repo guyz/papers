@@ -38,4 +38,10 @@ Lean proves finite probability and algebraic statements. The following steps bel
 
 ## Growing tables
 
-The separate file [Approximate.lean](Lean/Approximate.lean) imports Mathlib. In `Approximate`, `stopping` linearizes the error term. `clip` bounds the coefficient and residual from one entry of the singular basis. `release` computes the signed discrepancy from the centered identity. `refuse` bounds the effect of refusal and `survival` sums the weights. The manuscript proves the singular-basis decomposition, uniform recovery by linear programming, full asymptotic security argument and the two families. [extension.py](extension.py) checks all 682 Boolean tables with one to three rows and columns, and both families at 64 sizes.
+[Approximate.lean](Lean/Approximate.lean) imports Mathlib. In `Approximate`, `test` is the Euclidean unit-score inequality and `approx` is the Frobenius decomposition. The results hold in all finite dimensions.
+
+* `singular` applies the spectral theorem to the two Gram matrices. `expand` gives the exact expansion, including zero singular spaces. `factor` constructs coefficient matrices with entry bounds $2ijP$ and residual bound $ij\eta$ for an $i\times j$ table. `from_scores` gives explicit Frobenius bounds for nonnegative parameters. `to_scores` is the converse, using `cauchy`.
+* `center` uses the identities of `Blocks` to prove the centered decomposition and zero-mass equations. `substitute` checks distribution validity from a coordinate bound and zero total direction. `signed_mass` gives the exact stopping discrepancy. `tv` bounds the aggregate absolute error for finite substochastic output kernels and histories under the geometric survival bound. `rounded_loss` treats truncation.
+* `boolean_cell` verifies the Boolean residual algebra. Under `Vector`, `residual`, `bounded_column`, `approximate_rows`, `exact_rows` and `injective` treat the witnesses and recurrences at arbitrary sizes. [extension.py](extension.py) checks the small Boolean instances separately.
+
+The text deals with attainable score alphabets, the uniform LP algorithm, nonuniform distinguishing tests and the asymptotic computational security reduction. The finite fixed-table statements above retain their original scope.

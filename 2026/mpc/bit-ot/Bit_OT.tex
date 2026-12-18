@@ -81,7 +81,8 @@ polynomial evaluation construction and the conditional counting
 method. Separate model runs reconstructed the proofs and examined
 the effect of conditioning on public transcripts. Codex wrote
 the manuscript, checked the information constants by rational
-arithmetic and formalized parts of the argument in Lean.
+arithmetic and formalized the finite explicit bound, list estimates,
+second moments and numerical constants in Lean.
 
 \clearpage
 \pagenumbering{arabic}
@@ -559,27 +560,63 @@ transfer is symmetric}. EUROCRYPT, 2006.
 
 \appendix
 \section{Formal verification}
-The file \texttt{BitOT.lean} imports Mathlib. All names below are
-in namespace \texttt{BitOT}. The identities \texttt{reversal}
-and \texttt{transmission} check the bit delivered in the reversed
-edge and in the masked call for all choices of bits.
-Given local feasibility predicates, coordinatewise compatibility,
-agreement on opposite parts of the split and the correctness
-implication for compatible local witnesses, \texttt{rectangle}
-proves the cross-cell assertion in Lemma~\ref{lem:rectangle}.
-The theorem \texttt{deficient} derives the strict bound on the
-number of deficient blocks from the multiplicity bound for
-positive $h,n$. For nonnegative mass $p$ and sizes $m,n$,
-\texttt{small\_bin} derives $p\le240m(m^{-1})^8$ from the
-Cauchy--Schwarz estimate, the bound $5\lambda p$ on the sum of
-second moments and $n\lambda\le2m^{-8}$.
-Finally \texttt{information} combines the entropy loss, residual
-mutual information and disclosure inequalities over the reals.
+The file \texttt{BitOT.lean} imports Mathlib. All names below
+are relative to \texttt{BitOT}.
 
-These are finite implications. The protocol replay, polynomial
-construction, probability and entropy estimates that give their
-hypotheses, and asymptotic conclusions are proved in the text.
-The accompanying Python calculation checks the entropy intervals
-by rational arithmetic and tests the transfer identities.
+\pa{Explicit tables}
+\texttt{reversal} and \texttt{transmission} give the local identities.
+For a finite public transcript alphabet, \texttt{Local.prob}
+is the product of two nonnegative local weights on compatible
+records and zero elsewhere. Bob's weight includes his output.
+The equations in \texttt{Local.Private} impose the correct output
+law and equality of the two record marginals under the respective
+privacy conditions. For Bob we need this equality only on ones.
+\texttt{Local.views} derives the replay property and the two
+marginal bounds. \texttt{Trace.cross} recombines records.
+\texttt{Views.count} derives the two powers of two and applies
+\texttt{rectangle\_mass}.
+
+In \texttt{Fold}, \texttt{determinant} and \texttt{degree\_bound} treat nonzero
+polynomials whose degree powers of $g$ are distinct.
+\texttt{of\_rank} uses elimination over the field. \texttt{multiple}
+and \texttt{window} prove divisibility at each deficient window.
+\texttt{few} counts roots with multiplicity assuming distinct
+evaluation points. \texttt{no\_orthogonal} rules out two such
+families orthogonal at every block when $Mh\ge4n$.
+
+\texttt{Fold.choose\_differences} uses the leading degrees of
+pairwise differences in place of a basis. Restriction to those
+coefficients distinguishes all distinct input polynomials.
+\texttt{Fold.no\_rectangle} uses bilinearity on the differences.
+\texttt{Fold.density} subtracts a representative of each measurement
+fiber. With $kn\le m<k(n+1)$, $2^{m-kn}$ copies of each polynomial,
+a field of size $2^k$, powers of $g$ distinct through exponent
+$6hM-1$, $h,n>0$ and $Mh\ge4n$, \texttt{Local.explicit} gives
+$q\ge2m-8kh-2kM-3$ under the local probability equations.
+
+\pa{Random tables}
+\texttt{list\_count} and \texttt{list\_fraction} count tables under
+consistent prescriptions and the given description-length bound.
+In \texttt{Sampling}, \texttt{independent} and \texttt{second} use finite
+product laws. \texttt{mean\_lists} and \texttt{moment} derive the first
+and second moment estimates for nonnegative cell weights from
+their pointwise, marginal and mass bounds. \texttt{list\_cauchy}
+and \texttt{bin\_bound} use the support-size bound on each pair of
+lists. \texttt{likelihood} proves the likelihood-ratio tail estimate
+and \texttt{posterior} combines the three logarithmic bounds.
+\texttt{inverse\_mean}, \texttt{cell\_mean} and \texttt{information\_tail}
+give an expectation bound from the exceptional probability and
+the inverse moments. \texttt{Noise.constants} proves the three
+decimal intervals using Mathlib's logarithm series with 22 terms.
+\texttt{Sampling.call\_bound} converts the three information
+inequalities to the stated numerical coefficient.
+
+The text obtains the local weights and privacy equations from
+adaptive protocols, encodes binary inputs, chooses the field and
+parameters, and analyzes running time. It also supplies the conditioning and dyadic
+bin argument, the concentration estimates, the information chain
+rules for interactive transcripts and the asymptotic conclusions.
+
+\href{https://github.com/guyz/papers/tree/mpc-v3/2026/mpc/bit-ot}{Lean sources and verification guide}.
 
 \end{document}

@@ -1,6 +1,6 @@
 name = "oneBitSharingProof"
 version = "0.1.0"
-defaultTargets = ["OneBitSharing"]
+defaultTargets = ["OneBitSharing", "Syndrome"]
 
 [leanOptions]
 warningAsError = true
@@ -12,3 +12,6 @@ rev = "fc4f59e577feb1a4956671bc04ac18aaaf8cd842"
 
 [[lean_lib]]
 name = "OneBitSharing"
+
+[[lean_lib]]
+name = "Syndrome"

@@ -11891,3 +11891,91 @@ end
 #print axioms PrivateSampling.Midpoint.strict_approach
 
 #print axioms PrivateSampling.Reduction.Fixed.matrix_hull_not_re
+
+noncomputable section
+namespace PrivateSampling.Reduction.Fixed
+open MatrixTest
+
+abbrev Mat189 := Mat (Idx dim) Node
+abbrev Entry := Fin 2 × (Idx dim ⊕ Node)
+
+/-- The ordinary functional hull, tested on arbitrary ambient matrices. -/
+def inFunctionalHull (T : Out → Mat189) (B : Mat189) : Prop :=
+  ∀ f : Mat189 → ℝ, (∀ U D : Mat189, D.rank = 1 →
+    ConvexOn ℝ Set.univ (fun t : ℝ => f (U + t • D))) →
+      ∀ r : ℝ, (∀ z, f (T z) ≤ r) → f B ≤ r
+
+lemma slice_iff (A : Machine) (x : Idx dim → ℝ) (y : Node → ℝ) :
+    inFunctionalHull (matrices A) (pt x y) ↔ MatrixTest.Hull (graph A).terminals x y := by
+  constructor
+  · intro h f hf ht
+    apply h f (rc_iff.mp hf) 0
+    intro z
+    exact ht _ (by rw [(graph A).terminal_range]; exact ⟨z,rfl⟩)
+  · intro h f hf r ht
+    have h' : RC (fun B => f B - r) := by
+      intro U V link a b ha hb hab
+      have H := rc_iff.mpr hf link ha hb hab
+      dsimp only
+      linarith [congrArg (fun t : ℝ => t*r) hab]
+    apply sub_nonpos.mp
+    refine h _ h' ?_
+    rw [(graph A).terminal_range]
+    rintro _ ⟨z,rfl⟩
+    exact sub_nonpos.mpr (ht z)
+
+def readMatrix {n : ℕ} (e : Fin n ≃ Entry) (v : Fin n → RatCode) : Mat189 :=
+  Matrix.of fun i j => realVec v (e.symm (i,j))
+
+lemma readMatrix_onto {n : ℕ} (e : Fin n ≃ Entry) (B : Mat189) (hr : ∀ i j, IsR (B i j)) :
+    ∃ t, readMatrix e t = B := by
+  unfold IsR at hr
+  choose a ha using hr
+  obtain ⟨t,ht⟩ := readVec_surjective (fun j => a (e j).1 (e j).2)
+  refine ⟨t, ?_⟩
+  ext i j
+  simp [readMatrix,realVec,ht,ha]
+
+lemma pad_prim {n m : ℕ} (e : Fin n ≃ Entry) (d : Fin m ≃ Idx dim ⊕ Node) :
+    ∃ F : (Fin m → RatCode) → Fin n → RatCode, Primrec F ∧
+      ∀ t, readMatrix e (F t) = pt (query d t).1 (query d t).2 := by
+  let f (t : Fin m → RatCode) (k : Fin n) : ℚ :=
+    Sum.elim (fun i => if (e k).1 = 0 then readVec t (d.symm (.inl i)) else 0)
+      (fun j => if (e k).1 = 1 then readVec t (d.symm (.inr j)) else 0) (e k).2
+  have hf (k : Fin n) : HasCode fun t => f t k := by
+    unfold f
+    cases (e k).2 <;> simp only [Sum.elim_inl,Sum.elim_inr] <;>
+      split <;> first | exact HasCode.coord _ | exact HasCode.const _
+  obtain ⟨F,hF,rF⟩ := HasCode.vec (f:=f) hf
+  refine ⟨F,hF,fun t => ?_⟩
+  ext i j
+  fin_cases i <;> cases j <;> simp [readMatrix,realVec,rF,f,pt,query]
+
+theorem ambient_not_re (A : Machine) (ha : Hard A) {n : ℕ} (e : Fin n ≃ Entry) :
+    ¬ REPred fun v => inFunctionalHull (matrices A) (readMatrix e v) := by
+  intro h
+  let d := (Fintype.equivFin (Idx dim ⊕ Node)).symm
+  obtain ⟨F,hF,hpad⟩ := pad_prim e d
+  have hcomp : REPred fun t => inFunctionalHull (matrices A) (readMatrix e (F t)) :=
+    Partrec.comp h hF.to_comp
+  apply matrix_hull_not_re A ha d
+  exact hcomp.of_eq fun t => by rw [hpad,slice_iff]
+
+/-- All 378 entries of the rational query are free. The finite support is fixed. -/
+theorem fixed_matrix_set (A : Machine) (ha : Hard A) :
+    Fintype.card (Idx dim ⊕ Node) = 189 ∧ Fintype.card Entry = 378 ∧
+    ∃ T : Out → Mat189, Function.Injective T ∧ Nat.card (Set.range T) = 1344 ∧
+      (∀ z i j, IsR (T z i j)) ∧
+      ∀ e : Fin 378 ≃ Entry, ¬ REPred fun t => inFunctionalHull T (readMatrix e t) := by
+  refine ⟨columns,?_,matrices A, matrices_injective A,matrices_card A,matrices_rat A,
+    fun e => ambient_not_re A ha e⟩
+  rw [Fintype.card_prod,Fintype.card_fin,columns]
+
+end PrivateSampling.Reduction.Fixed
+end
+
+#print axioms PrivateSampling.Reduction.Fixed.slice_iff
+#print axioms PrivateSampling.Reduction.Fixed.readMatrix_onto
+#print axioms PrivateSampling.Reduction.Fixed.pad_prim
+#print axioms PrivateSampling.Reduction.Fixed.ambient_not_re
+#print axioms PrivateSampling.Reduction.Fixed.fixed_matrix_set

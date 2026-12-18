@@ -6,7 +6,9 @@ Guy Zyskind · University of Miami
 
 Every monotone access structure on $n$ players rejecting the empty coalition admits perfect sharing of one bit with total fixed binary length at most $(9/7)^n 2^{o(n)}$. The public description and dealer computation are unrestricted.
 
-The [first version](https://github.com/guyz/papers/tree/mpc-v1/2026/mpc/one-bit-sharing) proved an exponent of 0.464. This revision reuses its conditional sampling argument and introduces a common syndrome for the entire view. The improved rate is proved on paper. Lean covers the earlier theorem and individual steps of the new proof.
+The [first version](https://github.com/guyz/papers/tree/mpc-v1/2026/mpc/one-bit-sharing) proved an exponent of 0.464. This revision reuses its conditional sampling argument and introduces a common syndrome for the entire view.
+
+Lean checks reconstruction, joint privacy of the restricted view, random rank and covering bounds, and the real optimization giving $\log_2(9/7)<0.362571$. The [guide](Verification.md) distinguishes this from the complete earlier theorem for exponent 0.464.
 
 ## Reproduce
 

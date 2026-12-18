@@ -75,7 +75,7 @@ OpenAI's GPT-6.3 Astra developed the conditional sampling method
 and the construction using syndromes. Separate model runs examined
 the privacy and cost arguments. Codex wrote the paper, simplified
 the covering proof and checked the numerical certificate by exact
-arithmetic. Codex formalized parts of the new argument in Lean.
+arithmetic. Codex formalized joint privacy and the real split bound in Lean.
 The earlier Lean development verifies the conditional sampling
 argument and the previous exponent of $0.464$.
 
@@ -591,18 +591,38 @@ arithmetic for the three intervals and test small instances of
 restriction and syndrome decoding. The asymptotic proof is given
 in Sections~3--5.
 
-The additional file \texttt{Syndrome.lean} imports Mathlib. In
-namespace \texttt{Syndrome}, \texttt{lift\_zero} gives the extension
-of a restricted zero sum given commuting projections and retractions.
-Given unique solvability on admissible supports, \texttt{common}
-identifies the same missing set at all visible rows.
-\texttt{suppress} and \texttt{missing} check the two cases of the
-diagonal coefficient. Given equal joint masses for the two key
-values at each observation, \texttt{privacy} proves invariance of
-every test of a view derived from that observation and the masked
-bit. The theorem \texttt{prices} checks all nine integer inequalities
-for the entropy and endpoint tests. The sampling of restricted
-tables, the assembly of the view, covering and the analytic
-minimization are arguments in the paper.
+The file \texttt{Syndrome.lean} imports \texttt{OneBitSharing}.
+In \texttt{Syndrome}, \texttt{lift\_zero} extends a zero sum along
+commuting retractions. \texttt{uniform\_image} and \texttt{restrict\_uniform}
+prove the uniform image and affine restriction laws given
+surjectivity on the kernels. \texttt{failed\_and} proves independence
+of any proper subset of an additive split.
+
+For the source, \texttt{tilted} uses \texttt{BitShare.Tilt.conditional}
+with the diagonal, cross and weighted balance conditions.
+\texttt{authorized} proves reconstruction using disjointness of the
+chosen supports. Given injectivity and solvability on admissible
+supports, \texttt{common} identifies one missing set. \texttt{forbidden}
+then proves equality against every test of the joint array of
+visible measurements and accessible headers. \texttt{Source.sufficient}
+and \texttt{Source.joint} factor the entire array through one masked
+bit, one observation and the remaining independent tapes.
+
+\texttt{full\_rank} bounds the probability of a nonempty zero column
+sum for a uniform binary matrix. \texttt{covering} gives a simultaneous
+cover if the sum of the failure bounds is below one.
+\texttt{Price.continuous\_prices} proves the three interval bounds
+by differentiation. \texttt{Price.support} handles all real slopes.
+\texttt{Price.optimal\_split} uses Mathlib's compact convex separation
+and concavity of binary entropy to bound both charges in natural
+units by $\ln(9/7)$. \texttt{Price.exponent} proves the stated
+strict decimal inequality in bits.
+
+The paper supplies the translation to the low-degree table
+representation, the composition of these delivery procedures
+into shares, the counting of profiles and physical bits, and
+the rounding and asymptotic estimates for the improved rate.
+
+\href{https://github.com/guyz/papers/tree/mpc-v3/2026/mpc/one-bit-sharing}{Lean sources and verification guide}.
 
 \end{document}

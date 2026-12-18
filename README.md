@@ -23,7 +23,7 @@ I worked with AI models on a list of open problems in secure multiparty computat
 | [Statistical and Perfect Privacy in Two-Party Sampling](https://github.com/guyz/papers/tree/main/2026/mpc/statistical-private-sampling) | [Basu et al.](https://www.cs.purdue.edu/homes/hmaji/papers/FOCS%3ABKMN25.pdf) asked whether arbitrarily small privacy error implies perfect privacy. | **No.** For a positive $3\times3$ table with nine outputs, the exact law is achievable at error $\varepsilon$ in $O(\log(1/\varepsilon))$ bits. Even the expected message count must grow logarithmically. Perfect privacy is impossible with almost-sure termination. | — |
 | [Bit Oblivious Transfer Lower Bounds for Explicit and Random Functions](https://github.com/guyz/papers/tree/main/2026/mpc/bit-ot) | How many bit transfers are necessary for two $m$-bit inputs under perfect passive privacy with one output recipient? [Aggarwal et al.](https://eprint.iacr.org/2026/3038) proved about $1.262m$ for almost all functions. | An explicit polynomial-time family requires **$2m-O(\sqrt{m\log m})$** transfers. Almost all truth tables require **$3.006085032014m-O(\log m)$**, counting calls in either direction with free public interaction. | — |
 
-[Twelve preprints and proofs](2026/mpc/) · [Download the collection](https://github.com/guyz/papers/releases/download/mpc-v2/MPC-Preprints-v2.zip) · [Three open problems](2026/mpc/#three-open-problems)
+[Twelve preprints and proofs](2026/mpc/) · [Download the collection](https://github.com/guyz/papers/releases/download/mpc-v3/MPC-Preprints-v3.zip) · [Lean verification](2026/mpc/Verification.md) · [Three open problems](2026/mpc/#three-open-problems)
 
 ### Improved Constants for Elliptic Curve Discrete Logarithms
 

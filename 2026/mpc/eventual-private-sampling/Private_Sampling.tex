@@ -87,7 +87,7 @@ the argument using separately convex functions and derived the
 seven-task mixture and communication bounds. Codex wrote the paper.
 Separate Codex agents reviewed the proofs, identified the consequence
 for laminate recognition and formalized the reduction in Lean.
-Codex extracted and formalized the fixed-hull corollary.
+Codex formalized unrestricted matrix membership.
 
 \clearpage
 \pagenumbering{arabic}
@@ -1143,13 +1143,19 @@ The theorem \texttt{Graph.prescribed\_iff} uses the actual
 barycenter and Jensen tests along all directions of matrix rank one.
 The theorem \texttt{Reduction.Fixed.undecidable\_laminates} checks
 distinctness, rationality and the promise on the weights.
-For Corollary~\ref{cor:point}, \texttt{Reduction.Fixed.matrix\_hull\_not\_re}
-combines \texttt{root\_prim}, \texttt{fixed\_hull\_not\_re}
-and \texttt{Graph.rank\_hull\_iff}. Given the same hard machine,
-it rules out a recursively enumerable predicate on rational codes
-for the two blocks of the query. The off-block entries are zero.
-Padding the query by these zeros gives the unrestricted statement.
-The literature comparison is separate from the formal proof.
+The proof in \texttt{PrivateSampling.Reduction.Fixed} uses a machine
+$A$ satisfying \texttt{Hard}. The existence of such a machine is the
+external automaton theorem of Rote. The theorem \texttt{matrix\_hull\_not\_re}
+treats rational queries in the two blocks. For the full matrix space
+\texttt{slice\_iff} identifies the restriction of the functional hull,
+\texttt{readMatrix\_onto} covers every rational matrix, and \texttt{pad\_prim}
+proves that insertion of the prescribed zeros is primitive recursive.
+The theorems \texttt{ambient\_not\_re} and \texttt{fixed\_matrix\_set} give
+non-enumerability with all $378$ entries free, for each ordering
+of the coordinates. The latter includes rationality and the count
+of $1344$ distinct matrices.
+
+\href{https://github.com/guyz/papers/tree/mpc-v3/2026/mpc/eventual-private-sampling}{Lean sources and verification guide}.
 
 \clearpage
 \section{Finite laminates and fixed hulls}\label{sec:laminate}

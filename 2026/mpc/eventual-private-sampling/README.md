@@ -10,6 +10,8 @@ The proof uses [Rote's fixed-automaton theorem](https://doi.org/10.4230/LIPIcs.M
 
 For a fixed set of 1,344 rational $2\times189$ matrices, membership of a rational point in the functional rank-one convex hull is not computably enumerable. This question specifies the point alone. The result uses [Rote’s fixed-automaton theorem](https://doi.org/10.4230/LIPIcs.MFCS.2025.86). See also the [24-point example](../rank-one-hull/).
 
+The fixed-hull proof now covers arbitrary rational matrices with 378 free entries. The existence of the hard automaton remains an explicit external premise.
+
 ## Reproduce
 
 Run pdfLaTeX three times on the LaTeX source. The bibliography is included. For the mathematical checks install [Elan](https://github.com/leanprover/elan), Git and Python 3.10 or later and run the following in this directory.

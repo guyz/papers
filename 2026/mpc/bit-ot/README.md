@@ -8,6 +8,8 @@ For Boolean functions of two $m$-bit inputs we bound the number of ideal bit obl
 
 [Aggarwal, Gupta, Mukherjee, Nguyen and Obremski](https://eprint.iacr.org/2026/3038) give the earlier almost-all lower bound of about $1.262m$ in this model.
 
+Lean proves the explicit finite bound $q\ge 2m-8kh-2kM-3$ from the local probability and privacy equations. For random functions it covers compatible list counts, the product-sampling second moment and the decimal constant. The [verification guide](Verification.md) identifies the protocol, information and asymptotic arguments supplied by the paper.
+
 ## Reproduce
 
 Run `sh check.sh` with Python 3.10 or later, Git and Elan. The first run may fetch the pinned Lean 4.36.0 toolchain, Mathlib and its build cache. The script runs the exact arithmetic checks, compiles the Lean sources with warnings treated as errors, checks the axiom reports and replays the exports with Lean and Nanoda. Run pdfLaTeX three times on the single LaTeX source to rebuild the paper.

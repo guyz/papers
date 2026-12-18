@@ -79,7 +79,8 @@ OpenAI's GPT-6.3 Astra developed the nine-output construction and
 the quantitative obstruction. Separate model runs reconstructed
 the posterior argument and gave a version with a fixed input prior.
 Codex wrote the manuscript, checked the probabilities by exact
-arithmetic and formalized parts of the argument in Lean.
+arithmetic and formalized the separation and both communication
+bounds in Lean. The formalization led to a shorter repair step.
 
 \clearpage
 \pagenumbering{arabic}
@@ -104,7 +105,7 @@ Section~\ref{sec:model}.
 \begin{enumerate}
 \item For $0<\eps<1/2$ there is a protocol with exact agreement,
 the exact prescribed law and worst-input simulation error at
-most $\eps$, using at most $2\ceil{\log_2(9/\eps)}+11$ bits.
+most $\eps$, using at most $2\ceil{\log_2(9/\eps)}+9$ bits.
 \item Every protocol of error at most $\eps$ uses
 $\Omega(\log(1/\eps))$ expected messages under independent uniform
 inputs as $\eps\downarrow0$. This holds even if agreement and the
@@ -123,7 +124,7 @@ and a sequence of intermediate pairs converging to the uniform
 prior. Starting at the $N$th intermediate pair, one can reach the
 terminals in $O(N)$ messages. From the prior the parties can reach
 that starting pair with probability $1-O(2^{-N})$. On the remaining
-branch they disclose their inputs and repair the distribution.
+branch Alice discloses her input so that Bob can repair the law.
 
 Why can no protocol remove that rare branch? In coordinates centered
 at the prior, exact privacy would force the two posteriors to stay
@@ -290,11 +291,11 @@ from the final splits.
 
 Write $G^{\rm good}$ for the conditional output subprobabilities
 of these successful leaves. Bayes' rule and \eqref{eq:table} give
-$G^{\rm good}_z(a,b)\le G_z(a,b)$ entrywise. On failure the parties
-exchange their inputs. Alice samples from the row of
-$G-G^{\rm good}$ normalized by its sum and sends Bob the label.
-A zero row cannot fail on those inputs. Both parties output the
-label. This procedure gives the exact law on every input.
+$G^{\rm good}_z(a,b)\le G_z(a,b)$ entrywise. On failure Alice
+sends her input to Bob. He now knows both inputs, so he can sample
+from the corresponding row of $G-G^{\rm good}$ normalized by its
+sum. He announces the label and both parties output it. A zero
+row cannot fail on those inputs. This procedure gives the exact law on every input.
 
 Given an ideal label $z$, the simulator selects each successful
 transcript $t$ of that label with probability $\sigma_t/\lambda_z$.
@@ -310,11 +311,12 @@ pair, which is at most nine times the prior failure probability.
 
 The two initial choices and each ordinary split are binary.
 There are at most two choices per stage and one final resolving
-bit. On failure the inputs take two bits each and the label four.
-Alice sends at most
-$N+2$ bits and Bob at most $N+2$ on a successful path. On failure
-they send at most seven and three, respectively. In total
-$2N+11$ bits suffice. Taking $N=\ceil{\log_2(9/\eps)}$ proves
+bit. On a successful path each party sends at most $N+2$ bits.
+On failure Alice uses two further bits to send her input and Bob
+uses four to announce one of nine labels. Including the initial
+choices, Alice then sends at most three bits and Bob at most five.
+Thus $2N+3$ bits for the tree and six for repair give the uniform
+bound $2N+9$. Taking $N=\ceil{\log_2(9/\eps)}$ proves
 the upper bound.
 
 \section{Why expected communication must diverge}
@@ -408,24 +410,66 @@ randomized two-party computation}. Hexagon 2612.03590, 2026.
 
 \appendix
 \section{Formal verification}
-The file \texttt{SamplingGap.lean} imports Mathlib. In namespace
-\texttt{SamplingGap}, \texttt{split} checks the cancellation in
-\eqref{eq:split} and \texttt{masses} gives all four exit masses
-and the continuation mass for $0<q\le1/4$.
-\texttt{charge} is the scalar positive-part inequality used for
-one split. For real sequences of expectations, given the initial
-value zero and the recursion with additive error $\delta$,
-\texttt{iterate\_bound} proves $(5^t-1)\delta/4$ as an upper bound.
-\texttt{tail\_bound} adds the assumed finished-mass inequality
-$1/2-\delta\le\Pr[T>t]+\E V_t+\delta$.
-\texttt{no\_exact} proves the contradiction for zero error and
-tails tending to zero. These results use elementary ordered-field
-arithmetic, induction and convergence in Mathlib.
+\small
+The file \texttt{SamplingGap.lean} imports \texttt{PrivateSampling}
+from the companion paper~\cite{PS}. We use its finite transcript
+cuts, \texttt{Protocol.cut\_error} for the posterior estimate,
+and \texttt{tape\_perfect\_iff} for measurable private tapes.
+The following names are in \texttt{SamplingGap.Nine}.
 
-The realization of the splits, the infinite series, the comparison
-of views, the posterior estimate and the probabilistic derivation
-of the hypotheses are proved in the paper. A separate rational
-calculation checks the table, the potentials at the marks and
-the first 64 truncations on all nine input pairs.
+\pa{The obstruction}
+\texttt{model}, \texttt{floor} and \texttt{marks} check the nine labels,
+the bound $1/160$ and the two potentials at every mark.
+The proof uses unnormalized marginals. \texttt{next\_step} and
+\texttt{report\_step} handle a message and the final output.
+\texttt{keep} and \texttt{growth} compare two finite cuts. They charge
+omitted probability mass at the deeper cut and allow countable
+message alphabets. \texttt{terminal} controls both potentials by
+posterior error and \texttt{axis} bounds the mass on the axes using
+simulation. For any terminating protocol with simulation error
+$\eps$, \texttt{tail} proves that the probability missing from a
+finite cut at depth $n$ is at least
+\[
+  1/2-(48150002+48150000\cdot 5^{n+1})\eps .
+\]
+The extra step accounts for reporting the output. \texttt{depth\_cost}
+gives the truncated lower estimate when the subtracted term is at
+most $1/4$. \texttt{impossible} and \texttt{tape\_impossible} rule out
+perfect privacy for the specified table.
+
+\pa{The construction}
+\texttt{construction} gives a binary posterior tree of depth at
+most $2N+3$ for every $N$. \texttt{recurrence}, \texttt{dominated},
+\texttt{total} and \texttt{deficit} use the two parity classes of the
+geometric tails. \texttt{implement} gives the input-dependent
+probability for one split at a positive prior. \texttt{matching}
+checks the simulator weights given the successful masses.
+\texttt{arbitrarily\_small} combines the trees with exact row repair
+and arbitrarily small residual mass on every input.
+
+\pa{Protocols and views}
+\texttt{compile} implements each tree as a binary protocol.
+On failure \texttt{Plan.fallback} transmits Alice's input
+and uses \texttt{Plan.draw} for Bob's four-bit draw.
+\texttt{Plan.Ready.exact\_law} proves the diagonal joint law
+and \texttt{Plan.Ready.secure} proves simulation using the matched
+mass at each leaf. The companion theorem
+\texttt{Protocol.to\_tape\_sharp} preserves the error.
+For $\eps>0$, \texttt{binary\_tapes} gives the bit bound,
+exact law and security of both tape views. The theorem
+\texttt{nine\_outputs} combines rationality, positivity and the
+separation. The implementation uses independent uniform real tapes.
+Conversion of local rational draws to fair coins is left to the text.
+
+\pa{Expected communication}
+For $0<\eps\le 5^{-30}$, \texttt{logarithmic} lower bounds a
+finite sum of lengths weighted by terminal probabilities.
+For countable alphabets,
+\texttt{expected\_messages} gives the bound
+$\log_5(1/\eps)/16$ on such a sum for the actual tape events,
+under uniform independent inputs, almost-sure termination
+and simulation. This allows infinite expectation.
+
+\href{https://github.com/guyz/papers/tree/mpc-v3/2026/mpc/statistical-private-sampling}{Lean sources and verification guide}.
 
 \end{document}

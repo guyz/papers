@@ -79,6 +79,8 @@ two Boolean families. Separate Codex agents examined both
 simulations and formalized the fixed-table games and error bounds
 in Lean. Codex wrote the manuscript, checked the examples and
 derived the growing-domain score formulation using singular vectors.
+Codex formalized the quantitative decomposition, release error
+and the recurrences for both families.
 
 \clearpage
 \pagenumbering{arabic}
@@ -954,23 +956,34 @@ and the comparison with the literature are separate arguments.
 The numerical example has an independent exact arithmetic check.
 
 \pa{Growing tables}
-Theorem~\ref{thm:growth} uses the finite stopping estimate and
-the release identities above. The singular-value argument, uniform
-linear programming, asymptotic bounds and both families are proved
-in the text. The supplementary arithmetic check tests the residual
-formula on all Boolean tables of dimensions at most three and
-the witnesses in both families for $1\le n\le64$.
+The file \texttt{Approximate.lean} imports Mathlib. In
+\texttt{Approximate}, \texttt{singular} applies the spectral theorem
+to $CC^\top$ and, with $D^\top$ in place of $C$, to $D^\top D$.
+\texttt{factor} applies the score bound for all Euclidean unit vectors
+and nonnegative $P,\eta$. It constructs $S,R,Z$ with the exact
+identity in~\eqref{eq:approx}. For $N$ of size $i\times j$,
+the absolute entry bounds are $2ijP$ for $S,R$ and $ij\eta$ for
+$Z$. \texttt{from\_scores} converts them to Frobenius bounds and
+\texttt{to\_scores} proves the converse by Cauchy--Schwarz.
 
-In \texttt{Approximate.lean}, which imports Mathlib, namespace
-\texttt{Approximate} contains five auxiliary results.
-\texttt{stopping} linearizes the stopping estimate for a score
-bound in $[0,1]$. Given the entrywise hypothesis in the singular
-bases and nonnegative parameters, \texttt{clip} constructs a
-coefficient bounded by $2P$ for the larger singular value, with
-residual at most $\eta$. Given the centered decomposition,
-\texttt{release} computes the signed residual after multiplying
-by $1+r$. For a refusal probability in $[0,1]$ and nonnegative
-scale, \texttt{refuse} bounds its effect on one mass difference.
-\texttt{survival} sums the finite geometric weights.
+\texttt{center} derives the projected identity and zero block sums
+from the marginal and reinsertion equations in \texttt{Blocks}.
+\texttt{substitute} checks a perturbation of total mass zero under
+the stated coordinate bound. \texttt{signed\_mass} computes the
+residual at one release. \texttt{tv} sums the absolute discrepancy
+over any finite number of rounds, given substochastic refusal
+and output kernels and the geometric bound on surviving history
+mass. \texttt{rounded\_loss} bounds the truncation error.
+
+For the Boolean examples, \texttt{boolean\_cell} checks the residual
+formula. In \texttt{Approximate.Vector}, \texttt{residual} and
+\texttt{bounded\_column} give the column witnesses at every size.
+\texttt{approximate\_rows} proves the telescoping identity.
+\texttt{exact\_rows} and \texttt{injective} verify the recurrence and trivial
+kernel after adding the singleton. The paper gives the passage
+to attainable score alphabets, the uniform algorithm by linear
+programming, and the computational and asymptotic security arguments.
+
+\href{https://github.com/guyz/papers/tree/mpc-v3/2026/mpc/two-party-fairness}{Lean sources and verification guide}.
 
 \end{document}

@@ -2,9 +2,14 @@
 
 ## Revised construction
 
-[Lean/Syndrome.lean](Lean/Syndrome.lean) imports Mathlib. In `Syndrome`, `lift_zero` proves the kernel extension given retractions commuting with projection. `common` uses injectivity and existence on the admissible supports. `suppress` and `missing` check the coefficient predicates. `privacy` proves equality against arbitrary joint-view tests under the fair-key hypothesis. `prices` proves the three entropy comparisons and six endpoint inequalities over the integers.
+[Syndrome.lean](Lean/Syndrome.lean) imports [OneBitSharing.lean](Lean/OneBitSharing.lean). The new names below are in `Syndrome`. Run `sh check.sh` for both developments.
 
-[extension.py](extension.py) checks the price intervals and small instances of restriction and syndrome decoding. The distribution of the restricted tables, the complete protocol, the cover, convex separation and rounding for the new exponent are proved in the manuscript. `sh check.sh` checks the extension and the earlier development below.
+* `lift_zero` extends restricted zero sums given commuting retractions. `uniform_image` and `restrict_uniform` give the image of uniform kernel randomness under a surjective restriction, including affine translations. `failed_and` proves privacy for any proper subset of an additive sharing.
+* `tilted` uses `BitShare.Tilt.conditional`, assuming diagonal and cross conditions and weighted balance of the bit map. `authorized` proves reconstruction for a designated pair. `common` uses injectivity and existence on the admissible supports. `Source.sufficient` and `Source.joint` prove the factorization and joint law under independent source draws. `forbidden` applies them to all visible rows and accessible columns when no designated pair lies inside the coalition.
+* `full_rank` bounds the probability of a nonempty zero sum among uniform binary columns. `covering` finds simultaneous coverage when the sum of the miss bounds is below one.
+* `Price.continuous_prices` treats the interiors and endpoints of the three intervals. `Price.support` proves the supporting inequalities for arbitrary slopes. `Price.intersection` uses compact convex separation in three dimensions. `Price.optimal_split` bounds both charges for each real density, using natural logarithms and Mathlib's concavity of binary entropy. `Price.exponent` verifies $\log_2(9/7)<0.362571$.
+
+The revised argument in the manuscript combines the source and low-degree representations with formula delivery, counts profiles and encoded share lengths, and rounds the optimizer. The full quantified policy theorem below concerns the earlier rate. [extension.py](extension.py) checks the integer bounds and small instances.
 
 ## First version with exponent 0.464
 
