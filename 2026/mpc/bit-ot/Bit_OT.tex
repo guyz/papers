@@ -81,8 +81,9 @@ polynomial evaluation construction and the conditional counting
 method. Separate model runs reconstructed the proofs and examined
 the effect of conditioning on public transcripts. Codex wrote
 the manuscript, checked the information constants by rational
-arithmetic and formalized the finite explicit bound, list estimates,
-second moments and numerical constants in Lean.
+arithmetic and formalized the finite explicit bound and the
+random-table theorem for adaptive protocols in Lean. It uses second
+moments and permutations of the transfer edges.
 
 \clearpage
 \pagenumbering{arabic}
@@ -611,12 +612,68 @@ decimal intervals using Mathlib's logarithm series with 22 terms.
 \texttt{Sampling.call\_bound} converts the three information
 inequalities to the stated numerical coefficient.
 
-The text obtains the local weights and privacy equations from
-adaptive protocols, encodes binary inputs, chooses the field and
-parameters, and analyzes running time. It also supplies the conditioning and dyadic
-bin argument, the concentration estimates, the information chain
-rules for interactive transcripts and the asymptotic conclusions.
+\pa{From records to the random-table bound}
+\texttt{Random.typical} fixes the compatibility graphs before
+choosing the table. For all sufficiently large $m$, the fraction
+of tables excluded is at most $(4m+1)2^{-3m}$. For every other
+table, every call count $q$ and every finite instance of
+\texttt{Random.Records}, \texttt{Random.Records.calls} proves
+\[
+                  2m-16\log_2 m-C\le q\kappa
+\]
+with an absolute constant $C$. The exceptional set in
+\texttt{Random.random\_tables} uses lists of length at most the
+number of cells. Longer lists satisfy the claimed sparsity
+automatically. \texttt{Random.sparse\_lists} passes from replay
+at a common transcript to the list bound for conditioned samples.
 
-\href{https://github.com/guyz/papers/tree/mpc-v3/2026/mpc/bit-ot}{Lean sources and verification guide}.
+\pa{Adaptive protocols}
+\texttt{Random.OT.adaptive} proves the same bound directly for
+the protocols of Section~\ref{sec:model}. In \texttt{Random.OT},
+\texttt{Protocol} starts with independent finite local seeds
+including the uniform inputs. The type \texttt{Runs} records
+local histories as partitions. A public action refines the
+transcript by a function of the speaker's history. An unused
+call position takes a public direction and local arguments,
+then adds the received bit to the receiver's history. We use
+the padded form with $q$ calls and fixed public speaking slots,
+allowing silence. Correctness requires Bob's history to determine
+the entry. \texttt{Private} expresses passive privacy by tests
+of the complete history on each allowed input and output fiber.
+
+\texttt{correct} and \texttt{local\_wire} check recovery of the
+logical record and locality of the mask messages. The reverse
+orientation shifts the edge index by one. For fixed logical
+arguments the public triple is a permutation of the eight edges
+(\texttt{permutes}). Each endpoint can be recovered from its
+own logical record and this triple (\texttt{recover}).
+\texttt{expand}, \texttt{simulation} and \texttt{privacy} therefore
+give an interactive transcript and both posterior identities.
+\texttt{Protocol.replay} mixes compatible executions at a common
+transcript. \texttt{ratio}, \texttt{uniform}, \texttt{tip\_law}
+and \texttt{channel} derive the initial density ratio, the law
+of $W$ and the conditional noise products from independent edges
+and noise. \texttt{Protocol.records} assembles the instance of
+\texttt{Random.Records}.
+
+In \texttt{Sampling.Space}, \texttt{conditioning} uses a likelihood
+ratio with expectation at most one. \texttt{transcript} and
+\texttt{residual} bound the conditional information through the
+public messages. \texttt{dyadic} derives the cell weights and both
+marginal estimates and handles the two bin sizes. \texttt{count}
+sums the bins and bounds the discarded tail.
+\texttt{Channel.variance} and \texttt{diffuse} use second moments.
+The formal proof needs only an $O(1/m)$ exceptional probability,
+since the tail charge is linear in $m$. It takes posterior cutoff
+$m^{-8}$ and uses the mean posterior before observing $W$.
+For example, $\mathbb E[\Pr(X\mid Y,Z)]$ at the realized input is at most
+$2/2^m$ by counting the output fibers for each $Y$.
+Thus it needs no separate balance condition on the columns.
+\texttt{Random.Records.leak} bounds disclosure to finish the argument.
+
+For explicit tables the text also supplies the encoding of binary
+inputs, the choices of field and parameters, and the running time.
+
+\href{https://github.com/guyz/papers/tree/mpc-v4/2026/mpc/bit-ot}{Lean sources and verification guide}.
 
 \end{document}

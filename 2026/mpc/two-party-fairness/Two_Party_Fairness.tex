@@ -79,8 +79,8 @@ two Boolean families. Separate Codex agents examined both
 simulations and formalized the fixed-table games and error bounds
 in Lean. Codex wrote the manuscript, checked the examples and
 derived the growing-domain score formulation using singular vectors.
-Codex formalized the quantitative decomposition, release error
-and the recurrences for both families.
+Codex formalized the family criterion, the stopping and release
+estimates, and the conditional security reduction.
 
 \clearpage
 \pagenumbering{arabic}
@@ -956,7 +956,7 @@ and the comparison with the literature are separate arguments.
 The numerical example has an independent exact arithmetic check.
 
 \pa{Growing tables}
-The file \texttt{Approximate.lean} imports Mathlib. In
+The file \texttt{Approximate.lean} imports \texttt{Fairness}. In
 \texttt{Approximate}, \texttt{singular} applies the spectral theorem
 to $CC^\top$ and, with $D^\top$ in place of $C$, to $D^\top D$.
 \texttt{factor} applies the score bound for all Euclidean unit vectors
@@ -980,10 +980,57 @@ formula. In \texttt{Approximate.Vector}, \texttt{residual} and
 \texttt{bounded\_column} give the column witnesses at every size.
 \texttt{approximate\_rows} proves the telescoping identity.
 \texttt{exact\_rows} and \texttt{injective} verify the recurrence and trivial
-kernel after adding the singleton. The paper gives the passage
-to attainable score alphabets, the uniform algorithm by linear
-programming, and the computational and asymptotic security arguments.
+kernel after adding the singleton.
 
-\href{https://github.com/guyz/papers/tree/mpc-v3/2026/mpc/two-party-fairness}{Lean sources and verification guide}.
+\pa{Uniform bounds and release}
+\texttt{Six.quantize} and \texttt{Six.stop} apply the six stopping
+comparisons to dyadic scores. The grid rounds down after translation
+by one. The absolute error per coordinate is at most $2^{-\lambda}$.
+\texttt{uniform} turns negligible error for every sequence of labels
+into a common bound. \texttt{Six.necessity} assumes a polynomial
+number of slots and negligible discrepancies for these labeled
+honest and ideal score comparisons. It derives~\eqref{eq:bounded}.
+The argument that computational security supplies those tests is
+given in the text.
+
+For polynomial dimensions, \texttt{Family.criterion} proves the
+equivalence of the score condition, the Frobenius decomposition
+and bounded rational factors with negligible maximum residual.
+\texttt{competitor} rounds real coefficients inside an integer
+box to a rational grid. \texttt{Family.recover} gives a polynomial
+box and bounds the residual of every optimizer by comparison.
+The uniform polynomial-time LP algorithm is invoked in the text.
+
+\texttt{Six.Trial.frame} constructs the block data from the table
+and a floor on the positive reference masses.
+\texttt{Six.Trial.deterministic} supplies that floor for deterministic
+marginals. \texttt{Frame.centered} verifies both substitute laws,
+the joint marginals, nonnegativity and the two stopping comparisons.
+\texttt{Family.schedule} gives polynomially many rounds and a
+negligible entrywise error. \texttt{Family.Schedule.Refusal.bound}
+handles arbitrary finite surviving histories and substochastic
+continuations.
+
+In \texttt{Six.Trial}, \texttt{rules} specializes the matrices
+to the actual input blocks. \texttt{Rule.alice} applies the
+recursion \texttt{Approximate.Strategy.play} to every history,
+decision rule and bounded refusal test. The common marked and
+terminal values cancel. The remaining test difference is bounded
+by $|I||J|$ times the maximum projected residual, uniformly in
+the number of rounds. \texttt{Rule.bob} gives equality of the
+conditional backup kernels under every continuation.
+\texttt{Result.bound} allows mixtures and either sign.
+\texttt{construct} supplies these rules for the whole family.
+
+\texttt{Approximate.Chain.loss} bounds the cost of a polynomial
+sequence of replacements. Under security of the base experiment,
+\texttt{Six.Trial.implement} requires one simulator per adversary,
+admissible reductions at every chosen slot, and a terminal
+comparison with the release experiments up to the stated packet,
+sampling and truncation errors. It proves negligible advantage.
+The construction and running time of these reductions, including
+the malicious preparation circuit from OT, remain in the text.
+
+\href{https://github.com/guyz/papers/tree/mpc-v4/2026/mpc/two-party-fairness}{Lean sources and verification guide}.
 
 \end{document}

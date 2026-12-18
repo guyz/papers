@@ -18,7 +18,7 @@ if [ ! -f .lake/packages/mathlib/.lake/build/lib/lean/Mathlib.olean ]; then
 fi
 libs=$(lake env printenv LEAN_PATH)
 bin="$(lean --print-prefix)/bin"
-cp "$mod.lean" "$work/"
+cp "$mod.lean" "Fairness.lean" "$work/"
 cd "$work"
 export LEAN_PATH="$work:$libs"
 python3 -B - "$mod" <<'PY'
@@ -27,10 +27,14 @@ from hashlib import sha256
 import re, sys
 f = Path(sys.argv[1] + ".lean")
 s = f.read_text()
-assert re.findall(r"^import (.*)", s, re.M) == ["Mathlib"]
+assert re.findall(r"^import (.*)", s, re.M) == ["Fairness"]
+assert re.findall(r"^import (.*)", Path("Fairness.lean").read_text(), re.M) == ["Mathlib"]
+assert not re.search(r"\b(sorryAx|sorry|admit|native_decide|axiom|unsafe)\b", Path("Fairness.lean").read_text())
 assert not re.search(r"\b(sorryAx|sorry|admit|native_decide|axiom|unsafe)\b", s)
 print(sha256(f.read_bytes()).hexdigest(), f)
 PY
+"$bin/lean" -DwarningAsError=true -o Fairness.olean Fairness.lean > library.log 2>&1 ||
+    { cat library.log; exit 1; }
 "$bin/lean" -DwarningAsError=true -o "$mod.olean" "$mod.lean" > build.log 2>&1 ||
     { cat build.log; exit 1; }
 cat build.log
@@ -39,7 +43,7 @@ from pathlib import Path
 import re, sys
 s = Path(sys.argv[1] + ".lean").read_text()
 names = re.findall(r"^#print axioms (\S+)$", s, re.M)
-assert len(names) == len(set(names)) == 25
+assert len(names) == len(set(names)) == 49
 required = {"propext", "Classical.choice", "Quot.sound"}
 lines = re.sub(r"\n +", " ", Path("build.log").read_text()).splitlines()
 assert len(lines) == len(names), (len(lines), len(names))
@@ -53,7 +57,7 @@ PY
 "$bin/leanchecker" -v "$mod" > replay.log 2>&1 || { cat replay.log; exit 1; }
 cat replay.log
 grep -Fxq "replaying $mod" replay.log
-echo "Exporting 25 declarations and their transitive dependencies."
+echo "Exporting 49 declarations and their transitive dependencies."
 set -- "$mod" -- $(cat names)
 "$bin/leanexport" "$@" > proof.ndjson
 "$bin/leanchecker" --from-export proof.ndjson > leancheck.log 2>&1 ||

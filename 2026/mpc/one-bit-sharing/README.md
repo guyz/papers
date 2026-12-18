@@ -8,7 +8,7 @@ Every monotone access structure on $n$ players rejecting the empty coalition adm
 
 The [first version](https://github.com/guyz/papers/tree/mpc-v1/2026/mpc/one-bit-sharing) proved an exponent of 0.464. This revision reuses its conditional sampling argument and introduces a common syndrome for the entire view.
 
-Lean checks reconstruction, joint privacy of the restricted view, random rank and covering bounds, and the real optimization giving $\log_2(9/7)<0.362571$. The [guide](Verification.md) distinguishes this from the complete earlier theorem for exponent 0.464.
+[`Syndrome.binary_policy`](Lean/Syndrome.lean) proves the full improved rate for arbitrary monotone policies rejecting the empty set. It includes individual binary shares, reconstruction, joint privacy and the fixed-length cost. The [guide](Verification.md) explains the fixed-block proof and the differences from the paper's finite estimates.
 
 ## Reproduce
 

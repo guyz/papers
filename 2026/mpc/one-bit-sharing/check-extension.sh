@@ -43,7 +43,7 @@ from pathlib import Path
 import re, sys
 s = Path(sys.argv[1] + ".lean").read_text()
 names = re.findall(r"^#print axioms (\S+)$", s, re.M)
-assert len(names) == len(set(names)) == 28
+assert len(names) == len(set(names)) == 37
 required = {"propext", "Classical.choice", "Quot.sound"}
 lines = re.sub(r"\n +", " ", Path("build.log").read_text()).splitlines()
 assert len(lines) == len(names), (len(lines), len(names))
@@ -57,7 +57,7 @@ PY
 "$bin/leanchecker" -v "$mod" > replay.log 2>&1 || { cat replay.log; exit 1; }
 cat replay.log
 grep -Fxq "replaying $mod" replay.log
-echo "Exporting 28 declarations and their transitive dependencies."
+echo "Exporting 37 declarations and their transitive dependencies."
 set -- "$mod" -- $(cat names)
 "$bin/leanexport" "$@" > proof.ndjson
 "$bin/leanchecker" --from-export proof.ndjson > leancheck.log 2>&1 ||

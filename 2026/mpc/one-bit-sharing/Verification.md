@@ -9,7 +9,16 @@
 * `full_rank` bounds the probability of a nonempty zero sum among uniform binary columns. `covering` finds simultaneous coverage when the sum of the miss bounds is below one.
 * `Price.continuous_prices` treats the interiors and endpoints of the three intervals. `Price.support` proves the supporting inequalities for arbitrary slopes. `Price.intersection` uses compact convex separation in three dimensions. `Price.optimal_split` bounds both charges for each real density, using natural logarithms and Mathlib's concavity of binary entropy. `Price.exponent` verifies $\log_2(9/7)<0.362571$.
 
-The revised argument in the manuscript combines the source and low-degree representations with formula delivery, counts profiles and encoded share lengths, and rounds the optimizer. The full quantified policy theorem below concerns the earlier rate. [extension.py](extension.py) checks the integer bounds and small instances.
+## Full policy theorem
+
+For every positive slack, `binary_policy` gives the fixed binary length bound in Theorem 1.1 for every sufficiently large player count and every monotone policy rejecting the empty set. The finite proof uses `BitShare.Binary`, including the law of the finite seed, decoding and equality against all tests of the forbidden players' shares.
+
+1. `Local.eval` and `low_header` give bounded-scope representations of both outputs, with repeated block indices permitted. `field_data` instantiates the field, rounded fair bits, interpolation, cross conditions, uniform alphabet width and both low-degree bounds.
+2. `Grid.slot_ok` constructs the access rule for an entry. `Layout.shift`, `Layout.read` and `Layout.hide` work with entire distributed shares, including failed gates. `Source.realize` adds uniform kernel masks and charges the gates for each encoded bit.
+3. `MatrixCover.enough` uses one extra row per matrix and a family of matrices on each fixed left block. `MatrixCover.inj` proves unique decoding by symmetric difference. `MatrixCover.layer` combines the matrices with `BitShare.Rate.partition_cover`. For a given column, `Tile.on` tests whether a label occurs on a designated row. `Tile.secure` and `Tile.open_row` check the missing label and decoding conditions. `row_cost` uses a field of order $3^{5+l}$ with $l$ twice the padded ground-set size. `finite_scheme` composes the product cover and pays for individual binary padding.
+4. `Cost.sandwich`, `Cost.close` and `Cost.prices` prove the entropy rounding bounds uniformly through the endpoints. `Cost.packs` obtains an arbitrarily small loss per player by fixing a large enough block size. `Cost.Slim.budget` and `Cost.pad` absorb table overhead and padding over fourth powers. `Cost.end_to_end` and `binary_policy` give the final rate.
+
+The fixed-block argument proves the same asymptotic theorem. The manuscript separately estimates the cost when the block size grows as the cube root of the player count. [extension.py](extension.py) checks the integer bounds and small instances.
 
 ## First version with exponent 0.464
 
@@ -212,7 +221,7 @@ then gives the binary statements above.
 
 # Perfect sharing of one bit
 
-The headline theorem is `BitShare.Rate.binary_policy` in RateMain.lean. For every real $ε>0$, for all sufficiently large integers $n$, every monotone policy on any $n$-element player type rejecting the empty coalition has a perfect binary scheme of total length at most $2^{(0.464+ε)n}$. The threshold on $n$ is uniform over the policies. `BitShare.Rate.binary_task` allows designated positive and forbidden families with nonempty positives and no positive contained in a forbidden coalition.
+The first version concludes with `BitShare.Rate.binary_policy`. For every real $ε>0$, for all sufficiently large integers $n$, every monotone policy on any $n$-element player type rejecting the empty coalition has a perfect binary scheme of total length at most $2^{(0.464+ε)n}$. The threshold on $n$ is uniform over the policies. `BitShare.Rate.binary_task` allows designated positive and forbidden families with nonempty positives and no positive contained in a forbidden coalition.
 
 The single-file proof imports Mathlib. It is pinned to Lean 4.36.0 and the Mathlib revision in lake-manifest.json. Names below are in the namespace `BitShare`.
 
@@ -244,4 +253,4 @@ ShareCost.lean, `Selector.fits_build`, bounds the number of deliveries and the l
 
 ShareStop.lean, `Rate.wins_threshold`, covers early termination in either orientation. SharePick.lean, `Rate.wins_bucket`, treats empty, singleton and multiple candidate lists using the signals from `Mark.pick`, including their complements in the forbidden-source orientation. The child sharing schemes themselves are unchanged. ShareColor.lean proves `Rate.High.hit`, `sparse` and `continue_word` for products of the actual piece lists. ShareHigh.lean, `Rate.wins_high`, combines `Rate.signal_exists`, selection and three applications of `Rate.wins_cover`. The cost is at most $2^{100000 k^4}$ times the product of the coarse color counts times the maximum continuation cost. ShareExpense.lean includes the complete labeling and fine-tuple costs.
 
-RateExecution.lean, `Rate.handles`, specializes `wins_high` to discharge the high-part interface. `Rate.execute` instantiates every continuation recursively. RateUniversal.lean uses a schedule covering each player at least once, with repetitions allowed, and applies the accumulated uniform estimate. RateMain.lean concludes by conversion to `Binary`. The headline theorem has no extra hypotheses on the existence of selectors, signal implementations, combinatorial covers or rate certificates.
+RateExecution.lean, `Rate.handles`, specializes `wins_high` to discharge the high-part interface. `Rate.execute` instantiates every continuation recursively. RateUniversal.lean uses a schedule covering each player at least once, with repetitions allowed, and applies the accumulated uniform estimate. RateMain.lean concludes by conversion to `Binary`. This earlier theorem has no extra hypotheses on the existence of selectors, signal implementations, combinatorial covers or rate certificates.

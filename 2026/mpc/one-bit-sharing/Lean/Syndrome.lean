@@ -768,3 +768,1136 @@ end
 #print axioms Syndrome.Price.intersection
 #print axioms Syndrome.Price.optimal_split
 #print axioms Syndrome.Price.exponent
+
+noncomputable section
+open scoped Classical
+open BitShare BitShare.Scheme BitShare.Rate Finset
+namespace Syndrome
+
+/-- A family of table sums. Visibility is a predicate on entire rows. -/
+structure Layout (I Z R D Y : Type) where
+  proj : D → R → Y
+  see : Set I → Z → R → Prop
+  gate : Z → D → Y → Scheme I
+  works : ∀ A : Set I, A.Nonempty → ∀ z d y,
+    (gate z d y).Works A (∃ r, see A z r ∧ proj d r = y)
+  extend : ∀ A z, (∃ r, see A z r) →
+    ∃ (u : R → R) (v : D → Y → Y), (∀ r, see A z (u r)) ∧
+    (∀ r, see A z r → u r = r) ∧ (∀ d r, v d (proj d r) = proj d (u r))
+
+abbrev Tables (Z D Y G : Type) := Z → D → Y → G
+
+namespace Layout
+variable {I Z R D Y G Ω : Type} (L : Layout I Z R D Y)
+    [Fintype D] [AddCommGroup G]
+
+def val (a : D → Y → G) (r : R) := ∑ d, a d (L.proj d r)
+def add : Tables Z D Y G →+ (Z → R → G) where
+  toFun a z := L.val (a z)
+  map_zero' := by ext; simp [val]
+  map_add' a b := by ext; simp [val,sum_add_distrib]
+
+def agree (A : Set I) (f g : Z → R → G) := ∀ z r, L.see A z r → f z r = g z r
+
+theorem shift (A : Set I) (a b : Tables Z D Y G) (h : L.agree A (L.add a) (L.add b)) :
+    ∃ k : (L.add (G:=G)).ker, ∀ z d r, L.see A z r → b z d (L.proj d r) + k.val z d (L.proj d r) =
+      a z d (L.proj d r) := by
+  have hk (z : Z) : ∃ k : D → Y → G, (∀ r, L.val k r = 0) ∧
+      ∀ d r, L.see A z r → b z d (L.proj d r) + k d (L.proj d r) = a z d (L.proj d r) := by
+    by_cases he : ∃ r, L.see A z r
+    · obtain ⟨u,v,hu,hv,hp⟩ := L.extend A z he
+      refine ⟨fun d y => a z d (v d y) - b z d (v d y),fun r => ?_,fun d r hr => ?_⟩
+      · simp only [val,hp,sum_sub_distrib]
+        exact sub_eq_zero.mpr (h z (u r) (hu r))
+      · simp only [hp,hv r hr]; abel
+    · exact ⟨0,fun r => by simp [val],fun _ r hr => (he ⟨r,hr⟩).elim⟩
+  choose k hz hv using hk
+  exact ⟨⟨k,show L.add k = 0 from funext fun z => funext (hz z)⟩,hv⟩
+
+variable [Fintype Z] [Fintype Y] [Fintype G] [Fintype Ω]
+    (μ : Law Ω) (a : Bit → Ω → Tables Z D Y G) {w : ℕ} (enc : G ↪ (Fin w → Bit))
+
+abbrev Slot (Z D Y : Type) (w : ℕ) := Z × D × Y × Fin w
+def wire (i : Slot Z D Y w) := L.gate i.1 i.2.1 i.2.2.1
+def paint (f : Tables Z D Y G) (i : Slot Z D Y w) := enc (f i.1 i.2.1 i.2.2.1) i.2.2.2
+
+def build : Scheme I :=
+  deliver (L.wire (w:=w)) (μ.prod (Law.unif (L.add (G:=G)).ker))
+    (fun s p => paint enc (a s p.1 + p.2.val))
+
+theorem read {A : Set I} (ha : A.Nonempty)
+    (h : ∀ s t x y, L.agree A (L.add (a s x)) (L.add (a t y)) → s = t) :
+    (L.build μ a enc).Reads A := by
+  apply deliver_reads
+  rintro s t ⟨x,k⟩ ⟨y,l⟩ ht
+  apply h s t x y
+  intro z r hr
+  have he : L.add (a s x + k.val) z r = L.add (a t y + l.val) z r := by
+    apply sum_congr rfl
+    intro d _
+    apply enc.injective
+    funext j
+    exact ht (z,d,L.proj d r,j) ((L.works A ha z d _).1 ⟨r,hr,rfl⟩)
+  simpa only [map_add,show L.add k.val = 0 from k.property,
+    show L.add l.val = 0 from l.property,add_zero] using he
+
+variable [Fintype I]
+theorem hide {A : Set I}
+    (h : ∀ s t (g : Tables Z D Y G → ℝ),
+      (∀ f f', L.agree A (L.add f) (L.add f') → g f = g f') →
+      μ.avg (fun x => g (a s x)) = μ.avg (fun x => g (a t x))) :
+    (L.build μ a enc).Hides A := by
+  by_cases ha : A.Nonempty
+  · apply deliver_hides
+    intro s t g hg
+    rw [Law.avg_prod,Law.avg_prod]
+    apply h s t (fun f => (Law.unif (L.add (G:=G)).ker).avg fun k => g (paint enc (f+k.val)))
+    intro f f' hf
+    obtain ⟨k,hk⟩ := L.shift A f f' hf
+    refine Eq.trans ?_ (Law.unif_perm (Equiv.addLeft k)
+      (fun t : (L.add (G:=G)).ker => g (paint enc (f'+t.val))))
+    apply Law.avg_congr
+    intro t
+    apply hg
+    rintro ⟨z,d,y,j⟩
+    by_cases hy : ∃ r, L.see A z r ∧ L.proj d r = y
+    · obtain ⟨r,hr,rfl⟩ := hy
+      left
+      change enc (f z d _ + t.val z d _) j = enc (f' z d _ + (k.val z d _ + t.val z d _)) j
+      rw [←add_assoc,hk _ _ _ hr]
+    · exact Or.inr ((L.works A ha z d y).2 hy)
+  · rw [Set.not_nonempty_iff_eq_empty.mp ha]
+    exact hides_empty _
+
+end Layout
+end Syndrome
+end
+
+noncomputable section
+open scoped Classical
+open BitShare BitShare.Scheme BitShare.Rate Finset
+namespace Syndrome
+
+structure Grid (I Z U X : Type) where
+  need : Z → Set I
+  row : U → X → Set I
+  good : U → X → Prop
+
+namespace Grid
+variable {I Z U X : Type} (P : Grid I Z U X) {d : ℕ}
+def visible (A : Set I) (x : U → X) := ∀ i, P.good i (x i) ∧ P.row i (x i) ⊆ A
+def allowed (p : Fin d → U) (v : Fin d → X) (i : U) :=
+  {x : X | P.good i x ∧ ∀ k, p k = i → x = v k}
+
+variable [Fintype I] [Fintype X] [Fintype U]
+def localGate (p : Fin d → U) (v : Fin d → X) (i : U) :=
+  anyOf fun x : P.allowed p v i => Task.column (P.row i x.val)
+def slot (z : Z) (p : Fin d → U) (v : Fin d → X) :=
+  meet (Task.column (P.need z)) (allOf (P.localGate p v))
+
+theorem column (H A : Set I) (h : A.Nonempty) : (Task.column H).Works A (H ⊆ A) :=
+  ⟨fun e => Task.column_reads e h, Task.column_hides⟩
+
+theorem slot_ok (z : Z) (p : Fin d → U) (v : Fin d → X) (A : Set I) (h : A.Nonempty) :
+    (P.slot z p v).Works A (∃ r, (P.visible A r ∧ P.need z ⊆ A) ∧ r ∘ p = v) := by
+  have h1 (i : U) : (P.localGate p v i).Works A (∃ x : P.allowed p v i, P.row i x.val ⊆ A) :=
+    works_any (fun _ => column _ _ h)
+  apply (works_meet h (column (P.need z) A h) (works_all h h1)).congr
+  constructor
+  · rintro ⟨hz,hr⟩
+    choose x hx using hr
+    exact ⟨fun i => (x i).val,⟨fun i => ⟨(x i).property.1,hx i⟩,hz⟩,
+      funext fun j => (x (p j)).property.2 j rfl⟩
+  · rintro ⟨r,⟨hr,hz⟩,rfl⟩
+    refine ⟨hz,fun i => ⟨⟨r i,(hr i).1,?_⟩,(hr i).2⟩⟩
+    intro k hk
+    exact congrArg r hk.symm
+
+def layout (d : ℕ) : Layout I Z (U → X) (Fin d → U) (Fin d → X) where
+  proj p r := r ∘ p
+  see A z r := P.visible A r ∧ P.need z ⊆ A
+  gate := P.slot
+  works A h := fun z p v => P.slot_ok z p v A h
+  extend A z := by
+    rintro ⟨r,hr,hz⟩
+    let f (i : U) (x : X) := if P.good i x ∧ P.row i x ⊆ A then x else r i
+    refine ⟨fun x i => f i (x i),fun p v j => f (p j) (v j),fun x => ⟨?_,hz⟩,?_,fun _ _ => rfl⟩
+    · intro i
+      dsimp only [f]
+      split
+      · assumption
+      · exact hr i
+    · intro x hx
+      exact funext fun i => ite_eq_left (hx.1 i)
+
+def budget (n u x : ℕ) : ℝ :=
+  let z := ((n:ℝ)+2)^2
+  1 + n + 2 + (z + (1 + n + u + u * (1+x*z)))
+
+theorem fits (z : Z) (p : Fin d → U) (v : Fin d → X) :
+    Fits (P.slot z p v) (budget (Fintype.card I) (Fintype.card U) (Fintype.card X)) := by
+  let k := ((Fintype.card I:ℝ)+2)^2
+  have h (i : U) : Fits (P.localGate p v i) (1+(Fintype.card X:ℝ)*k) := by
+    apply (fits_any (fun x : P.allowed p v i => Task.column (P.row i x.val))
+      (fun _ => fits_column _)).mono
+    rw [sum_const,card_univ,nsmul_eq_mul]
+    exact add_le_add le_rfl (mul_le_mul_of_nonneg_right
+      (Nat.cast_le.mpr (Fintype.card_le_of_injective _ Subtype.val_injective)) (sq_nonneg _))
+  let B (b : Bool) := if b then k else
+    1 + (Fintype.card I:ℝ) + Fintype.card U + Fintype.card U * (1+Fintype.card X*k)
+  have hb (b : Bool) : Fits (if b then Task.column (P.need z) else allOf (P.localGate p v)) (B b) := by
+    cases b
+    · simpa [B,mul_add] using fits_all _ h
+    · exact fits_column _
+  apply (fits_all _ hb).mono
+  simp [B,k,budget]
+
+end Grid
+
+def volume {I : Type} [Fintype I] (S : Scheme I) := ∑ i, lg (Fintype.card (S.Share i))
+
+variable {I J Ω : Type} [Fintype I] [Fintype J] [Fintype Ω]
+theorem volume_deliver [DecidableEq J] (S : J → Scheme I) (μ : Law Ω) (x : Bit → Ω → J → Bit) :
+    volume (deliver S μ x) = ∑ j, volume (S j) := by
+  unfold volume
+  rw [sum_comm (f:=fun j i => lg (Fintype.card ((S j).Share i)))]
+  apply sum_congr rfl
+  intro i _
+  change lg (Fintype.card ((j : J) → (S j).Share i)) = _
+  rw [Fintype.card_pi]
+  exact lg_prod _ (fun j => share_pos (S j) i)
+theorem vol_fits {S : Scheme I} {c : ℝ} (h : Fits S c) : volume S ≤ c := by
+  let a := (seed_nonempty S).some
+  have ha : S.law.w a ≤ 1 :=
+    (single_le_sum (f:=S.law.w) (fun i _ => (S.law.pos i).le) (mem_univ a)).trans_eq S.law.sum
+  unfold volume
+  linarith only [h a,lg_mono (S.law.pos a) ha,lg_one]
+theorem padded_vol (S : Scheme I) : (padded S:ℝ) ≤ volume S + Fintype.card I := by
+  have hu := sum_le_sum (s:=univ)
+    (fun i _ => (Nat.ceil_lt_add_one (lg_nat (share_pos S i))).le)
+  rw [sum_add_distrib,sum_const,card_univ,nsmul_eq_mul,mul_one] at hu
+  rw [padded,Nat.cast_sum]
+  exact hu
+end Syndrome
+end
+
+noncomputable section
+open scoped Classical
+open BitShare BitShare.Scheme BitShare.Rate Finset
+namespace Syndrome
+
+variable {U X G : Type} [Fintype U] [AddCommGroup G] {d : ℕ}
+def Low (d : ℕ) (f : (U → X) → G) :=
+  ∃ a : (Fin d → U) → (Fin d → X) → G, ∀ r, ∑ p, a p (r ∘ p) = f r
+
+theorem Low.one {f : (U → X) → G} (p : Fin d → U)
+    (h : ∀ r s : U → X, r ∘ p = s ∘ p → f r = f s) : Low d f := by
+  let t := Function.extend (fun r : U → X => r ∘ p) f (fun _ => (0:G))
+  refine ⟨fun j => if j = p then t else 0,fun r => ?_⟩
+  simp only [ite_apply,Pi.zero_apply,sum_ite_eq',mem_univ,ite_true]
+  unfold t Function.extend
+  split
+  next he => exact h _ _ (Classical.choose_spec he)
+  next he => exact (he ⟨r,rfl⟩).elim
+
+theorem Low.const [Nonempty U] (g : G) : Low d (fun _ : U → X => g) :=
+  Low.one (fun _ => Classical.arbitrary U) fun _ _ _ => rfl
+
+theorem Low.plus {f g : (U → X) → G} (hf : Low d f) (hg : Low d g) :
+    Low d (fun r => f r + g r) := by
+  obtain ⟨a,ha⟩ := hf
+  obtain ⟨b,hb⟩ := hg
+  exact ⟨a+b,fun r => by simp only [Pi.add_apply,sum_add_distrib,ha,hb]⟩
+
+theorem Low.sum {K : Type} [Fintype K] {f : (U → X) → K → G}
+    (h : ∀ k, Low d (fun r => f r k)) : Low d (fun r => ∑ k, f r k) := by
+  unfold Low at h
+  choose a ha using h
+  refine ⟨fun p v => ∑ k, a k p v,fun r => ?_⟩
+  simp only
+  rw [sum_comm]
+  exact sum_congr rfl fun k _ => ha k r
+
+theorem Low.map {H : Type} [AddCommGroup H] {f : (U → X) → G}
+    (h : Low d f) (l : G →+ H) : Low d (fun r => l (f r)) := by
+  obtain ⟨a,ha⟩ := h
+  exact ⟨fun p v => l (a p v),fun r => by simp only [←ha r,map_sum]⟩
+
+theorem Low.pair {H : Type} [AddCommGroup H] {f : (U → X) → G} {g : (U → X) → H}
+    (hf : Low d f) (hg : Low d g) : Low d (fun r => (f r,g r)) := by
+  obtain ⟨a,ha⟩ := hf
+  obtain ⟨b,hb⟩ := hg
+  exact ⟨fun p v => (a p v,b p v),fun r => by apply Prod.ext <;> simp [Prod.fst_sum,Prod.snd_sum,ha,hb]⟩
+
+theorem Layout.vol {I Z R D Y G Ω : Type} [Fintype I] [Fintype Z] [Fintype D]
+    [Fintype Y] [AddCommGroup G] [Fintype G] [Fintype Ω] (L : Layout I Z R D Y)
+    (μ : Law Ω) (a : Bit → Ω → Tables Z D Y G) {w : ℕ} (enc : G ↪ (Fin w → Bit)) :
+    volume (L.build μ a enc) = ∑ i : Layout.Slot Z D Y w, volume (L.wire i) := by
+  unfold Layout.build
+  exact volume_deliver _ _ _
+
+namespace Source
+variable {C M Ω I J B : Type} [Fintype C] [Fintype Ω] [Fintype M] [Fintype J]
+    [Fintype I] [Fintype X] [Fintype B] [AddCommGroup M]
+    (Q : Source C Ω M) (T : J → (U → X) → C) (A : B → C → Prop)
+
+def data (s : Bit) (ω : J → Ω) : J ⊕ B → (U → X) → M × Bit
+  | .inl j => fun r => (Q.Z (T j r) (ω j),0)
+  | .inr b => fun r => (0,Q.header T A ω s r b)
+
+def price (n u x j b d w : ℕ) : ℝ :=
+  (j + (b:ℝ)) * (u^d * ((x:ℝ)^d * w)) * Grid.budget n u x
+
+set_option maxHeartbeats 1600000 in
+theorem realize (P : Grid I (J ⊕ B) U X) (plain : ∀ j, P.need (.inl j) = ∅)
+    {w : ℕ} (enc : M × Bit ↪ (Fin w → Bit))
+    (low : ∀ s ω z, Low d (Q.data T A s ω z)) :
+    ∃ S : Scheme I,
+      (∀ F : Set I, F.Nonempty → ∀ r, P.visible F r → ∀ b, P.need (.inr b) ⊆ F →
+        (∀ j, ¬ A b (T j r)) → S.Reads F) ∧
+      (∀ F : Set I, (∃ j c, (∀ r, P.visible F r → T j r = c) ∧
+        ∀ b, P.need (.inr b) ⊆ F → A b c) → S.Hides F) ∧
+      volume S ≤ price (Fintype.card I) (Fintype.card U) (Fintype.card X)
+        (Fintype.card J) (Fintype.card B) d w := by
+  unfold Low at low
+  choose a ha using low
+  let L := P.layout d
+  let μ := Law.pi fun _ : J => Q.law
+  have hex (s ω) : L.add (a s ω) = Q.data T A s ω := funext fun z => funext (ha s ω z)
+  refine ⟨L.build μ a enc,?_,?_,?_⟩
+  · intro F hn r hr b hb hd
+    apply L.read μ a enc hn
+    intro s t x y he
+    rw [hex,hex] at he
+    have hud (j) : Q.Z (T j r) (x j) = Q.Z (T j r) (y j) :=
+      congrArg Prod.fst (he (.inl j) r ⟨hr,by rw [plain];exact Set.empty_subset _⟩)
+    have hhd : Q.header T A x s r b = Q.header T A y t r b :=
+      congrArg Prod.snd (he (.inr b) r ⟨hr,hb⟩)
+    exact (Q.read T A r b hd x s).symm.trans (by rw [funext hud,hhd,Q.read _ _ _ _ hd])
+  · rintro F ⟨j,c,hj,hc⟩
+    apply L.hide
+    intro s t g hg
+    let R := {r // P.visible F r}
+    let V := {b // P.need (.inr b) ⊆ F}
+    let k : J → R → C := fun i r => T i r.val
+    let e : V → C → Prop := fun b => A b.val
+    let f (u : Bit × (J → Ω)) := Q.view k e u.2 u.1
+    let l (u : Bit × (J → Ω)) := g (a u.1 u.2)
+    let h := Function.extend f l (fun _ => (0:ℝ))
+    have hh (u : Bit × (J → Ω)) : h (f u) = l u := by
+      unfold h Function.extend
+      split
+      next he =>
+        have eq := Classical.choose_spec he
+        apply hg
+        rw [hex,hex]
+        rintro (i|b) r hr
+        · exact Prod.ext (congrFun (congrFun (congrArg Prod.fst eq) i) (⟨r,hr.1⟩ : R)) rfl
+        · exact Prod.ext rfl (congrFun (congrFun (congrArg Prod.snd eq) (⟨r,hr.1⟩ : R)) (⟨b,hr.2⟩ : V))
+      next he => exact (he ⟨u,rfl⟩).elim
+    exact (Law.avg_congr μ (fun ω => (hh (s,ω)).symm)).trans
+      ((Q.joint k e j c (fun r => hj r.val r.property) (fun b => hc b.val b.property) s t h).trans
+        (Law.avg_congr μ (fun ω => hh (t,ω))))
+  · rw [Layout.vol]
+    apply le_trans (sum_le_sum (fun i _ => vol_fits (P.fits i.1 i.2.1 i.2.2.1)))
+    simp [Layout.Slot,price,nsmul_eq_mul]
+end Source
+end Syndrome
+end
+
+noncomputable section
+open scoped Classical
+open BitShare BitShare.Scheme BitShare.Rate Finset
+namespace Syndrome
+variable {a b : ℕ}
+structure Tile (b : ℕ) where
+  j : ℕ
+  c : ℕ
+  col : Fin c → Cube b
+  ok : Cube b → Prop
+  hash : Cube b → Fin j
+  miss : Cube b → Cube b
+  out : Fin j → Cube b → Cube b
+  agree : ∀ x F, ok x → x ⊆ F → out (hash F) x = miss F
+  safe : ∀ z x F, ok x → out z x = miss F → x ⊆ F
+
+def Tile.hits (t : Tile b) (F : Cube b) :=
+  ∃ x, t.ok x ∧ ∃ c, x ∪ t.col c = F
+def Tile.size (t : Tile b) := t.j + t.c
+
+def Pack (b N : ℕ) := ∃ (r : ℕ) (t : Fin r → Tile b),
+  (∀ F, ∃ i, (t i).hits F) ∧ ∑ i, (t i).size ≤ N
+
+namespace Tile
+variable {I : Type} (e : I ↪ (Fin a × Fin b)) (t : Fin a → Tile b)
+def cut (F : Set I) (i : Fin a) : Cube b := univ.filter fun k => ∀ p, e p = (i,k) → p ∈ F
+def atRow (i : Fin a) (x : Cube b) : Set I := {p | (e p).1 = i ∧ (e p).2 ∈ x}
+theorem within (F : Set I) (i : Fin a) (x : Cube b) :
+    atRow e i x ⊆ F ↔ x ⊆ cut e F i := by
+  constructor
+  · intro h k hk
+    exact mem_filter.mpr ⟨mem_univ _,fun p hp => h (by simp [atRow,hp,hk])⟩
+  · rintro h p ⟨hp,hk⟩
+    exact (mem_filter.mp (h hk)).2 p (Prod.ext hp rfl)
+
+abbrev J := (i : Fin a) → Fin (t i).j
+abbrev B := (i : Fin a) → Fin (t i).c
+def grid : Grid I (J t ⊕ B t) (Fin a) (Cube b) where
+  need := Sum.elim (fun _ => ∅) (fun c => ⋃ i, atRow e i ((t i).col (c i)))
+  good i := (t i).ok
+  row := atRow e
+
+def wordIndex (a b : ℕ) : (Fin a × Fin b) × Bool ≃ Fin (2*(a*b)) :=
+  Fintype.equivFinOfCardEq (by simp [mul_comm])
+def bitPair (r : Fin a → Cube b) (i : Fin a × Fin b) :=
+  wordIndex a b (i,decide (i.2 ∈ r i.1))
+def code (r : Fin a → Cube b) : Word (2*(a*b)) (a*b) :=
+  ⟨univ.image (bitPair r),mem_powersetCard.mpr ⟨subset_univ _,by
+    rw [card_image_of_injective _ (show Function.Injective (bitPair r) from fun _ _ h =>
+      congrArg Prod.fst ((wordIndex _ _).injective h))]
+    simp⟩⟩
+theorem in_code (r : Fin a → Cube b) (i : Fin a × Fin b) (d : Bool) :
+    wordIndex a b (i,d) ∈ (code r).val ↔ decide (i.2 ∈ r i.1) = d := by
+  simp [code,bitPair]
+theorem code_inj : Function.Injective (code (a:=a) (b:=b)) := by
+  intro r s h
+  funext i
+  ext k
+  simpa only [in_code,decide_eq_true_eq] using
+    (show wordIndex a b ((i,k),true) ∈ (code r).val ↔ wordIndex a b ((i,k),true) ∈ (code s).val by rw [h])
+def label (z : J t) (r : Fin a → Cube b) :=
+  code fun i => (t i).out (z i) (r i)
+def covers (F : Set I) := ∀ i, (t i).hits (cut e F i)
+def pos (T : Scheme.Task I) (c : B t) (r : Fin a → Cube b) :=
+  (∀ i, (t i).ok (r i)) ∧ ∃ H ∈ T.P, ∀ i, cut e H i ⊆ r i ∪ (t i).col (c i)
+def on (T : Scheme.Task I) (c : B t) (w : Word (2*(a*b)) (a*b)) :=
+  ∀ r, pos e t T c r → ∀ z, label t z r ≠ w
+theorem secure (T : Scheme.Task I) (F : Set I) (hF : F ∈ T.F) :
+    ∃ z w, (∀ r, (grid e t).visible F r → label t z r = w) ∧
+      ∀ c, (grid e t).need (.inr c) ⊆ F → on e t T c w := by
+  refine ⟨fun i => (t i).hash (cut e F i),code (fun i => (t i).miss (cut e F i)),?_,?_⟩
+  · intro r hr
+    exact congrArg code (funext fun i => (t i).agree _ _ (hr i).1 ((within e F i _).mp (hr i).2))
+  · rintro c hc r ⟨hr,H,hH,h⟩ z hz
+    apply T.sep H hH F hF
+    intro p hp
+    let i := (e p).1
+    have hh : (e p).2 ∈ cut e H i :=
+      mem_filter.mpr ⟨mem_univ _,fun q hq => (e.injective (show e q = e p from hq)).symm ▸ hp⟩
+    rcases mem_union.mp (h i hh) with h₁|h₂
+    · have eq := congrFun (code_inj hz) i
+      exact (mem_filter.mp ((t i).safe _ _ _ (hr i) eq h₁)).2 p rfl
+    · exact hc (Set.mem_iUnion.mpr ⟨i,rfl,h₂⟩)
+
+theorem open_row (T : Scheme.Task I) (F : Set I) (hF : F ∈ T.P) (h : covers e t F) :
+    ∃ r, (grid e t).visible F r ∧ ∃ c, (grid e t).need (.inr c) ⊆ F ∧
+      ∀ z, ¬ on e t T c (label t z r) := by
+  unfold covers Tile.hits at h
+  choose r hr c hc using h
+  refine ⟨r,fun i => ⟨hr i,(within e F i _).mpr ((subset_union_left).trans (hc i).le)⟩,c,
+    Set.iUnion_subset (fun i => (within e F i _).mpr (subset_union_right.trans (hc i).le)),?_⟩
+  exact fun z h => h r ⟨hr,F,hF,fun i => (hc i).ge⟩ z rfl
+end Tile
+end Syndrome
+end
+
+noncomputable section
+open scoped Classical
+open BitShare BitShare.Input Finset
+namespace Syndrome
+variable {U X G I J B : Type} [Fintype U] [Nonempty U] [Fintype I] [Fintype X] [Fintype J] [Fintype B]
+  {n m d : ℕ}
+
+def Local (T : J → (U → X) → Word n m) : Prop :=
+  ∀ i, ∃ u : U, ∀ j (r s : U → X), r u = s u → (i ∈ (T j r).val ↔ i ∈ (T j s).val)
+
+omit [Fintype X] [Fintype J] in
+theorem Local.eval {T : J → (U → X) → Word n m} (ht : Local T) (j : J)
+    {F : Type} [Field F] {k : ℕ} (hk : k ≤ d) (i : Coord n k)
+    [AddCommGroup G] (g : F → G) : Low d (fun r => g (evalV F k (T j r).val i)) := by
+  choose u hu using ht
+  have hc : Fintype.card ↥i.2.val ≤ Fintype.card (Fin d) := by
+    rw [Fintype.card_fin,Fintype.card_coe,(mem_powersetCard.mp i.2.property).2]
+    exact le_trans (Nat.le_of_lt_succ i.1.isLt) hk
+  obtain ⟨e⟩ := Function.Embedding.nonempty_of_card_le hc
+  let p := Function.extend e (fun a => u a.val) (fun _ => Classical.arbitrary U)
+  apply Low.one p
+  intro r s hrs
+  have h (a) (ha : a ∈ i.2.val) : r (u a) = s (u a) := by
+    simpa only [Function.comp_apply,p,e.injective.extend_apply] using congrFun hrs (e ⟨a,ha⟩)
+  have eq : i.2.val ⊆ (T j r).val ↔ i.2.val ⊆ (T j s).val :=
+    ⟨fun a b hb => (hu b j r s (h b hb)).mp (a hb),fun a b hb => (hu b j r s (h b hb)).mpr (a hb)⟩
+  simp only [evalV,eq]
+
+omit [Fintype X] [Nonempty U] in
+theorem Low.pi {D : Type} [AddCommGroup G] {f : (U → X) → D → G}
+    (h : ∀ i, Low d (fun r => f r i)) : Low d f := by
+  unfold Low at h
+  choose a ha using h
+  exact ⟨fun p v i => a i p v,fun r => funext fun i => by rw [Finset.sum_apply];exact ha i r⟩
+
+def width (n d : ℕ) := 2*(5+n)*((n+2)^d+1)*(n+2)^d+1
+
+omit [Fintype X] [Fintype B] in
+theorem low_header {Ω M : Type} [Fintype Ω] (Q : Source (Word n m) Ω M) (j : ℕ)
+    (T : J → (U → X) → Word n m) (ht : Local T) (A : B → Word n m → Prop)
+    (h2 : 2^j-1 ≤ d) (hh : ∀ c e, Q.hit c e ↔ coeffU Bit (2^j-1) e.val ⬝ᵥ evalV Bit (2^j-1) c.val = 1)
+    (ω : J → Ω) (s : Bit) (b : B) : Low d (fun r => Q.header T A ω s r b) := by
+  refine Low.plus (Low.const s) ?_
+  refine Low.sum (f:=fun r => Q.term T A ω r b) ?_
+  intro i
+  let f := if A b i.2 then Q.key i.2 (ω i.1) else 0
+  have eq (r) : Q.term T A ω r b i =
+      ∑ e, coeffU Bit (2^j-1) i.2.val e * evalV Bit (2^j-1) (T i.1 r).val e * f := by
+    rw [←sum_mul,←dotProduct]
+    simp only [Source.term,hh]
+    have bin : ∀ x : Bit, x = 0 ∨ x = 1 := by decide
+    rcases bin (coeffU Bit (2^j-1) i.2.val ⬝ᵥ evalV Bit (2^j-1) (T i.1 r).val) with h|h <;>
+      simp [h,f]
+  simp only [eq]
+  exact Low.sum (f:=fun r e => coeffU Bit (2^j-1) i.2.val e * evalV Bit (2^j-1) (T i.1 r).val e * f) fun e => ht.eval i.1 h2 e (fun x : Bit => coeffU Bit (2^j-1) i.2.val e * x * f)
+
+set_option maxHeartbeats 225000 in
+theorem field_data {F : Type} [Field F] [Fintype F] [CharP F 3]
+    (hf : Fintype.card F = 3^(5+n+0)) (P : Grid I (J ⊕ B) U X) (plain : ∀ j, P.need (.inl j) = ∅)
+    (T : J → (U → X) → Word n m) (ht : Local T) (hm : m ≤ n) (A : B → Word n m → Prop)
+    (v : ℕ) (hv : n ≤ v^2) :
+    ∃ S : Scheme I,
+      (∀ F : Set I, F.Nonempty → ∀ r, P.visible F r → ∀ b, P.need (.inr b) ⊆ F →
+        (∀ j, ¬ A b (T j r)) → S.Reads F) ∧
+      (∀ F : Set I, (∃ j c, (∀ r, P.visible F r → T j r = c) ∧
+        ∀ b, P.need (.inr b) ⊆ F → A b c) → S.Hides F) ∧
+      volume S ≤ Source.price (Fintype.card I) (Fintype.card U) (Fintype.card X)
+        (Fintype.card J) (Fintype.card B) (3*(v+1)) (width n (3*(v+1))) := by
+  let := word_nonempty hm
+  let j := Nat.clog 2 (v+1)
+  let k := Nat.clog 3 (v+1)
+  let d := 3*(v+1)
+  have hk : n < 2^j * 3^k := by
+    apply lt_of_lt_of_le _ (Nat.mul_le_mul (Nat.le_pow_clog (by decide : 1 < 2) (v+1))
+      (Nat.le_pow_clog (by decide : 1 < 3) (v+1)))
+    nlinarith
+  have h3 : 3^k-1 ≤ d := by have h := clog_bound (b:=3) (by decide) v; unfold k d; omega
+  have h2 : 2^j-1 ≤ d := by have h := clog_bound (b:=2) (by decide) v; unfold j d; omega
+  let D := Coord n (3^k-1)
+  let L := Fin (Fintype.card D+1)
+  obtain ⟨hc,hp,hb⟩ := Input.weight (m:=m) hf
+  obtain ⟨bits,err,h₀,h₁,h₂,-⟩ := Input.round (F:=F) (fun _ : Word n m => fun _ : Bit => (1/2 : ℝ))
+    (fun _ _ => by norm_num) (fun _ => by norm_num [Bit,ZMod.card])
+    (fun _ _ _ => by simpa only [pow_zero] using hp)
+  obtain ⟨a,ha⟩ := Input.seed hc (Fintype.card D+1)
+  let Y : Tilt (Word n m) F D L :=
+    { u := fun c => coeffU F (3^k-1) c.val
+      v := fun c => evalV F (3^k-1) c.val
+      diag := fun c => Input.diagonal _ _ _
+      A := a
+      onto := ha
+      err := err
+      zero := h₀
+      small := h₁ }
+  let hit (c e : Word n m) := coeffU Bit (2^j-1) e.val ⬝ᵥ evalV Bit (2^j-1) c.val = 1
+  have cross (c e) (h : c ≠ e) (he : hit c e) : Y.q c e = 0 :=
+    (Input.matching F j k hk c.val e.val ((word_card c).trans (word_card e).symm)
+      (fun ht => h (Subtype.ext ht))).resolve_right (by rw [show _ = (1:Bit) from he];exact one_ne_zero)
+  have bal (c) (s t : Bit) (g : Bit → ℝ) :
+      (∑ x, (1+Y.err c x)*g (s+bits c x)) = ∑ x, (1+Y.err c x)*g (t+bits c x) := by
+    have H (b : Bit) : (∑ x, (1+Y.err c x)*g (b+bits c x)) =
+        Fintype.card F * ∑ y, (1/2 : ℝ)*g y :=
+      (h₂ c (fun y => g (b+y))).trans (congrArg (fun z : ℝ => Fintype.card F*z)
+        (Equiv.sum_comp (Equiv.addLeft b) (fun y => (1/2 : ℝ)*g y)))
+    exact (H s).trans (H t).symm
+  let Q := tilted Y bits hit (fun c => Input.diagonal _ _ _) cross bal
+  have hD : Fintype.card D ≤ (n+2)^d :=
+    (coord_bound _ _).trans (Nat.pow_le_pow_right (by omega) h3)
+  obtain ⟨enc⟩ := Function.Embedding.nonempty_of_card_le
+    (show Fintype.card (Tilt.RSpace D L F × Bit) ≤ Fintype.card (Fin (width n d) → Bit) by
+      rw [Fintype.card_prod,Fintype.card_fun,Fintype.card_fun,Fintype.card_fun,Fintype.card_fin,Fintype.card_fin,ZMod.card]
+      unfold width
+      conv_rhs => rw [pow_succ, pow_mul 2 _ ((n+2)^d),pow_mul 2 (2*(5+n))]
+      exact Nat.mul_le_mul_right _ ((Nat.pow_le_pow_left ((Nat.pow_le_pow_left hb _).trans
+        (Nat.pow_le_pow_right (by positivity) (Nat.succ_le_succ hD))) _).trans
+        (Nat.pow_le_pow_right (by positivity) hD)))
+  let : DecidableEq L := fun a b => Classical.propDecidable (a=b)
+  refine Source.realize (d:=d) Q T A P plain enc ?_
+  rintro s ω (z|b)
+  · change Low d (fun r => (Y.Z (T z r) (ω z), (0 : Bit)))
+    refine Low.pair ?_ (Low.const _)
+    refine Low.plus (Low.const (ω z).2) ?_
+    exact Low.pi (f:=fun r => Y.shear (T z r) (ω z).1) fun i => ht.eval z h3 i (fun x : F => x • (ω z).1)
+  · change Low d (fun r => ((0 : Tilt.RSpace D L F), Q.header T A ω s r b))
+    exact Low.pair (Low.const _) (low_header Q j T ht A h2 (fun _ _ => Iff.rfl) ω s b)
+end Syndrome
+end
+
+noncomputable section
+open scoped Classical
+open BitShare BitShare.Rate Finset
+namespace Syndrome
+namespace MatrixCover
+variable {l s w u b : ℕ}
+abbrev Mat (l w : ℕ) := Fin l → Fin w → Bit
+def fail (x : Cube l) (M : Mat l w) := ∃ t : ↥(xᶜ.powerset.erase ∅), ∑ i ∈ t.val, M i = 0
+
+theorem generic {Ω A : Type} [Fintype Ω] [Fintype A] (C : A → Finset Ω)
+    (r : ℕ) (h : ∀ i, (C i).card = r) (hc : Fintype.card A ≤ 2^l) :
+    ∃ f : Fin (l+1) → Ω → Fin (r+1) → Bit, ∀ x, ∃ i, ∀ t : Finset Ω,
+      t ≠ ∅ → t ⊆ C x → ∑ j ∈ t, f i j ≠ 0 := by
+  have sm : (Fintype.card A:ℝ) * ((2:ℝ)⁻¹)^(l+1) < 1 := by
+    rw [inv_pow,←div_eq_mul_inv,div_lt_one (by positivity)]
+    exact_mod_cast hc.trans_lt (Nat.pow_lt_pow_right (by decide : 1 < 2) (Nat.lt_succ_self l))
+  have hp (x : A) : chance (Law.unif (Ω → Fin (r+1) → Bit))
+      (fun M => ∃ t : ↥((C x).powerset.erase ∅), ∑ i ∈ t.val, M i = 0) ≤ (2:ℝ)⁻¹ := by
+    refine (full_rank (C x) (r+1)).trans ?_
+    rw [h,pow_succ,←div_eq_mul_inv,div_le_iff₀ (by positivity)]
+    linarith
+  obtain ⟨f,hf⟩ := covering _ _ _ hp sm
+  refine ⟨f,fun x => ?_⟩
+  obtain ⟨i,hi⟩ := hf x
+  exact ⟨i,fun t ht ht' h0 => hi ⟨⟨t,mem_erase.mpr ⟨ht,mem_powerset.mpr ht'⟩⟩,h0⟩⟩
+
+theorem enough (l s : ℕ) :
+    ∃ f : Fin (l+1) → Mat l (l-s+1), ∀ x : Cube l, x.card = s → ∃ i, ¬fail x (f i) := by
+  obtain ⟨f,h⟩ := generic (l:=l) (fun x : Slice l s => x.valᶜ) (l-s)
+    (fun x => by rw [card_compl,Fintype.card_fin,x.property]) (by rw [slice_card];exact Nat.choose_le_two_pow _ _)
+  refine ⟨f,fun x hx => ?_⟩
+  obtain ⟨i,hi⟩ := h ⟨x,hx⟩
+  refine ⟨i,?_⟩
+  rintro ⟨⟨t,ht⟩,he⟩
+  exact hi t (mem_erase.mp ht).1 (mem_powerset.mp (mem_erase.mp ht).2) he
+
+theorem inj (M : Mat l w) (x : Cube l) (h : ¬fail x M) (u v : Cube l)
+    (hu : u ⊆ xᶜ) (hv : v ⊆ xᶜ) (he : ∑ i ∈ u, M i = ∑ i ∈ v, M i) : u = v := by
+  by_contra hne
+  let S := (u \ v) ∪ (v \ u)
+  have hn : S ≠ ∅ := by
+    intro hz
+    apply hne
+    ext i
+    have hi : i ∉ S := by rw [hz];simp
+    simp [S] at hi
+    tauto
+  have hs : S ⊆ xᶜ := union_subset (sdiff_subset.trans hu) (sdiff_subset.trans hv)
+  apply h
+  refine ⟨⟨S,mem_erase.mpr ⟨hn,mem_powerset.mpr hs⟩⟩,?_⟩
+  have hh : ∑ i ∈ u \ v, M i = ∑ i ∈ v \ u, M i := by
+    have hu' := sum_sdiff (f:=M) (inter_subset_left (s₁:=u) (s₂:=v))
+    have hv' := sum_sdiff (f:=M) (inter_subset_right (s₁:=u) (s₂:=v))
+    rw [show u \ (u ∩ v) = u \ v by ext; simp] at hu'
+    rw [show v \ (u ∩ v) = v \ u by ext; simp] at hv'
+    exact add_right_cancel (hu'.trans (he.trans hv'.symm))
+  have hdis : Disjoint (u \ v) (v \ u) := disjoint_left.mpr fun _ ha hb =>
+    (mem_sdiff.mp ha).2 (mem_sdiff.mp hb).1
+  change ∑ i ∈ (u \ v) ∪ (v \ u), M i = 0
+  rw [sum_union hdis,hh]
+  funext j
+  exact (show ∀ x : Bit, x+x = 0 by decide) _
+
+def flatten (w : ℕ) : (Fin w → Bit) ≃ Fin (2^w) :=
+  Fintype.equivFinOfCardEq (by rw [Fintype.card_fun,Fintype.card_fin,ZMod.card])
+def solve (M : Mat l w) (z : Fin (2^w)) (x : Cube l) : Cube l :=
+  if h : ∃ y ⊆ xᶜ, flatten w (∑ i ∈ y, M i) = z then h.choose else ∅
+theorem outside (M : Mat l w) (z x) : solve M z x ⊆ xᶜ := by
+  unfold solve
+  split
+  next h => exact h.choose_spec.1
+  next => exact empty_subset _
+theorem found (M : Mat l w) (x F : Cube l) (hx : ¬fail x M) (h : x ⊆ F) :
+    solve M (flatten w (∑ i ∈ Fᶜ, M i)) x = Fᶜ := by
+  have hd : Fᶜ ⊆ xᶜ := compl_le_compl h
+  have he : ∃ y ⊆ xᶜ, flatten w (∑ i ∈ y, M i) = flatten w (∑ i ∈ Fᶜ, M i) := ⟨_,hd,rfl⟩
+  rw [solve,dite_eq_left he]
+  exact inj M x hx _ _ he.choose_spec.1 hd ((flatten w).injective he.choose_spec.2)
+
+def cols (u d : ℕ) : Slice u d ≃ Fin (u.choose d) := Fintype.equivFinOfCardEq (slice_card _ _)
+def tile (e : Cube b ≃o Cube l × Cube u) (M : Mat l w) (s d : ℕ) : Tile b where
+  j := 2^w
+  c := u.choose d
+  col i := e.symm (∅,((cols u d).symm i).val)
+  ok x := (e x).1.card = s ∧ (e x).2 = ∅ ∧ ¬fail (e x).1 M
+  hash F := flatten w (∑ i ∈ (e F).1ᶜ, M i)
+  miss F := e.symm ((e F).1ᶜ,∅)
+  out z x := e.symm (solve M z (e x).1,∅)
+  agree x F hx h := by rw [found M _ _ hx.2.2 (e.monotone h).1]
+  safe z x F hx he := by
+    have he' := congrArg Prod.fst (e.symm.injective he)
+    have hd := outside M z (e x).1
+    rw [show solve M z (e x).1 = (e F).1ᶜ from he'] at hd
+    exact e.le_iff_le.mp ⟨compl_le_compl_iff_le.mp hd,by rw [hx.2.1]; exact empty_subset _⟩
+
+theorem layer (ht : b = l+u) (hs : s ≤ l) {d : ℕ} (hd : d ≤ u) :
+    ∃ (r : ℕ) (t : Fin r → Tile b),
+      (∀ F : Cube b, F.card = s+d → ∃ i, (t i).hits F) ∧
+      ∑ i, (t i).size * (l.choose s * u.choose d) ≤
+        ((b+2)*b.choose (s+d)) * ((l+1)*(2^(l-s+1)+u.choose d)) := by
+  obtain ⟨m,_,hm,g,hg⟩ := partition_cover ht hs hd
+  obtain ⟨f,hf⟩ := enough l s
+  let E := finProdFinEquiv (m:=m) (n:=l+1)
+  refine ⟨m*(l+1),fun p => tile (g (E.symm p).1) (f (E.symm p).2) s d,?_,?_⟩
+  · intro F h
+    obtain ⟨i,hi,hi'⟩ := hg F h
+    obtain ⟨j,hj⟩ := hf _ hi
+    refine ⟨E (i,j),?_⟩
+    simp only [Equiv.symm_apply_apply]
+    refine ⟨(g i).symm (((g i) F).1,∅),?_,cols u d ⟨_,hi'⟩,?_⟩
+    · simpa [tile,hi] using hj
+    · apply (g i).injective
+      rw [show ∀ x y, g i (x ∪ y) = (g i x) ⊔ (g i y) from fun x y => (g i).map_sup x y]
+      simp [tile,Prod.sup_def]
+  · simp only [Tile.size,tile,sum_const,card_univ,Fintype.card_fin,smul_eq_mul]
+    apply le_trans _ (Nat.mul_le_mul_right _ hm)
+    exact le_of_eq (by ring)
+end MatrixCover
+end Syndrome
+end
+
+noncomputable section
+open Real Finset BitShare.Rate Filter
+namespace Syndrome.Cost
+def W (x y : ℝ) := negMulLog x + negMulLog y - negMulLog (x+y)
+theorem smul (c x y : ℝ) : W (c*x) (c*y) = c*W x y := by
+  unfold W
+  rw [←mul_add,negMulLog_mul,negMulLog_mul,negMulLog_mul]; ring
+theorem bin (p v : ℝ) : W (p*v) (p*(1-v)) = p*binEntropy v := by
+  rw [smul,binEntropy_eq_negMulLog_add_negMulLog_one_sub]
+  simp [W]
+theorem sandwich {k b : ℕ} (h : k ≤ b) :
+    log (b.choose k) ≤ W k ((b:ℝ)-k) ∧ W k ((b:ℝ)-k) ≤ log (b.choose k) + log (b+1) := by
+  have hh : 0 ≤ log ((b:ℝ)+1) := log_nonneg (by simp)
+  rcases eq_or_ne k 0 with rfl|hk
+  · simpa [W] using hh
+  rcases h.eq_or_lt with rfl|hl
+  · simpa [W] using hh
+  have hb : 0 < b := by omega
+  have hk0 : 0 < k := by omega
+  let v := (k:ℝ)/b
+  have hp : 0 < v := by unfold v; positivity
+  have hq : 0 < 1-v := sub_pos.mpr ((div_lt_one (by positivity : (0:ℝ) < b)).mpr (by exact_mod_cast hl))
+  have he : b*v = (k:ℝ) := mul_div_cancel₀ _ (by positivity : (b:ℝ) ≠ 0)
+  have hW : W k ((b:ℝ)-k) = (k * (-lg v) + ((b:ℝ)-k) * (-lg (1-v))) * log 2 := by
+    have hz := bin (b:ℝ) v
+    rw [mul_sub,mul_one,he] at hz
+    rw [hz,binEntropy_eq_negMulLog_add_negMulLog_one_sub]
+    simp only [negMulLog,lg,logb]
+    field_simp
+    linear_combination ( -log v + log (1-v)) * he
+  have p : 0 < log 2 := log_pos (by norm_num)
+  rw [hW]
+  constructor
+  · simpa [lg,logb,ne_of_gt p] using mul_le_mul_of_nonneg_right (tangent h hp hq (by linarith)) p.le
+  · have hu := mul_le_mul_of_nonneg_right (lower_choose h hp hq (by linarith) he) p.le
+    rw [add_mul (lg (b.choose k))] at hu
+    simpa only [lg,logb,div_mul_cancel₀ _ p.ne'] using hu
+
+theorem close {η : ℝ} (hη : 0 < η) :
+    ∀ᶠ b : ℕ in atTop, ∀ x y s t : ℝ, 0 ≤ x → 0 ≤ y → x+y ≤ 1 →
+      0 ≤ s → 0 ≤ t → s+t ≤ b → |s-b*x| ≤ 1 → |t-b*y| ≤ 1 →
+      (b:ℝ)*W x y ≤ W s t + η*b := by
+  obtain ⟨δ,hδ,hu⟩ := Metric.uniformContinuousOn_iff.mp
+    (isCompact_Icc (a:=(0:ℝ)) (b:=1) |>.uniformContinuousOn_of_continuous
+      continuous_negMulLog.continuousOn) (η/3) (by positivity)
+  filter_upwards [tendsto_natCast_atTop_atTop.eventually (eventually_gt_atTop (2/δ)),
+    eventually_gt_atTop 0] with b hb hb'
+  have h0 : (0:ℝ) < b := by exact_mod_cast hb'
+  have H (x s : ℝ) (hx : 0 ≤ x) (hx' : x ≤ 1) (hs : 0 ≤ s) (hs' : s ≤ b)
+      (he : |s-b*x| ≤ 2) : |negMulLog (s/b) - negMulLog x| < η/3 := by
+    rw [←Real.dist_eq]
+    apply hu _ (show s / b ∈ Set.Icc (0:ℝ) 1 from ⟨div_nonneg hs h0.le,(div_le_one h0).mpr hs'⟩) _ ⟨hx,hx'⟩
+    rw [Real.dist_eq,div_sub' h0.ne',abs_div,abs_of_pos h0,div_lt_iff₀ h0]
+    linarith [(div_lt_iff₀ hδ).mp hb]
+  intro x y s t hx hy hxy hs ht hst h₁ h₂
+  have X := H x s hx (by linarith) hs (by linarith) (by linarith)
+  have Y := H y t hy (by linarith) ht (by linarith) (by linarith)
+  have Z := H (x+y) (s+t) (by linarith) hxy (by linarith) hst (by
+    rw [mul_add];exact abs_le.mpr (by constructor <;> linarith [(abs_le.mp h₁).1,(abs_le.mp h₁).2,
+      (abs_le.mp h₂).1,(abs_le.mp h₂).2]))
+  rw [add_div] at Z
+  have hz : W x y ≤ W (s/b) (t/b) + η := by
+    unfold W
+    linarith only [(abs_lt.mp X).1,(abs_lt.mp Y).1,(abs_lt.mp Z).2]
+  have h := mul_le_mul_of_nonneg_left hz h0.le
+  rwa [mul_add,←smul _ (s/b),mul_div_cancel₀ _ h0.ne',mul_div_cancel₀ _ h0.ne',mul_comm _ η] at h
+end Syndrome.Cost
+end
+
+noncomputable section
+open Real Finset BitShare.Rate Filter
+namespace Syndrome.Cost
+
+theorem tiny {η : ℝ} (hη : 0 < η) :
+    ∀ᶠ b : ℕ in atTop, log ((b:ℝ)+2) ≤ η*b := by
+  filter_upwards [tendsto_natCast_atTop_atTop.eventually
+    (eventually_gt_atTop ((η-log (η/2))/(η/2)))] with b hb
+  have t := Real.log_le_sub_one_of_pos (show 0 < (η/2)*((b:ℝ)+2) by positivity)
+  rw [log_mul (by positivity) (by positivity)] at t
+  linarith [(div_lt_iff₀ (by positivity : 0 < η/2)).mp hb]
+
+set_option maxHeartbeats 1000000 in
+theorem prices {η : ℝ} (hη : 0 < η) :
+    ∀ᶠ b : ℕ in atTop, ∀ k ≤ b, ∃ l s u d : ℕ, b = l+u ∧ k = s+d ∧ s ≤ l ∧ d ≤ u ∧
+      log (b.choose k) - log (l.choose s) - log (u.choose d) + ((l:ℝ)-s)*log 2 ≤
+        (log (9/7)+4*η)*b ∧
+      log (b.choose k) - log (l.choose s) ≤ (log (9/7)+4*η)*b := by
+  filter_upwards [close hη,tiny hη,eventually_gt_atTop 0] with b hc ht hb
+  intro k hk
+  let x := (k:ℝ)/b
+  have hb' : (0:ℝ) < b := by positivity
+  have hx : x ∈ Price.dom := ⟨by unfold x;positivity,(div_le_one hb').mpr (by exact_mod_cast hk)⟩
+  have hx' : (b:ℝ)*x = k := mul_div_cancel₀ _ hb'.ne'
+  obtain ⟨p,hp,v,hv,w,hw,eq,h1,h2⟩ := Price.optimal_split hx
+  let y := p*v
+  let z := p*(1-v)
+  let q := (1-p)*w
+  let r := (1-p)*(1-w)
+  have hy : 0 ≤ y := mul_nonneg hp.1 hv.1
+  have hz : 0 ≤ z := mul_nonneg hp.1 (sub_nonneg.mpr hv.2)
+  have hq : 0 ≤ q := mul_nonneg (sub_nonneg.mpr hp.2) hw.1
+  have hr : 0 ≤ r := mul_nonneg (sub_nonneg.mpr hp.2) (sub_nonneg.mpr hw.2)
+  have e1 : (b:ℝ)*y+b*q = k := by rw [←mul_add,show y+q=x from eq.symm,hx']
+  have e2 : (b:ℝ)*z+b*r = (b:ℝ)-k := by
+    rw [←mul_add,show z+r=1-x by rw [eq];unfold z r;ring,mul_sub,mul_one,hx']
+  let s := ⌊(b:ℝ)*y⌋₊
+  let t := ⌊(b:ℝ)*z⌋₊
+  have es : (s:ℝ) ≤ b*y := Nat.floor_le (by positivity)
+  have et : (t:ℝ) ≤ b*z := Nat.floor_le (by positivity)
+  have hs : (s:ℝ) ≤ k := by linarith [mul_nonneg hb'.le hq]
+  have ht' : (t:ℝ) ≤ (b:ℝ)-k := by linarith [mul_nonneg hb'.le hr]
+  have hsk : s ≤ k := by exact_mod_cast hs
+  have htk : t ≤ b-k := by exact_mod_cast (show (t:ℝ) ≤ (↑(b-k:ℕ):ℝ) by rwa [Nat.cast_sub hk])
+  let d := k-s
+  let e := b-k-t
+  let l := s+t
+  let u := d+e
+  have hd : (d:ℝ) = (k:ℝ)-s := Nat.cast_sub hsk
+  have he : (e:ℝ) = (b:ℝ)-k-t := by unfold e;rw [Nat.cast_sub htk,Nat.cast_sub hk]
+  have hl : (l:ℝ) = (s:ℝ)+t := by simp [l]
+  have hu : (u:ℝ) = (d:ℝ)+e := by simp [u]
+  have hst : y+z ≤ 1 := by unfold y z;linarith [hp.2]
+  have hqr : q+r ≤ 1 := by unfold q r;linarith [hp.1]
+  have rs : (b:ℝ)*y < s+1 := Nat.lt_floor_add_one _
+  have rt : (b:ℝ)*z < t+1 := Nat.lt_floor_add_one _
+  have L := hc y z s t hy hz hst (by positivity) (by positivity)
+    (by linarith) (abs_le.mpr (by constructor <;> linarith)) (abs_le.mpr (by constructor <;> linarith))
+  have R := hc q r d e hq hr hqr (by positivity) (by positivity)
+    (by linarith) (abs_le.mpr (by constructor <;> linarith)) (abs_le.mpr (by constructor <;> linarith))
+  have K := (sandwich hk).1
+  rw [show (b:ℝ)-k=b*(1-x) by rw [mul_sub,mul_one,hx'],←hx',bin] at K
+  rw [show W y z = _ from bin p v] at L
+  rw [show W q r = _ from bin (1-p) w] at R
+  have L' := (sandwich (show s ≤ l by omega)).2
+  have R' := (sandwich (show d ≤ u by omega)).2
+  rw [show (l:ℝ)-s=t by linarith] at L'
+  rw [show (u:ℝ)-d=e by linarith] at R'
+  have err (a : ℕ) (ha : a ≤ b) : log ((a:ℝ)+1) ≤ η*b :=
+    (Real.log_le_log (by positivity) (by linarith [show (a:ℝ) ≤ b by exact_mod_cast ha])).trans ht
+  refine ⟨l,s,u,d,by omega,by omega,by omega,by omega,?_,?_⟩
+  · change (b:ℝ) * z ≥ t at et
+    have hh : (l:ℝ)-s ≤ b*(p*(1-v)) := by change _ ≤ b*z;linarith
+    linarith only [mul_le_mul_of_nonneg_left h1 hb'.le,K,L,R,L',R',err l (by omega),err u (by omega),
+      mul_le_mul_of_nonneg_right hh (log_nonneg (by norm_num : (1:ℝ) ≤ 2))]
+  · linarith only [mul_le_mul_of_nonneg_left h2 hb'.le,K,L,L',err l (by omega),mul_nonneg hη.le hb'.le]
+end Syndrome.Cost
+end
+
+noncomputable section
+open Real Finset BitShare.Rate Filter
+namespace Syndrome.Cost
+theorem charge {V a c L N e : ℝ} (ha : 0 < a) (hc : 0 < c) (hV : 0 < V)
+    (h2 : log 2 ≤ e)
+    (h1 : log V-log a-log c+L*log 2 ≤ N) (h : log V-log a ≤ N) :
+    V*(2*exp (L*log 2)+c) ≤ exp (N+2*e)*(a*c) := by
+  have h3 := Real.exp_le_exp.mpr (show log V+L*log 2 ≤ N+(log a+log c) by linarith)
+  rw [exp_add,exp_add N,exp_add,exp_log ha,exp_log hc,exp_log hV] at h3
+  have h4 := Real.exp_le_exp.mpr (show log V ≤ N+log a by linarith)
+  rw [exp_add,exp_log ha,exp_log hV] at h4
+  have h5 : (3:ℝ) ≤ exp (2*e) := by
+    apply le_trans _ (Real.exp_le_exp.mpr (show log 2+log 2 ≤ 2*e by linarith))
+    rw [exp_add,exp_log (by norm_num : (0:ℝ)<2)]
+    norm_num
+  rw [exp_add]
+  nlinarith only [h3, mul_le_mul_of_nonneg_right h4 hc.le,
+    mul_le_mul_of_nonneg_left h5 (show 0 ≤ exp N*(a*c) by positivity)]
+
+theorem packs {η : ℝ} (hη : 0 < η) :
+    ∀ᶠ b : ℕ in atTop, ∃ N, Pack b N ∧ (N:ℝ) ≤ exp ((log (9/7)+9*η)*b) := by
+  filter_upwards [prices hη,tiny hη] with b hp ht
+  let z := η*b
+  have he : (b:ℝ)+2 ≤ exp z := (log_le_iff_le_exp (by positivity)).mp ht
+  have h (k : Fin (b+1)) : ∃ r : ℕ, ∃ t : Fin r → Tile b,
+      (∀ F : Cube b, F.card = k.val → ∃ i, (t i).hits F) ∧
+        (↑(∑ i, (t i).size):ℝ) ≤ exp ((log (9/7)+8*η)*b) := by
+    have hk := Nat.le_of_lt_succ k.isLt
+    obtain ⟨l,s,u,d,hl,hs,hsl,hdu,h₁,h₂⟩ := hp _ hk
+    obtain ⟨r,t,hc,ht'⟩ := MatrixCover.layer hl hsl hdu
+    rw [←hs] at hc ht'
+    refine ⟨r,t,hc,?_⟩
+    have ha : 0 < (l.choose s:ℝ) := by exact_mod_cast Nat.choose_pos hsl
+    have hv : 0 < (b.choose k.val:ℝ) := by exact_mod_cast Nat.choose_pos hk
+    have hd : 0 < (u.choose d:ℝ) := by exact_mod_cast Nat.choose_pos hdu
+    have hw := charge ha hd hv
+      ((Real.log_le_log (by norm_num : (0:ℝ)<2) (show (2:ℝ) ≤ b+2 by simp)).trans ht) h₁ h₂
+    rw [←Nat.cast_sub hsl, exp_nat_mul,exp_log (by norm_num : (0:ℝ)<2),←pow_succ'] at hw
+    rw [←sum_mul] at ht'
+    have ht'' := (Nat.cast_le (α:=ℝ)).mpr ht'
+    simp only [Nat.cast_mul,Nat.cast_add,Nat.cast_one,Nat.cast_ofNat,Nat.cast_pow] at ht''
+    apply le_of_mul_le_mul_right _ (mul_pos ha hd)
+    refine ht''.trans ?_
+    have hl' : (l:ℝ)+1 ≤ exp z := by linarith [show (l:ℝ) ≤ b by exact_mod_cast (show l ≤ b by omega)]
+    have hh := mul_le_mul (mul_le_mul he hl' (by positivity) (by positivity)) hw (by positivity) (by positivity)
+    rw [←exp_add,←mul_assoc (exp _),←exp_add,show z+z+((log (9/7)+4*η)*b+2*z) =
+      (log (9/7)+8*η)*b by unfold z; ring] at hh
+    exact le_trans (le_of_eq (by ring)) hh
+  choose r t hc ht' using h
+  let A := Σ k, Fin (r k)
+  let f (p : A) := t p.1 p.2
+  let E := Fintype.equivFin A
+  refine ⟨∑ p, (f p).size,⟨Fintype.card A,fun i => f (E.symm i),?_,(Equiv.sum_comp E.symm
+    (fun i => (f i).size)).le⟩,?_⟩
+  · intro F
+    let k : Fin (b+1) := ⟨F.card,Nat.lt_succ_of_le (by simpa using card_le_univ F)⟩
+    obtain ⟨i,hi⟩ := hc k F rfl
+    exact ⟨E ⟨k,i⟩,by simpa only [Equiv.symm_apply_apply] using hi⟩
+  · rw [Fintype.sum_sigma,Nat.cast_sum]
+    apply le_trans (sum_le_sum (fun i _ => ht' i))
+    rw [sum_const,card_univ,Fintype.card_fin,nsmul_eq_mul,Nat.cast_succ]
+    refine (mul_le_mul_of_nonneg_right (show (b:ℝ)+1 ≤ exp z by linarith) (exp_pos _).le).trans ?_
+    rw [←exp_add]
+    exact le_of_eq (by unfold z; ring_nf)
+end Syndrome.Cost
+end
+
+noncomputable section
+open scoped Classical
+open BitShare BitShare.Rate BitShare.Scheme Finset
+namespace Syndrome
+variable {I : Type} [Fintype I] {a b v N : ℕ}
+def extra (n a b v : ℕ) : ℝ :=
+  let d := 3*(v+1)
+  (a:ℝ)^d * ((↑(2^b:ℕ):ℝ)^d * width (2*(a*b)) d) * Grid.budget n a (2^b)
+
+theorem row_cost (e : I ↪ (Fin a × Fin b)) (t : Fin a → Tile b) (T : Scheme.Task I)
+    (ha : 0 < a) (hv : 2*(a*b) ≤ v^2) :
+    ∃ S : Scheme I, (∀ F ∈ T.P, Tile.covers e t F → S.Reads F) ∧
+      (∀ F ∈ T.F, S.Hides F) ∧
+      volume S ≤ ((∏ i, ((t i).j:ℝ)) + ∏ i, ((t i).c:ℝ)) * extra (Fintype.card I) a b v := by
+  let F := GaloisField 3 (5+2*(a*b)+0)
+  let : Fintype F := Fintype.ofFinite F
+  have hf : Fintype.card F = 3^(5+2*(a*b)+0) := by
+    rw [← Nat.card_eq_fintype_card]
+    exact GaloisField.card _ _ (by omega)
+  have ht : Local (Tile.label t) := by
+    intro i
+    obtain ⟨⟨p,d⟩,rfl⟩ := (Tile.wordIndex a b).surjective i
+    exact ⟨p.1,fun _ _ _ h => by simp only [Tile.label,Tile.in_code,h]⟩
+  let : NeZero a := ⟨ha.ne'⟩
+  obtain ⟨S,hr,hs,hc⟩ := field_data hf (Tile.grid e t) (fun _ => rfl) (Tile.label t) ht
+    (by omega) (Tile.on e t T) v hv
+  refine ⟨S,?_,fun F hF => hs F (Tile.secure e t T F hF),?_⟩
+  · intro A hA he
+    obtain ⟨r,h,c,hc,hd⟩ := Tile.open_row e t T A hA he
+    exact hr A (T.nonempty _ hA) r h c hc hd
+  · simpa [Tile.B,Tile.J,Source.price,extra,Fintype.card_pi,Cube,mul_assoc] using hc
+
+theorem finite_scheme (T : Scheme.Task I) (h : Pack b N) (ha : 0 < a)
+    (hn : Fintype.card I ≤ a*b) (hv : 2*(a*b) ≤ v^2) :
+    ∃ M, Binary T M ∧ (M:ℝ) ≤ 2*N^a*extra (Fintype.card I) a b v + Fintype.card I := by
+  obtain ⟨r,t,ht,hm⟩ := h
+  obtain ⟨e⟩ := Function.Embedding.nonempty_of_card_le
+    (show Fintype.card I ≤ Fintype.card (Fin a × Fin b) by simpa using hn)
+  choose S h1 h2 h3 using fun f : Fin a → Fin r => row_cost e (t ∘ f) T ha hv
+  have hs : (anyOf S).Solves T := by
+    refine ⟨?_,fun A hA => any_hides _ fun i => h2 i _ hA⟩
+    intro A hA
+    choose f hf using fun i => ht (Tile.cut e A i)
+    exact any_reads _ ⟨f,h1 f A hA hf⟩
+  refine ⟨_,hs.binary,(padded_vol _).trans (add_le_add_left ?_ _)⟩
+  have hv' : volume (anyOf S) = ∑ i, volume (S i) := volume_deliver _ _ _
+  rw [hv']
+  refine (sum_le_sum (fun i _ => h3 i)).trans ?_
+  rw [←sum_mul,sum_add_distrib, two_mul]
+  have hx : 0 ≤ extra (Fintype.card I) a b v := by unfold extra Grid.budget;dsimp; positivity
+  apply mul_le_mul_of_nonneg_right _ hx
+  have bound (g : Fin r → ℕ) (hg : ∀ i, g i ≤ (t i).size) :
+      (∑ f : Fin a → Fin r, ∏ i, (g (f i):ℝ)) ≤ (N:ℝ)^a := by
+    rw [←Fintype.prod_sum (fun _ : Fin a => fun j => (g j:ℝ)),prod_const,card_univ,Fintype.card_fin]
+    exact pow_le_pow_left₀ (by positivity) (by exact_mod_cast (sum_le_sum (fun i _ => hg i)).trans hm) _
+  exact add_le_add (bound (fun i => (t i).j) (fun _ => Nat.le_add_right _ _))
+    (bound (fun i => (t i).c) (fun _ => Nat.le_add_left _ _))
+end Syndrome
+end
+
+noncomputable section
+open Real
+namespace Syndrome.Cost
+
+def Slim (p : ℕ) (f : ℕ → ℝ) :=
+  ∃ C : ℝ, 0 ≤ C ∧ ∀ k : ℕ, 1 ≤ k → 0 ≤ f k ∧ f k ≤ exp (C*k^p)
+namespace Slim
+variable {p : ℕ} {f g : ℕ → ℝ}
+theorem const {x : ℝ} (h : 0 ≤ x) : Slim p (fun _ => x) := by
+  refine ⟨x,h,fun k hk => ⟨h,?_⟩⟩
+  have h1 : (1:ℝ) ≤ k := by exact_mod_cast hk
+  exact (le_mul_of_one_le_right h (one_le_pow₀ h1)).trans
+    (by linarith [add_one_le_exp (x*k^p)])
+theorem id : Slim 1 (fun k => k) :=
+  ⟨1,le_rfl.trans zero_le_one,fun k _ => ⟨by positivity,by simpa using
+    (le_trans (show (k:ℝ) ≤ k+1 by linarith) (add_one_le_exp (k:ℝ)))⟩⟩
+theorem mul (a : Slim p f) (b : Slim p g) : Slim p (fun k => f k * g k) := by
+  obtain ⟨C,hc,h⟩ := a
+  obtain ⟨D,hd,j⟩ := b
+  refine ⟨C+D,by positivity,fun k hk => ⟨mul_nonneg (h k hk).1 (j k hk).1,?_⟩⟩
+  rw [add_mul,exp_add]
+  exact mul_le_mul (h k hk).2 (j k hk).2 (j k hk).1 (exp_pos _).le
+theorem add (a : Slim p f) (b : Slim p g) : Slim p (fun k => f k + g k) := by
+  obtain ⟨C,hc,h⟩ := a
+  obtain ⟨D,hd,j⟩ := b
+  refine ⟨C+D+1,by positivity,fun k hk => ⟨add_nonneg (h k hk).1 (j k hk).1,?_⟩⟩
+  have h1 : (1:ℝ) ≤ k := by exact_mod_cast hk
+  have ht : (2:ℝ) ≤ exp ((k:ℝ)^p) := by
+    linarith [one_le_pow₀ (n:=p) h1,add_one_le_exp ((k:ℝ)^p)]
+  rw [add_mul,one_mul,exp_add]
+  refine le_trans ?_ (mul_le_mul_of_nonneg_left ht (exp_pos _).le)
+  rw [mul_two]
+  apply add_le_add
+  · exact (h k hk).2.trans (exp_le_exp.mpr (by gcongr;linarith))
+  · exact (j k hk).2.trans (exp_le_exp.mpr (by gcongr;linarith))
+theorem pow (a : Slim p f) (t : ℕ) : Slim p (fun k => f k ^ t) := by
+  obtain ⟨C,hc,h⟩ := a
+  exact ⟨t*C,by positivity,fun k hk => ⟨pow_nonneg (h k hk).1 _,by
+    rw [mul_assoc,exp_nat_mul];exact pow_le_pow_left₀ (h k hk).1 (h k hk).2 _⟩⟩
+theorem lift (a : Slim 1 f) : Slim 3 f := by
+  obtain ⟨C,hc,h⟩ := a
+  exact ⟨C,hc,fun k hk => ⟨(h k hk).1,(h k hk).2.trans (exp_le_exp.mpr
+    (mul_le_mul_of_nonneg_left (pow_le_pow_right₀ (by exact_mod_cast hk) (by decide)) hc))⟩⟩
+
+def v (b k : ℕ) := (2*b+1)*k^2
+def d (b k : ℕ) := 3*(v b k+1)
+theorem raise (a : Slim 1 f) (b : ℕ) : Slim 3 (fun k => f k ^ d b k) := by
+  obtain ⟨C,hc,h⟩ := a
+  refine ⟨(3*(2*(b:ℝ)+2))*C,by positivity,fun k hk => ⟨pow_nonneg (h k hk).1 _,?_⟩⟩
+  apply (pow_le_pow_left₀ (h k hk).1 (h k hk).2 _).trans
+  rw [←exp_nat_mul,exp_le_exp]
+  have he : (d b k:ℝ) ≤ 3*(2*b+2)*(k:ℝ)^2 := by
+    simp only [d,v,Nat.cast_add,Nat.cast_mul,Nat.cast_pow,Nat.cast_one,Nat.cast_ofNat]
+    nlinarith [show (1:ℝ) ≤ k by exact_mod_cast hk]
+  exact (mul_le_mul_of_nonneg_right he (by positivity)).trans (le_of_eq (by ring))
+
+theorem budget (b : ℕ) : Slim 3 (fun k => 2*extra (k^4*b) (k^4) b (v b k) + ↑(k^4*b:ℕ)) := by
+  have K := id.pow 4
+  have n := K.mul (const (x:=b) (by positivity))
+  have t := const (p:=1) (x:=2) (by norm_num)
+  have u := const (p:=1) (x:=1) (by norm_num)
+  have a := t.mul n
+  have D := (a.add t).raise b
+  have w := (((t.mul ((const (x:=5) (by norm_num)).add a)).lift.mul
+    (D.add u.lift)).mul D).add u.lift
+  have x := const (p:=1) (x:=(2:ℝ)^b) (by positivity)
+  have z := (n.add t).pow 2
+  have G := (((u.add n).add t).add
+    (z.add (((u.add n).add K).add (K.mul (u.add (x.mul z)))))).lift
+  have H := (t.lift.mul (((K.raise b).mul ((x.raise b).mul w)).mul G)).add n.lift
+  simpa only [extra,Grid.budget,width,d,Nat.cast_pow,Nat.cast_mul,Nat.cast_add,Nat.cast_one,Nat.cast_ofNat] using H
+end Slim
+end Syndrome.Cost
+end
+
+noncomputable section
+open scoped Classical
+open BitShare BitShare.Rate Filter Real
+namespace Syndrome.Cost
+open Slim
+
+theorem pad {b : ℕ} (hb : 0 < b) {r η C : ℝ} (hr : 0 ≤ r) (hη : 0 < η) :
+    ∀ᶠ n : ℕ in atTop, ∃ k : ℕ, 1 ≤ k ∧ n ≤ k^4*b ∧
+      r*b*k^4+C*k^3 ≤ (r+η)*n := by
+  obtain ⟨m,hm⟩ := exists_nat_gt (16*(4*r*b+C)/η)
+  filter_upwards [eventually_gt_atTop ((m+1)^4*b)] with n hn
+  have hex : ∃ k : ℕ, n ≤ k^4*b :=
+    ⟨n,(Nat.le_pow (by decide : 0 < 4)).trans (Nat.le_mul_of_pos_right _ hb)⟩
+  let k := Nat.find hex
+  have hk : m+1 < k := by
+    by_contra! h
+    exact hn.not_ge ((Nat.find_spec hex).trans (Nat.mul_le_mul_right _ (Nat.pow_le_pow_left h _)))
+  refine ⟨k,by omega,Nat.find_spec hex,?_⟩
+  let j := k-1
+  have hl : (j:ℝ)^4*b ≤ n := by
+    exact_mod_cast (lt_of_not_ge (Nat.find_min hex (show j < k by unfold j;omega))).le
+  have ha : (k:ℝ) = j+1 := by exact_mod_cast (show k=j+1 by unfold j;omega)
+  have hx : (k:ℝ)^4 ≤ (j:ℝ)^4 + 4*(k:ℝ)^3 := by
+    rw [ha,←sub_nonneg]
+    ring_nf
+    positivity
+  have hy : (k:ℝ)^4 ≤ 16*n := by
+    have hu := pow_le_pow_left₀ (by positivity : (0:ℝ) ≤ k)
+      (show (k:ℝ) ≤ 2*j by exact_mod_cast (show k ≤ 2*j by unfold j;omega)) 4
+    linarith [le_mul_of_one_le_right (show (0:ℝ) ≤ (j:ℝ)^4 by positivity)
+      (show (1:ℝ) ≤ b by exact_mod_cast hb)]
+  have he : 16*(4*r*b+C) ≤ η*k := by
+    linarith [(div_lt_iff₀ hη).mp hm,mul_le_mul_of_nonneg_left
+      (show (m:ℝ) ≤ k by exact_mod_cast (show m ≤ k by omega)) hη.le]
+  linarith only [mul_le_mul_of_nonneg_right he (show (0:ℝ) ≤ (k:ℝ)^3 by positivity),
+    mul_le_mul_of_nonneg_right hx (show (0:ℝ) ≤ r*b by positivity),
+    mul_le_mul_of_nonneg_left hl hr,mul_le_mul_of_nonneg_left hy hη.le]
+
+theorem end_to_end {η : ℝ} (hη : 0 < η) :
+    ∀ᶠ n : ℕ in atTop, ∀ (I : Type) [Fintype I], Fintype.card I = n →
+      ∀ T : Scheme.Task I, ∃ M, Binary T M ∧ (M:ℝ) ≤ exp ((log (9/7) + 10*η)*n) := by
+  obtain ⟨b,⟨N,hN,hc⟩,hb⟩ := ((packs hη).and (eventually_gt_atTop 0)).exists
+  let r := log (9/7)+9*η
+  have hr : 0 ≤ r := add_nonneg (log_nonneg (by norm_num)) (by positivity)
+  obtain ⟨C,_,hC⟩ := Slim.budget b
+  filter_upwards [pad (C:=C) hb hr hη] with n hn
+  obtain ⟨k,hk,hs,he⟩ := hn
+  intro I _ hI T
+  have hv : 2*(k^4*b) ≤ (v b k)^2 := by
+    have hw : 2*b ≤ (2*b+1)^2 := by nlinarith
+    unfold v
+    rw [mul_pow,←pow_mul,←mul_assoc, mul_comm 2 (k^4),mul_assoc,mul_comm (k^4)]
+    exact Nat.mul_le_mul_right _ hw
+  obtain ⟨M,hM,hl⟩ := finite_scheme T hN (by positivity) (hI.le.trans hs) hv
+  rw [hI] at hl
+  refine ⟨M,hM,hl.trans ?_⟩
+  have hm : extra n (k^4) b (v b k) ≤ extra (k^4*b) (k^4) b (v b k) := by
+    unfold extra Grid.budget
+    dsimp
+    gcongr
+  have ht : (N:ℝ)^(k^4) ≤ exp (r*b*k^4) := by
+    rw [mul_comm _ ((k:ℝ)^4),←Nat.cast_pow (α:=ℝ) k 4,exp_nat_mul]
+    exact pow_le_pow_left₀ (by positivity) hc _
+  have hz : 1 ≤ exp (r*b*k^4) := one_le_exp (by positivity)
+  have hn : (n:ℝ) ≤ exp (r*b*k^4) * ↑(k^4*b:ℕ) :=
+    (Nat.cast_le.mpr hs).trans (le_mul_of_one_le_left (by positivity) hz)
+  have hp : 0 ≤ extra n (k^4) b (v b k) := by unfold extra Grid.budget;dsimp;positivity
+  calc
+    _ ≤ 2 * exp (r*b*k^4)*extra (k^4*b) (k^4) b (v b k) +
+          exp (r*b*k^4) * ↑(k^4*b:ℕ) := add_le_add
+        (mul_le_mul (mul_le_mul_of_nonneg_left ht (by norm_num)) hm hp (by positivity)) hn
+    _ = exp (r*b*k^4)*(2*extra (k^4*b) (k^4) b (v b k) + ↑(k^4*b:ℕ)) := by ring
+    _ ≤ exp (r*b*k^4)*exp (C*k^3) := mul_le_mul_of_nonneg_left (hC k hk).2 (exp_pos _).le
+    _ ≤ _ := by rw [←exp_add,exp_le_exp];unfold r at *;linarith
+
+end Syndrome.Cost
+
+namespace Syndrome
+theorem binary_policy {ε : ℝ} (he : 0 < ε) :
+    ∀ᶠ n : ℕ in atTop, ∀ (I : Type) [Fintype I], Fintype.card I = n →
+      ∀ (P : Set I → Prop) (hm : Monotone P) (h₀ : ¬ P ∅),
+        ∃ M, Binary (taskOf P hm h₀) M ∧ (M:ℝ) ≤ (2:ℝ)^((logb 2 (9/7)+ε)*n) := by
+  have h2 : 0 < log 2 := log_pos (by norm_num)
+  filter_upwards [Cost.end_to_end (η:=ε*log 2/10) (by positivity)] with n hn
+  intro I _ hI P hm h₀
+  obtain ⟨M,hM,h⟩ := hn I hI (taskOf P hm h₀)
+  refine ⟨M,hM,h.trans_eq ?_⟩
+  rw [rpow_def_of_pos (by norm_num : (0:ℝ) < 2),logb]
+  congr 1
+  field_simp
+end Syndrome
+end
+#print axioms Syndrome.Layout.hide
+#print axioms Syndrome.Source.realize
+#print axioms Syndrome.field_data
+#print axioms Syndrome.MatrixCover.layer
+#print axioms Syndrome.Cost.prices
+#print axioms Syndrome.Cost.packs
+#print axioms Syndrome.finite_scheme
+#print axioms Syndrome.Cost.end_to_end
+#print axioms Syndrome.binary_policy

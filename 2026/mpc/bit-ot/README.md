@@ -8,7 +8,7 @@ For Boolean functions of two $m$-bit inputs we bound the number of ideal bit obl
 
 [Aggarwal, Gupta, Mukherjee, Nguyen and Obremski](https://eprint.iacr.org/2026/3038) give the earlier almost-all lower bound of about $1.262m$ in this model.
 
-Lean proves the explicit finite bound $q\ge 2m-8kh-2kM-3$ from the local probability and privacy equations. For random functions it covers compatible list counts, the product-sampling second moment and the decimal constant. The [verification guide](Verification.md) identifies the protocol, information and asymptotic arguments supplied by the paper.
+Lean proves the explicit finite bound $q\ge 2m-8kh-2kM-3$ from local probability and privacy equations. For random tables, `BitOT.Random.OT.adaptive` gives the final inequality for adaptive protocols under correctness and passive privacy in the [finite protocol model](Verification.md). The exceptional fraction is at most $(4m+1)2^{-3m}$.
 
 ## Reproduce
 

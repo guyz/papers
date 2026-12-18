@@ -75,9 +75,9 @@ OpenAI's GPT-6.3 Astra developed the conditional sampling method
 and the construction using syndromes. Separate model runs examined
 the privacy and cost arguments. Codex wrote the paper, simplified
 the covering proof and checked the numerical certificate by exact
-arithmetic. Codex formalized joint privacy and the real split bound in Lean.
-The earlier Lean development verifies the conditional sampling
-argument and the previous exponent of $0.464$.
+arithmetic. Codex formalized the improved theorem in Lean using
+fixed blocks, including the construction of individual binary
+shares and the passage from finite covers to the asymptotic rate.
 
 \clearpage
 \pagenumbering{arabic}
@@ -583,13 +583,11 @@ fixed-matrix change of measure for a bounded centered perturbation
 and jointly surjective evaluations on the required sets. Here we
 use that argument with just a fair bit as the target law.
 
-\texttt{Rate.binary\_policy} checks the earlier $0.464$ bound
-on all monotone policies excluding the empty set. The proof of
-the improved rate in this paper uses different delivery and
-covering arguments. The supplied Python checks use integer
-arithmetic for the three intervals and test small instances of
-restriction and syndrome decoding. The asymptotic proof is given
-in Sections~3--5.
+Theorem \texttt{BitShare.Rate.binary\_policy} proves the
+$0.464$ bound. For the improved rate, \texttt{Syndrome.binary\_policy} proves
+Theorem~\ref{thm:main} with its full quantifiers, including the
+total fixed binary length and an independent finite seed. The
+proof uses a different order of blocking and covering.
 
 The file \texttt{Syndrome.lean} imports \texttt{OneBitSharing}.
 In \texttt{Syndrome}, \texttt{lift\_zero} extends a zero sum along
@@ -618,11 +616,50 @@ and concavity of binary entropy to bound both charges in natural
 units by $\ln(9/7)$. \texttt{Price.exponent} proves the stated
 strict decimal inequality in bits.
 
-The paper supplies the translation to the low-degree table
-representation, the composition of these delivery procedures
-into shares, the counting of profiles and physical bits, and
-the rounding and asymptotic estimates for the improved rate.
+\pa{From measurements to shares}
+\texttt{Local.eval} expresses a modular test coordinate as a table
+depending on at most $d$ blocks. The proof permits repetitions in
+an ordered list of $d$ indices. \texttt{low\_header} adds the terms
+over the binary field. \texttt{field\_data} instantiates the source
+over a field of size $3^{5+l}$, with the fair bit law obtained by
+\texttt{Input.round}. It uses fixed-weight words on all padded
+positions. \texttt{Grid.slot\_ok} proves the access rule for a table
+entry. \texttt{Layout.shift} extends the difference of two local
+representations to an element of the kernel. \texttt{Layout.hide}
+uses translation by this element to prove equality of the laws
+of actual shares, including partial information from failed gates.
+\texttt{Source.realize} combines these gates and charges their
+binary encodings. It allows a common padded alphabet for the two
+kinds of tables.
 
-\href{https://github.com/guyz/papers/tree/mpc-v3/2026/mpc/one-bit-sharing}{Lean sources and verification guide}.
+\pa{Fixed blocks}
+Fix a sufficiently large block size $b$ depending on the desired
+slack. For each layer within one block, \texttt{MatrixCover.layer}
+uses \texttt{BitShare.Rate.partition\_cover} for the splits.
+On a left side of size $\ell$, a matrix with $\ell-s+1$ rows
+fails at a fixed $s$-set with probability at most $1/2$.
+\texttt{MatrixCover.enough} uses $\ell+1$ matrices to cover all
+such sets. Each resulting piece has weight equal to its number of
+syndromes plus its number of columns. \texttt{Cost.prices} rounds
+the two left counts down, using uniform continuity of $-x\ln x$
+at the endpoints as well as in the interior. For each $\eta>0$,
+\texttt{Cost.packs} bounds the sum of weights by
+$\exp((\ln(9/7)+9\eta)b)$ for all sufficiently large $b$.
+
+Take the product of these covers over $a=k^4$ blocks and pad the
+last positions. The sum of the products of syndrome counts and
+the sum of the products of column counts are each bounded by the
+$a$th power of the one-block weight sum. In \texttt{Tile.secure},
+a header omits a label if it occurs on a positive row of that
+column. The common missing label still survives on every visible
+column for a forbidden coalition. \texttt{finite\_scheme} counts
+the resulting shares and pads each player separately.
+\texttt{Cost.Slim.budget} bounds the remaining factor by
+$\exp(O_b(k^3))$. \texttt{Cost.pad} handles the space between
+consecutive fourth powers. These steps prove the exponent in
+\texttt{Cost.end\_to\_end} without requiring the particular
+finite estimate~\eqref{eq:draw}.
+
+\href{https://github.com/guyz/papers/tree/mpc-v4/2026/mpc/one-bit-sharing}{Lean sources and verification guide}.
 
 \end{document}
