@@ -1,0 +1,431 @@
+% The complete submission consists of this one file. Run pdfLaTeX twice.
+\documentclass[11pt,letterpaper]{article}
+\usepackage[letterpaper,margin=1.02in,top=.92in,bottom=.98in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,amsthm,microtype}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Statistical and Perfect Privacy in Two-Party Sampling},pdfauthor={Guy Zyskind}}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newcommand{\ceil}[1]{\left\lceil #1\right\rceil}
+\newcommand{\floor}[1]{\left\lfloor #1\right\rfloor}
+\newcommand{\pa}[1]{\par\medskip\noindent\textbf{#1.}\enspace}
+\setlength{\emergencystretch}{2em}
+\clubpenalty=9000
+\widowpenalty=9000
+\raggedbottom
+\numberwithin{equation}{section}
+\newcommand{\one}{\mathbf 1}
+\newcommand{\E}{\mathbb E}
+\newcommand{\F}{\mathbb F}
+\newcommand{\cP}{\mathcal P}
+\newcommand{\cF}{\mathcal F}
+\newcommand{\TV}{\operatorname{TV}}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\R}{\mathbb R}
+\newcommand{\cW}{\mathcal W}
+\newcommand{\cC}{\mathcal C}
+\newcommand{\cA}{\mathcal A}
+\newcommand{\wt}{\operatorname{wt}}
+\newcommand{\supp}{\operatorname{supp}}
+\title{\bfseries\fontsize{17}{20}\selectfont Statistical and Perfect Privacy\\[2pt] in Two-Party Sampling}
+\author{Guy Zyskind\\[-1pt]\normalsize University of Miami\\[-1pt]
+\normalsize\href{mailto:guyzyskind@miami.edu}{\texttt{guyzyskind@miami.edu}}}
+\date{}
+\IfFileExists{lmmi5.pfb}{}{\DeclareMathSizes{10}{10}{7}{6}\DeclareMathSizes{10.95}{10.95}{8}{6}\DeclareMathSizes{9}{9}{7}{6}}
+\DeclareMathSizes{17}{14}{10.95}{9}
+\begin{document}
+\pagenumbering{roman}
+\maketitle
+\thispagestyle{plain}
+\vspace{0.25em}
+\begingroup
+\renewenvironment{abstract}{\begin{center}\bfseries Abstract\end{center}
+  \begin{list}{}{\setlength{\leftmargin}{1.1em}\setlength{\rightmargin}{1.1em}
+                 \setlength{\listparindent}{1.3em}\setlength{\parsep}{0pt}}
+  \item\relax}{\end{list}}
+\begin{abstract}
+Can two parties privately sample a common output with arbitrarily
+small statistical error when perfect privacy is impossible?
+We give a strictly positive rational table with three inputs per
+party and nine outputs that answers this question affirmatively.
+The parties can sample the prescribed law exactly with simulation
+error at most $\varepsilon$ using $O(\log(1/\varepsilon))$ bits in
+the worst case. Every protocol with this error requires
+$\Omega(\log(1/\varepsilon))$ expected messages even under uniform
+inputs. No perfectly private protocol exists, even allowing
+almost-sure termination with infinite expected communication.
+
+The construction uses a sequence of alternating splits of the
+two posterior distributions. A rare branch repairs the output law
+exactly. A separately convex function bounds how quickly a protocol
+can reach the prescribed terminal distributions. We assume independent
+private coins, no setup and security against either passive corruption.
+\end{abstract}
+\endgroup
+\clearpage
+\section*{Statement on AI Use}
+\pdfbookmark[1]{Statement on AI Use}{ai-use}
+The author directed an investigation of open problems in secure
+computation with OpenAI's Codex. He asked for a review of results
+omitted from the earlier papers, with particular attention to
+questions posed in the literature. He selected the separation
+between statistical and perfect privacy for a separate treatment
+with a communication bound.
+
+OpenAI's GPT-6.3 Astra developed the nine-output construction and
+the quantitative obstruction. Separate model runs reconstructed
+the posterior argument and gave a version with a fixed input prior.
+Codex wrote the manuscript, checked the probabilities by exact
+arithmetic and formalized parts of the argument in Lean.
+
+\clearpage
+\pagenumbering{arabic}
+\section{Introduction}
+Alice and Bob receive private inputs. They want to draw the same
+random answer from a prescribed distribution depending on both
+inputs. Each party should learn only what its own input and the
+answer reveal. If the extra information can be made arbitrarily
+small, can it be eliminated altogether?
+
+Basu, Khorasgani, Maji and Nguyen~\cite[Section~2]{BKMN25}
+asked this question for randomized functionalities. We give a
+finite example for which the output distribution can be made
+exact at every accuracy, yet the limiting privacy guarantee
+cannot be attained by any terminating protocol.
+
+\begin{theorem}\label{thm:main}
+There is a rational table $G$ with three inputs on each side
+and nine possible common outputs, with every entry at least
+$1/160$, having the following properties in the model of
+Section~\ref{sec:model}.
+\begin{enumerate}
+\item For $0<\eps<1/2$ there is a protocol with exact agreement,
+the exact prescribed law and worst-input simulation error at
+most $\eps$, using at most $2\ceil{\log_2(9/\eps)}+11$ bits.
+\item Every protocol of error at most $\eps$ uses
+$\Omega(\log(1/\eps))$ expected messages under independent uniform
+inputs as $\eps\downarrow0$. This holds even if agreement and the
+output law are required only through the simulation guarantee.
+\item There is no perfectly private implementation with almost-sure
+termination on every input.
+\end{enumerate}
+\end{theorem}
+
+\pa{Idea}
+A public transcript determines a pair of posterior input
+distributions. A message changes one posterior and preserves its
+conditional mean. At a perfectly private terminal transcript the
+pair is prescribed by the answer. We choose nine terminal pairs
+and a sequence of intermediate pairs converging to the uniform
+prior. Starting at the $N$th intermediate pair, one can reach the
+terminals in $O(N)$ messages. From the prior the parties can reach
+that starting pair with probability $1-O(2^{-N})$. On the remaining
+branch they disclose their inputs and repair the distribution.
+
+Why can no protocol remove that rare branch? In coordinates centered
+at the prior, exact privacy would force the two posteriors to stay
+on the union of the coordinate axes. Half the prescribed mass is
+off the axes. For approximate privacy a potential measures how
+far a transcript can move away from the axes in one step. Its
+growth bound yields the expected communication lower bound.
+
+\pa{Related work}
+Aumann and Hart~\cite[Example~5.5 and Proposition~5.6]{AH}
+give a nonclosed attainability example for alternating martingales
+with a continuum of terminal points. We use a finite set, fixed
+rational masses and a prescribed conditional law. The geometric
+description of secure computation and decision procedures for
+specified communication budgets are due to Basu et al.~\cite{BKMN22}.
+Our argument uses only the elementary splitting rule. It does not
+require a decision procedure for existence at some finite depth.
+The undecidability result in \cite{PS} distinguishes instances
+having exact protocols from instances with strictly positive infimum
+of simulation error. Here that infimum is zero and is unattained.
+Even expected communication has to diverge, whereas the positive
+instances of that reduction have bounded expected cost at zero error.
+
+\section{The model and the posterior estimate}\label{sec:model}
+The inputs are $a,b\in\{0,1,2\}$. The target probability of label
+$z$ is $G_z(a,b)$. The parties use independent private random tapes,
+independent also of the inputs, without setup. At each node of the
+public transcript tree the next sender is specified. Messages have
+finite or countable alphabets. Termination is recognized by both
+parties and occurs almost surely on every input. At termination
+they compute local outputs $Z_A,Z_B$. The view $V_P$ contains the
+local input, private tape, transcript and output of party $P$.
+
+For each party there must be a simulator $S_P$ such that for every
+input pair, with $i_A=a,i_B=b$ and $Z\sim G(a,b)$,
+\[
+ \TV\big(\mathcal L(V_P,Z_A,Z_B\mid a,b),
+         \mathcal L(S_P(i_P,Z),Z,Z\mid a,b)\big)\le\eps.
+\]
+Total variation is the supremum of absolute event differences.
+When counting bits use prefix codes known at each node. The
+protocols we construct use finite rational choices, realizable by
+independent fair bits with almost-sure local termination. The
+lower bound allows arbitrary measurable private computations.
+
+Give the inputs independent uniform laws for analysis. Conditioning
+on a positive-probability prefix imposes one consistency event
+on each local record, so the records remain independent.
+In particular the input posterior is $p\otimes q$. Alice's message
+can only change $p$, to a random $p_j$ with mean $p$. Conversely
+any split $p=\sum_j\theta_jp_j$ is implemented on local input $a$
+by sending $j$ with probability $\theta_jp_j(a)/p(a)$.
+Null conditioning events can be filled arbitrarily. Bob acts
+symmetrically.
+
+For each label put $\lambda_z=\sum_{a,b}G_z(a,b)/9$ and let
+$R_z(a,b)=G_z(a,b)/(9\lambda_z)$. Append Alice's output to the
+transcript as one message for analysis. Write $t$ for the augmented
+transcript, $\sigma_t$ for its mass, $z(t)$ for its label, $\mu$
+for the law of that label, and $p_t,q_t$ for its posteriors.
+
+\begin{lemma}[Posterior estimate, cf.~\cite{PS}]\label{lem:posterior}
+If $\gamma=\min_{a,b,z}G_z(a,b)>0$, then
+\[
+ \|\mu-\lambda\|_1+
+   \sum_t\sigma_t\|p_t\otimes q_t-R_{z(t)}\|_1
+       \le 6(1+2/\gamma)\eps .
+\]
+\end{lemma}
+\begin{proof}
+Denote the original transcript by $u$. For each fixed input pair,
+project both simulation comparisons to $(u,Z_A)$. Its real law
+is within $\eps$ of each of $G_z(a,b)U_{az}(u)$ and
+$G_z(a,b)W_{bz}(u)$, where $U,W$ are simulator transcript laws.
+Restricting their difference to the label $z$ gives
+$\TV(U_{az},W_{bz})\le 2\eps/G_z(a,b)$. Fix $b_0$ and use
+$W_{b_0z}$ for every $U_{az}$. Under the prior the joint law of
+$(a,b,t)$ is therefore within $\delta=2(1+2/\gamma)\eps$ in
+$\ell^1$ of $\lambda_z R_z(a,b)W_{b_0z}(u)$.
+Projection bounds the label discrepancy by $\delta$. It also
+bounds the cost of replacing $\lambda_z W_{b_0z}(u)$ in this
+expression by $\sigma_t$ by $\delta$. The resulting joint
+discrepancy is the second term in the display and is at most
+$2\delta$.
+\end{proof}
+
+\section{A rational table}
+Write $e_0,e_1$ for the two coordinate vectors in the plane.
+Indices are taken modulo two. Use the affine coordinates
+\[
+ L(x)=(4+x_0,4+x_1,4-x_0-x_1)/12,\qquad
+ w_i=e_{i+1}-2e_i.
+\]
+The prior is $(L(0),L(0))$. Define nine labels by plane pairs
+$z=(x_z,y_z)$ and masses as follows.
+\[
+\begin{array}{c|c|rr}
+ z &(x_z,y_z)&60\lambda_z\ (i=0)&60\lambda_z\ (i=1)\\ \hline
+ A_i^0&(w_i,0)&12&8\\
+ A_i^1&(w_i,e_{i+1})&4&1\\
+ B_i^0&(0,w_i)&4&6\\
+ B_i^1&(e_i,w_i)&8&2\\
+ U&(e_0,e_0)&15&\text{--}
+\end{array}
+\]
+There is a single label $U$. Set
+\begin{equation}\label{eq:table}
+ G_z(a,b)=9\lambda_z L(x_z)_a L(y_z)_b .
+\end{equation}
+All coordinates used are positive after applying $L$. Direct
+substitution gives $\sum_z\lambda_z x_z=\sum_z\lambda_z y_z=0$
+and $\sum_z\lambda_z x_z y_z^\top=0$. Thus the mixture of product
+posteriors is the uniform product, proving normalization. The
+minimum entry is $1/160$. In particular the posterior in
+Lemma~\ref{lem:posterior} has target
+$R_z=L(x_z)\otimes L(y_z)$. The labels with both vectors nonzero
+have mass $(4+8+1+2+15)/60=1/2$.
+
+\section{Exact sampling with small leakage}
+Use $t_n=(2^{n+1}-1)^{-1}$ and fix $N\ge1$. We describe the
+splits in plane coordinates. Starting at zero, Alice and then
+Bob split their coordinates between $t_N e_{N\bmod 2}$ and
+$-e_{N\bmod 2}$, with probabilities $1/(1+t_N)$ and
+$t_N/(1+t_N)$. Stop this procedure on the first negative branch
+and call it a failure. The prior failure probability is
+\[
+  1-(1-2^{-N-1})^2<2^{-N}.
+\]
+After two successes, process $n=N-1,\ldots,0$ in decreasing order.
+At stage $n$ put $i=n\bmod 2$. Both coordinates start at
+$t_{n+1}e_{i+1}$. First Alice, then Bob if Alice continued, split
+according to
+\begin{equation}\label{eq:split}
+ t_{n+1}e_{i+1}
+      =t_{n+1}w_i+(1-t_{n+1})t_ne_i .
+\end{equation}
+On Alice's exit at $w_i$, split Bob's coordinate between $0$
+and $e_{i+1}$ to obtain $A_i^0$ or $A_i^1$. On Bob's exit at
+$w_i$, split Alice's coordinate between $0$ and $e_i$ to
+obtain $B_i^0$ or $B_i^1$. Both final splits have the unique
+probabilities preserving the mean. Two continuations reach
+$(t_ne_i,t_ne_i)$. At the end $t_0=1$, giving $U$.
+
+\begin{lemma}
+At depth parameter $N$ the successful mass of each label is at
+most $\lambda_z$, and its posterior is exactly $R_z$.
+\end{lemma}
+\begin{proof}
+For $q=2^{-n-2}$, the unconditional probability of reaching stage
+$n$ is $(1-q)^2$. This holds initially and the two continuations
+multiply it by $(1-t_{n+1})^2=((1-2q)/(1-q))^2$.
+Since $t_{n+1}=q/(1-q)$ and $t_n=2q/(1-2q)$, the four exit
+masses in table order are
+\[
+  q(1-2q),\quad q^2,\quad q(1-4q),\quad 2q^2 .
+\]
+The final mass of $U$ is $1/4$. The sums of $q$ over the even
+and odd nonnegative indices are $1/3,1/6$, respectively. For
+$q^2$ the sums are $1/15,1/60$. Substitution gives exactly the
+nine stated masses in the infinite series. Each finite truncation
+keeps a subset of the nonnegative terms. The posteriors follow
+from the final splits.
+\end{proof}
+
+Write $G^{\rm good}$ for the conditional output subprobabilities
+of these successful leaves. Bayes' rule and \eqref{eq:table} give
+$G^{\rm good}_z(a,b)\le G_z(a,b)$ entrywise. On failure the parties
+exchange their inputs. Alice samples from the row of
+$G-G^{\rm good}$ normalized by its sum and sends Bob the label.
+A zero row cannot fail on those inputs. Both parties output the
+label. This procedure gives the exact law on every input.
+
+Given an ideal label $z$, the simulator selects each successful
+transcript $t$ of that label with probability $\sigma_t/\lambda_z$.
+On the remaining probability it uses any view with the given
+local input and output. On the matched part, the ideal joint mass
+of transcript and label at $a,b$ equals
+$9\sigma_t L(x_z)_a L(y_z)_b$, exactly the real mass. Given the
+transcript and local input the local tape law is independent of the
+other input by the consistency events of Section~\ref{sec:model}.
+The simulator samples this conditional law. Thus the entire
+comparison loses at most the failure probability for that input
+pair, which is at most nine times the prior failure probability.
+
+The two initial choices and each ordinary split are binary.
+There are at most two choices per stage and one final resolving
+bit. On failure the inputs take two bits each and the label four.
+Alice sends at most
+$N+2$ bits and Bob at most $N+2$ on a successful path. On failure
+they send at most seven and three, respectively. In total
+$2N+11$ bits suffice. Taking $N=\ceil{\log_2(9/\eps)}$ proves
+the upper bound.
+
+\section{Why expected communication must diverge}
+For any protocol use the augmented transcript of
+Section~\ref{sec:model}, with stopping time $T$ in messages.
+Freeze both posteriors after termination. Write $x,y$ for the
+plane coordinates at any time, so $L(x),L(y)$ are the posteriors.
+These coordinates range over a fixed compact triangle. Define
+\[
+ V(x,y)=\|x\|_1\|y\|_1,\qquad a_+=\max(a,0).
+\]
+We need a function which charges deviations from the terminal
+geometry even when the process has not yet stopped. Use
+\[
+\begin{array}{ll}
+ \ell_{i,+}(y)=y_i+5y_{i+1}, &\ell_{i,-}(y)=y_{i+1},\\
+ k_{i,+}(x)=x_{i-1}+5x_i, &k_{i,-}(x)=x_i .
+\end{array}
+\]
+For $\sigma\in\{+1,-1\}$ use the corresponding sign as subscript.
+Put
+\[
+ F(x,y)=\sum_{i,\sigma}
+ \left((\sigma x_i)_+(\|y\|_1-\ell_{i,\sigma}(y))_+
+       +(\sigma y_i)_+(\|x\|_1-k_{i,\sigma}(x))_+\right).
+\]
+This function is nonnegative and convex in either argument with
+the other fixed. It vanishes at every mark. Indeed the axis cases
+are immediate. At $(w_i,e_{i+1})$ the two active $\ell$ forms
+both give one, and $k_{i+1,+}(w_i)=3$. At $(e_i,w_i)$
+the active $k$ forms give one and $\ell_{i,+}(w_i)=3$.
+At $U$ the two relevant forms are at least one.
+
+\begin{lemma}\label{lem:growth}
+For the potentials at message time $t$,
+$\E F_t\le\E F_T$ and
+$\E V_{t+1}\le5\E V_t+\E F_{t+1}$.
+\end{lemma}
+\begin{proof}
+Separate convexity and conditional Jensen give a submartingale
+for $F$. It is bounded and the process terminates almost surely,
+so bounded convergence gives the first assertion. For a split
+changing $y$ to $y'$ use
+\[
+ (\sigma x_i)_+\|y'\|_1\le
+ (\sigma x_i)_+\ell_{i,\sigma}(y')
+ +(\sigma x_i)_+(\|y'\|_1-\ell_{i,\sigma}(y'))_+ .
+\]
+Take conditional expectations. The linear form averages to its
+value at $y$, at most $5\|y\|_1$. Summing over both signs and
+indices gives the result since $\sum_{i,\sigma}(\sigma x_i)_+
+=\|x\|_1$. For an Alice split use $k$ instead. The inequality
+also holds on frozen paths.
+\end{proof}
+
+Both potentials are Lipschitz on the compact posterior domain.
+Projecting the product discrepancy to either marginal contracts
+the $\ell^1$ distance. The inverse of $L$ there is affine.
+Lemma~\ref{lem:posterior} therefore gives
+\[
+ \E F_T=O(\eps),\qquad
+ \E|V_T-V(x_{z(T)},y_{z(T)})|=O(\eps).
+\]
+We start at $V_0=0$. Iteration of Lemma~\ref{lem:growth} yields
+$\E V_t=O(5^t\eps)$. Marks off the axes have $V\ge1$, and
+their observed mass is at least $1/2-O(\eps)$. On $T\le t$
+we have $V_t=V_T$. Consequently
+\[
+ \Pr[T>t]\ge 1/2-O(5^t\eps).
+\]
+At zero error this contradicts almost-sure termination. At positive
+error choose $t=\floor{\tfrac12\log_5(1/\eps)}$. The expected
+message count is at least $t\Pr[T>t]-1$ before appending Alice's
+label. This proves Theorem~\ref{thm:main}.
+
+\begin{thebibliography}{BKMN25}
+\bibitem[AH]{AH} R.~J.~Aumann and S.~Hart.
+\href{https://math.huji.ac.il/~hart/papers/bi-co.pdf}{Bi-convexity
+and bi-martingales}. Israel J. Math. 54(2), 159--180, 1986.
+\bibitem[BKMN22]{BKMN22} S.~Basu, H.~A.~Khorasgani, H.~K.~Maji and H.~H.~Nguyen.
+\href{https://www.cs.purdue.edu/homes/hmaji/papers/BKMN22.pdf}{Geometry
+of secure two-party computation}. FOCS, 2022.
+\bibitem[BKMN25]{BKMN25} S.~Basu, H.~A.~Khorasgani, H.~K.~Maji and H.~H.~Nguyen.
+\href{https://www.cs.purdue.edu/homes/hmaji/papers/FOCS\%3ABKMN25.pdf}{Solving
+linear inequalities over the space of convex sets \& its applications
+to cryptography and hydrodynamics}. FOCS, 2025.
+\bibitem[Z]{PS} G.~Zyskind.
+\href{https://hexagonmath.org/2612.03590}{Undecidability of private
+randomized two-party computation}. Hexagon 2612.03590, 2026.
+\end{thebibliography}
+
+\appendix
+\section{Formal verification}
+The file \texttt{SamplingGap.lean} imports Mathlib. In namespace
+\texttt{SamplingGap}, \texttt{split} checks the cancellation in
+\eqref{eq:split} and \texttt{masses} gives all four exit masses
+and the continuation mass for $0<q\le1/4$.
+\texttt{charge} is the scalar positive-part inequality used for
+one split. For real sequences of expectations, given the initial
+value zero and the recursion with additive error $\delta$,
+\texttt{iterate\_bound} proves $(5^t-1)\delta/4$ as an upper bound.
+\texttt{tail\_bound} adds the assumed finished-mass inequality
+$1/2-\delta\le\Pr[T>t]+\E V_t+\delta$.
+\texttt{no\_exact} proves the contradiction for zero error and
+tails tending to zero. These results use elementary ordered-field
+arithmetic, induction and convergence in Mathlib.
+
+The realization of the splits, the infinite series, the comparison
+of views, the posterior estimate and the probabilistic derivation
+of the hypotheses are proved in the paper. A separate rational
+calculation checks the table, the potentials at the marks and
+the first 64 truncations on all nine input pairs.
+
+\end{document}

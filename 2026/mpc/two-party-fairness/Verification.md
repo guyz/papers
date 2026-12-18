@@ -1,6 +1,6 @@
 # Scope of the Lean verification
 
-All names below are in `Fairness8`. The single file [Lean/Fairness.lean](Lean/Fairness.lean) imports Mathlib. Run `sh check.sh` from the distribution root for the arithmetic tests, build, replay, export and independent kernel check. The file contains 35 `#print axioms` checks. Lean 4.36.0 accepted the assembled file with warnings as errors, and `leanchecker` replayed it. The named results use only subsets of `propext`, `Classical.choice` and `Quot.sound`. The package pins Mathlib at `fc4f59e577feb1a4956671bc04ac18aaaf8cd842`.
+All names in the fixed-table development are in `Fairness8`. The single file [Lean/Fairness.lean](Lean/Fairness.lean) imports Mathlib. Run `sh check.sh` from the distribution root for the arithmetic tests, build, replay, export and independent kernel check. The file contains 35 `#print axioms` checks. Lean 4.36.0 accepted the assembled file with warnings as errors, and `leanchecker` replayed it. The named results use only subsets of `propext`, `Classical.choice` and `Quot.sound`. The package pins Mathlib at `fc4f59e577feb1a4956671bc04ac18aaaf8cd842`.
 
 ## Table and exact hybrid
 
@@ -35,3 +35,7 @@ Lean proves finite probability and algebraic statements. The following steps bel
 * Instantiate the uniform masks and tags by bit strings, implement the fixed finite tables, and show efficient running times. The binary bounds count random blocks along each branch. They do not certify circuit size, uniformity or machine code.
 * Supply maliciously secure preparation with abort, its implementation from the assumed OT primitive and the sequential composition argument justifying adjacent advantages in the full retained context. The formal transfer theorem adds the supplied advantages. It does not assert the security of OT.
 * Relate computational correctness and security to the six finite tests, including efficient approximation of the attack coins, and derive the asymptotic negligible errors from the finite estimates. No computational hardness axiom is imported.
+
+## Growing tables
+
+The separate file [Approximate.lean](Lean/Approximate.lean) imports Mathlib. In `Approximate`, `stopping` linearizes the error term. `clip` bounds the coefficient and residual from one entry of the singular basis. `release` computes the signed discrepancy from the centered identity. `refuse` bounds the effect of refusal and `survival` sums the weights. The manuscript proves the singular-basis decomposition, uniform recovery by linear programming, full asymptotic security argument and the two families. [extension.py](extension.py) checks all 682 Boolean tables with one to three rows and columns, and both families at 64 sizes.

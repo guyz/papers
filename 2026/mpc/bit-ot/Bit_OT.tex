@@ -1,0 +1,585 @@
+% The complete submission consists of this one file. Run pdfLaTeX twice.
+\documentclass[11pt,letterpaper]{article}
+\usepackage[letterpaper,margin=1.02in,top=.92in,bottom=.98in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,amsthm,microtype}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Bit Oblivious Transfer Lower Bounds for Explicit and Random Functions},pdfauthor={Guy Zyskind}}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newcommand{\ceil}[1]{\left\lceil #1\right\rceil}
+\newcommand{\floor}[1]{\left\lfloor #1\right\rfloor}
+\newcommand{\pa}[1]{\par\medskip\noindent\textbf{#1.}\enspace}
+\setlength{\emergencystretch}{2em}
+\clubpenalty=9000
+\widowpenalty=9000
+\raggedbottom
+\numberwithin{equation}{section}
+\newcommand{\one}{\mathbf 1}
+\newcommand{\E}{\mathbb E}
+\newcommand{\F}{\mathbb F}
+\newcommand{\cP}{\mathcal P}
+\newcommand{\cF}{\mathcal F}
+\newcommand{\TV}{\operatorname{TV}}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\R}{\mathbb R}
+\newcommand{\cW}{\mathcal W}
+\newcommand{\cC}{\mathcal C}
+\newcommand{\cA}{\mathcal A}
+\newcommand{\wt}{\operatorname{wt}}
+\newcommand{\supp}{\operatorname{supp}}
+\title{\bfseries\fontsize{17}{20}\selectfont Bit Oblivious Transfer Lower Bounds\\[2pt] for Explicit and Random Functions}
+\author{Guy Zyskind\\[-1pt]\normalsize University of Miami\\[-1pt]
+\normalsize\href{mailto:guyzyskind@miami.edu}{\texttt{guyzyskind@miami.edu}}}
+\date{}
+\IfFileExists{lmmi5.pfb}{}{\DeclareMathSizes{10}{10}{7}{6}\DeclareMathSizes{10.95}{10.95}{8}{6}\DeclareMathSizes{9}{9}{7}{6}}
+\DeclareMathSizes{17}{14}{10.95}{9}
+\begin{document}
+\pagenumbering{roman}
+\maketitle
+\thispagestyle{plain}
+\vspace{0.25em}
+\begingroup
+\renewenvironment{abstract}{\begin{center}\bfseries Abstract\end{center}
+  \begin{list}{}{\setlength{\leftmargin}{1.1em}\setlength{\rightmargin}{1.1em}
+                 \setlength{\listparindent}{1.3em}\setlength{\parsep}{0pt}}
+  \item\relax}{\end{list}}
+\begin{abstract}
+How many ideal bit oblivious transfers are necessary to compute
+a Boolean function on two $m$-bit inputs with perfect privacy?
+We give a deterministic polynomial-time family requiring
+$2m-O(\sqrt{m\log m})$ calls. A uniformly random truth table
+requires at least $3.006085032014m-O(\log m)$ calls with probability
+tending to one. Aggarwal, Gupta, Mukherjee, Nguyen and Obremski
+proved a lower bound of about $1.262m$ for almost all functions.
+
+We charge worst-case calls in either direction, allow unrestricted
+public interaction and require perfect passive security with one
+output recipient. For the explicit family we split the local
+records of the transfers between the two parties and recombine
+executions to obtain monochromatic rectangles. For random tables
+we bound the number of input pairs prescribed by two lists of
+local records. An auxiliary noisy observation of the transfer
+correlations turns that counting bound into an information
+inequality.
+\end{abstract}
+\endgroup
+\clearpage
+\section*{Statement on AI Use}
+\pdfbookmark[1]{Statement on AI Use}{ai-use}
+The author directed an investigation with OpenAI's Codex of open
+problems in secure computation. He asked for a further search for
+substantial results missed in earlier manuscripts and selected
+the bounds for explicit functions and random functions for a
+joint treatment. He requested verification and comparison with
+prior work before publication.
+
+OpenAI's GPT-6.3 Astra developed the rectangle argument, the
+polynomial evaluation construction and the conditional counting
+method. Separate model runs reconstructed the proofs and examined
+the effect of conditioning on public transcripts. Codex wrote
+the manuscript, checked the information constants by rational
+arithmetic and formalized parts of the argument in Lean.
+
+\clearpage
+\pagenumbering{arabic}
+\section{Introduction}
+A bit oblivious transfer lets a receiver choose one of two bits
+without revealing the choice to the sender or learning the other
+bit. How many such calls must two parties make to compute one
+Boolean answer if ordinary communication is free?
+
+Let $q(F)$ denote the minimum worst-case number of calls with
+perfect correctness and perfect passive privacy, where only Bob
+gets the answer. Both parties have $m$-bit inputs. Calls can go in
+either direction, adaptively. The precise model is in
+Section~\ref{sec:model}. Aggarwal, Gupta, Mukherjee, Nguyen and
+Obremski~\cite[Theorem D.25]{AGMNO} proved a lower bound of
+$(2/\log_2 3)m-O(\log m)$ for almost all tables. Their explicit
+bounds for inner product and other functions charge one-sided AND.
+An OT can implement such an AND, so a lower bound for AND alone
+does not give the same lower bound for OT.
+
+\begin{theorem}\label{thm:explicit}
+There is a deterministic polynomial-time computable family $F_m$
+with $q(F_m)\ge 2m-O(\sqrt{m\log m})$.
+\end{theorem}
+
+\begin{theorem}\label{thm:random}
+For a uniformly random Boolean function $F$ on two $m$-bit inputs,
+with probability tending to one,
+\[
+ q(F)\ \ge\ (2m-16\log_2 m-O(1))/\kappa,\qquad
+ 3.006085032014 < 2/\kappa < 3.006085032015.
+\]
+The constant $\kappa$ is specified in \eqref{eq:constant}.
+\end{theorem}
+
+\pa{Proof ideas}
+First fix the public transcript and half of the local transfer
+records on each side, choosing opposite halves. One record per
+call suffices to recombine compatible local histories. Each
+resulting rectangle of ones must have a small side for the
+function we construct. The other party's full view leaves at
+most two possibilities per missing record. Privacy translates
+these two facts into a lower bound on calls.
+
+For a random table, lists of records can specify very few cells
+relative to their description length. We turn this into a bound
+on the input entropy left after conditioning, in terms of the
+mutual information of the two records. As an analytical device
+we reveal a noisy observation of each transfer. It reduces the
+remaining correlation while keeping both input posteriors
+diffuse. The critical estimate controls the realized posterior
+after conditioning on the entire interactive transcript.
+
+\pa{Related work}
+Random OT conversion and reversal go back to Wolf and
+Wullschleger~\cite{WW}. Winkler and Wullschleger~\cite{WiW}
+give information bounds for secure function evaluation.
+Goyal, Narayanan and Prabhakaran~\cite{GNP} relate OT to balanced
+embeddings. The replay argument in \cite[Lemma D.6]{AGMNO} is
+particularly close to the one we use. Our explicit family uses
+the folded Wronskian method of Guruswami and Kopparty~\cite{GK}.
+Counting arguments for private simultaneous messages appear in
+Applebaum et al.~\cite{AHMS}. Ball~\cite{Ball} samples two lists
+and uses a second moment to compress a random table for conditional
+disclosure of secrets. Here compatibility of transfer records
+prescribes cells. We weight the sampled pairs by a conditional
+density ratio and bound the shared-index terms using privacy.
+
+The bounds leave a large gap. For example, the one-bit-per-player
+private simultaneous messages construction of Ball, Podolskii and
+Prior~\cite{BPP} gives an upper bound of $m^{O(\log m)}$ on
+$q(F)$ for all $F$. Alice samples the shared randomness of the
+$2m$ encoders and sends the blocks for her bits. She offers the
+two possible values of each position in each of Bob's blocks
+through bit OT, with the corresponding input bit as his choice.
+Bob gets exactly the encoded transcript together with his own
+choices. Its privacy follows from that of the simultaneous
+messages, and Alice learns no choices.
+
+\section{The model}\label{sec:model}
+Write $N=2^m$ and identify inputs with $[N]$. All logarithms
+are to base two unless indicated. A protocol has independent,
+finitely supported private tapes and no shared setup. It permits
+arbitrary public messages and public call events, including their
+directions, in the usual protocol tree. In a call the sender
+supplies $(u_0,u_1)$ and the receiver supplies $c$ and obtains
+$u_c$. There is no other output of the call. The cost $q$ is the
+maximum number of calls over all inputs and tapes in the support.
+Every execution terminates. Pad shorter executions with fixed
+dummy transfers. There is no bound on ordinary communication as
+a function of $q$.
+
+Alice's full view law depends only on $x$. Bob's depends only on
+$(y,F(x,y))$. The views include inputs, tapes, the public transcript,
+local transfer records and any output. Bob must output $F(x,y)$
+exactly. This is the model of \cite[Definition D.1]{AGMNO} after
+transposing the output convention and the table. We use independent
+uniform inputs $X,Y$ for the analysis.
+
+\section{A rectangle bound}
+Each call has two local records, a sender pair and a receiver
+choice with its received bit. Each record has exactly two compatible
+opposite records. This includes the case of equal sender bits,
+since the receiver's choice belongs to its record.
+
+\begin{lemma}\label{lem:rectangle}
+Suppose the density of ones in $F$ is $\rho>0$ and there is no
+all-one $D$ by $D$ rectangle. Every protocol satisfies
+\[
+ \rho\le \frac{D}{N}\left(2^{\floor{q/2}}+2^{\ceil{q/2}}\right),
+ \qquad q\ge 2m-2\log D+2\log\rho-3.
+\]
+\end{lemma}
+\begin{proof}
+Fix a partition of the call positions into sets $I,J$ of sizes
+$\floor{q/2},\ceil{q/2}$. Write $Z$ for the public transcript
+together with Alice's records in $I$ and Bob's in $J$.
+Let $U_z$ be the Alice inputs admitting any execution at $z$,
+and $V_z$ the Bob inputs admitting one at $z$ with output one.
+
+Then $U_z\times V_z$ is all ones. Combine an Alice witness for
+one input with a Bob witness for the other. Each prescribed public
+message is consistent with both histories. In a call in $I$ the
+Alice record agrees between the two witnesses, so it is compatible
+with Bob's selected record. In $J$ use Bob's record instead.
+Induction preserves both histories through termination, including
+all adaptive choices. The two selected tapes have positive joint
+probability by independence. Correctness gives the assertion.
+
+Conditional on any complete Alice view, $Y$ is uniform and there
+are at most $2^{|J|}$ possible values of $Z$. The event of output
+one and $|V_Z|<D$ therefore has probability at most $2^{|J|}D/N$.
+For Bob fix $Y=y$ and put $C_y=\{x:F(x,y)=1\}$. Given his view
+with output one, $X$ is uniform on $C_y$ by correctness and
+privacy. The chance that $|U_Z|<D$ is at most $2^{|I|}D/|C_y|$.
+Multiply by $|C_y|/N$ to include the output event. Empty fibers
+contribute zero. Every execution with output one falls into at
+least one of the two events. Adding their bounds proves the first
+inequality. The sum of powers is at most $2^{q/2+3/2}$.
+\end{proof}
+
+\subsection{An explicit family}
+Let $k=\ceil{\log(32m+1)}$, $n=\floor{m/k}$,
+$h=\ceil{\sqrt n}$ and $M=\ceil{4n/h}$. We may assume $n\ge64$,
+using a constant function at smaller lengths. Take
+$K=\mathbb F_{2^k}$ and a multiplicative generator $g$.
+Interpret the first $kn$ bits of each input as the coefficients
+of a polynomial of degree less than $n$ over $K$. Define
+\[
+ E_s(P)=\big(P(g^{6hs+j})\big)_{0\le j<6h},
+       \qquad 0\le s<M .
+\]
+Output one exactly when $E_s(P)$ and $E_s(Q)$ are orthogonal
+under the ordinary $K$-valued dot product for every $s$.
+The field size is $O(m)$. Enumeration of monic candidates and
+trial division, followed by enumeration of generators and their
+powers, gives deterministic polynomial time with fixed tie
+breaking. At fixed $P$ these are at most $M$ homogeneous linear
+conditions on $Q$, hence $\rho\ge 2^{-kM}$.
+
+\begin{lemma}
+If a polynomial subspace $W$ has dimension at least $4h$, then
+$\dim E_s(W)>3h$ for all but strictly fewer than $2n/h$ indices.
+\end{lemma}
+\begin{proof}
+Choose $4h$ polynomials $P_i$ in $W$ with distinct degrees $d_i$
+by elimination. In the determinant
+\[
+ \Delta(X)=\det\big(P_i(g^j X)\big)_{1\le i\le4h,\ 0\le j<4h}
+\]
+the coefficient of degree $\sum_i d_i$ is the product of leading
+coefficients times the Vandermonde determinant on $g^{d_i}$.
+It is nonzero since $g$ has order greater than $n$.
+The degree is at most $4h(n-1)$.
+
+For a deficient block every window of $4h$ consecutive columns
+has rank at most $3h$. At each of the $2h+1$ corresponding
+points $g^{6hs+t}$, $0\le t\le2h$, a constant invertible row
+operation makes at least $h$ rows vanish upon evaluation. Each
+entry in these rows has the corresponding linear factor. Thus
+the determinant has multiplicity at least $h$ there, in any
+characteristic. All counted points are distinct since
+$6hM\le24n+6h\le30n<2^k-1$. The number of deficient blocks is
+at most $4h(n-1)/(h(2h+1))<2n/h$.
+\end{proof}
+
+Take $D=2^{4kh}$. Since each polynomial has $2^{m-kn}<2^k$
+preimages, $D$ inputs span a polynomial space of dimension at
+least $4h$. In an all-one rectangle the two spans have orthogonal
+images at every block, by bilinearity. If both sides have size
+at least $D$, some block has both image dimensions greater
+than $3h$, as the union of the two exceptional sets has size
+less than $4n/h\le M$. This contradicts nondegeneracy of the
+dot product in dimension $6h$. Lemma~\ref{lem:rectangle} yields
+$q\ge2m-8kh-2kM-3$, proving Theorem~\ref{thm:explicit}.
+
+\section{Random tables and compatible records}\label{sec:replay}
+We may assume $q\le4m$ for Theorem~\ref{thm:random}.
+We use two properties which hold for a uniformly random table
+with probability tending to one. First, every column contains at
+least $N/3$ entries of each bit and every pair of rows agrees
+somewhere. The failure probability is at most
+$2N\exp(-N/18)+\binom N2 2^{-N}$ by Hoeffding and a union bound.
+The second property concerns lists and will be given below.
+
+\pa{Random transfers}
+For analysis replace the calls by $q$ independent random transfers,
+each an edge between $A=(a_0,a_1)$ and $B=(c,a_c)$ given by
+three independent uniform bits. For Alice sending $(h_0,h_1)$
+and Bob choosing $b$, Bob sends $d=b\oplus c$ and Alice sends
+$t_j=h_j\oplus a_{j\oplus d}$ for $j=0,1$. Bob gets $h_b$.
+For the reverse direction Bob uses sender pair
+$(a_c,a_c\oplus c)$ and Alice uses receiver record
+$(a_0\oplus a_1,a_0)$. These are local bijections carrying
+the edge law to the reversed edge law, since
+$a_c\oplus c(a_0\oplus a_1)=a_0$.
+
+The original protocol resumes using only its original logical
+state. Conditional on the original execution, a sender sees a
+fresh fair mask pair and independent fair $d$ with the ciphertexts
+determined locally. A receiver sees a fresh fair pair $(c,a_c)$,
+the corresponding $d$, the determined selected ciphertext and
+an independent fair unselected ciphertext. The bijections undo
+the reversal for each local view. Since original choices are
+independent of the extra coins, these simulations concatenate,
+so the expanded views still satisfy privacy.
+
+Let $U=A^q,V=B^q$ be the two sequences, $T$ the expanded
+public transcript, $Z=F(X,Y)$ and $D=(X,U), E=(Y,V,Z)$.
+Write $L,R$ for the inputs, private tapes and random transfer
+records on the two sides, before any messages. Alice's privacy
+makes the law of $T$ constant along a row. Bob's equates it
+between any two rows agreeing somewhere. Thus $T$ is independent
+of $(X,Y)$. Also, given $(E,T)$, $X$ is uniform on the output
+fiber. Given $(D,T)$, $Y$ is uniform. Their realized posterior
+probabilities are at most $3/N$ and $1/N$, respectively.
+
+\pa{Replay}
+Let $G_{uv}$ indicate compatibility in all $q$ positions. For
+fixed $t$ let $\alpha_{xu}$ and $\beta_{yvz}$ be the probabilities
+on independent tapes of consistency with the prescribed local
+actions, requiring output $z$ on Bob's side. Then
+\[
+ \Pr[U=u,V=v,T=t,Z=z\mid x,y]
+ =2^{-3q}G_{uv}\alpha_{xu}\beta_{yvz}.
+\]
+Indeed, with the masks fixed the expanded protocol consists
+only of public actions, each tested on one local tape. Every
+compatible pair from the two marginal supports at $t$ therefore
+prescribes the correct cell $F(x,y)=z$. This remains true for
+marginal records retained by further conditioning, since the
+pair can be replayed at $t$ \emph{before} that conditioning.
+
+\pa{The list property}
+For any $q\le4m$ and integer $n\ge1$, take two ordered lists
+of $n$ records each of types $D,E$. Every compatible cross-pair
+prescribes a cell and its bit. If all prescriptions are correct,
+then with high probability over the table, simultaneously
+for all such lists,
+\begin{equation}\label{eq:lists}
+       \#\{\text{distinct prescribed cells}\}\le24mn .
+\end{equation}
+Indeed the lists require $(4q+2m+1)n$ bits. If they prescribe
+$k$ cells, their probability of correctness is at most $2^{-k}$,
+including zero for conflicting prescriptions. The failure
+probability is at most $(4m+1)\sum_{n\ge1}2^{(1-6m)n}=o(1)$.
+No transcript or protocol needs to be described.
+
+\section{A conditional counting lemma}
+Fix a table with both properties of Section~\ref{sec:replay}.
+All random variables below are finite. Write $H$ for entropy
+and $I$ for mutual information in bits.
+
+\begin{lemma}\label{lem:count}
+Let $S$ determine $T$. Suppose the event that either realized
+posterior $\Pr[X\mid E,S]$ or $\Pr[Y\mid D,S]$ exceeds
+$\epsilon=m^{-16}$ has probability at most $m^{-4}$. Then
+\[
+ H(X,Y\mid S)-I(D;E\mid S)\le16\log m+O(1).
+\]
+\end{lemma}
+\begin{proof}
+Fix $S=s$ of positive probability and use conditional laws
+throughout the next three paragraphs. Denote a cell by $a=(x,y)$,
+its probability by $b_a$, and the ratio $p(d,e)/(p(d)p(e))$
+by $r(d,e)$, zero off joint support. Call a pair good when both
+posterior bounds hold. For a dyadic bin $\lambda\le b_a<2\lambda$
+let $J$ consist of good pairs in this bin with $r\le\tau/\lambda$,
+where $\tau=m^{-16}$. Put $p_J=p(J)$.
+
+Draw two independent lists, each of $n$ independent samples from
+the corresponding marginal. For each $a$ let $M_a$ be the average
+over their $n^2$ cross-pairs of $r\one_{J,a}$, where the indicator
+also requires the specified cell. Then $\E M_a=p(J,a)$ and
+\begin{equation}\label{eq:second}
+ \sum_a\E M_a^2\le p_J
+ \left(2\lambda+\frac{2\epsilon}{n}+\frac{\tau}{\lambda n^2}\right).
+\end{equation}
+For disjoint sample indices sum $p(J,a)^2\le 2\lambda p(J,a)$.
+A shared first index gives $\E[p(J,a\mid D)^2]$. Whenever this
+conditional probability is positive it is at most $\epsilon$,
+since the cell fixes $Y$ and the cutoff on $p(Y\mid D,s)$
+then holds. The shared second index is symmetric. Each such
+class has fraction at most $1/n$. For both indices shared the
+squared weight is at most $\tau/\lambda$ times the weight.
+
+Every positive $M_a$ comes from a compatible pair. Replay and
+\eqref{eq:lists} bound the number of positive $M_a$ by $24mn$.
+Cauchy--Schwarz gives
+$p_J^2\le\E(\sum_a M_a)^2\le24mn\sum_a\E M_a^2$.
+When $\lambda\le m^{-8}$ take $n=\ceil{m^{-8}/\lambda}$.
+The parenthesis in \eqref{eq:second} is at most $5\lambda$
+and $n\lambda\le2m^{-8}$. Thus $p_J\le240m^{-7}$, also
+when $p_J=0$. When $\lambda>m^{-8}$, conditioning on $D$
+gives $p(J,a)\le\epsilon$ for each cell. At most $1/\lambda$
+cells occur, so $p_J\le m^{-8}$.
+
+Return to the random $S$. Put $Q=-\log b_{(X,Y)}-\log r(D,E)$,
+using the respective conditional laws given $S$. Cells of mass
+below $2^{-3m}$ have total mass at most $2^{-m}$. The others
+occupy at most $3m+1$ dyadic bins. If $Q>16\log m$ on a good
+pair in a retained bin, then $r<\tau/b_a\le\tau/\lambda$.
+Adding the bad probability gives $\Pr[Q>16\log m]=O(m^{-4})$.
+For $u\ge0$ the probability that $-\log b_{(X,Y)}>3m+u$ is at
+most $2^{-m-u}$ by counting. Also $\E[1/r]\le1$ on joint samples,
+so $\Pr[-\log r>u]\le2^{-u}$. Integrating the two tails gives
+$\E[(Q-3m)_+]\le(1+2^{-m})/\ln 2$. Hence
+$\E Q\le16\log m+O(1)$. The left side in the lemma is exactly
+$\E Q$.
+\end{proof}
+\section{A noisy observation of the transfer graph}
+The eight compatible edges of a random transfer form a cycle.
+Index them consecutively modulo eight. For each independent
+transfer add noise to its edge index modulo eight, independently
+of everything else. Let $W$ be the resulting sequence. This
+variable is used only in the analysis. Take the noise law
+and the average of two consecutive translates to be
+\[
+ \pi=(1,22,80,80,22,1,0,0)/206,\qquad
+ \pi_+=(1,23,102,160,102,23,1,0)/412.
+\]
+Each $W_i$ is uniform. Conditional on either endpoint the law
+is a translate of $\pi_+$, since each endpoint is incident to
+two consecutive edges. Put
+\begin{equation}\label{eq:constant}
+ h=H(\pi),\qquad g=H(\pi_+),\qquad s=g-h,\qquad
+ \kappa=4g-3h-2.
+\end{equation}
+Since $H(A)=H(B)=2$ and $H(A,B)=3$, the chain rule gives
+\[
+ I(A;B\mid W_i)=2g-h-2,\qquad
+ I(W_i;A\mid B)=I(W_i;B\mid A)=s.
+\]
+
+\begin{lemma}\label{lem:diffuse}
+For all sufficiently large $m$, $S=(T,W)$ satisfies the hypothesis
+of Lemma~\ref{lem:count}.
+\end{lemma}
+\begin{proof}
+The transcript may correlate the transfer records. We apply
+concentration only to a sum defined before conditioning on $T$.
+On realized variables factor the posterior ratio as
+\[
+\frac{p(X\mid E,T,W)}{p(X\mid E,T)}
+=\frac{p(W\mid X,E,T)}{p(W\mid U,V)}
+ \frac{p(W\mid U,V)}{p(W\mid V)}
+ \frac{p(W\mid V)}{p(W\mid E,T)} .
+\]
+All denominators are positive almost surely. Conditional on
+$(X,E,T,U,V)$ the distribution of $W$ is the first denominator,
+so the first ratio has conditional expectation at most one.
+Indeed its expectation sums the numerator over the support of
+the denominator. Conditioning on $(E,T)$, which determines $V$,
+does the same for the last ratio. Each exceeds $2^{0.03m}$
+with probability at most $2^{-0.03m}$.
+
+The logarithm of the middle ratio is an unconditional sum of
+$q$ independent variables with mean $s$ per term. Each likelihood
+ratio on the support is between $1/206$ and $2$, by the two
+noise laws. The log range has length at most nine. If $q>0$,
+Hoeffding's inequality bounds the chance of exceeding
+$qs+0.03m$ by $\exp(-2(0.03m)^2/(81q))$.
+If $q=0$ the sum is zero. We have $s<0.22$, as checked below.
+Since $q\le4m$, the original bound $3/N$ gives a posterior at
+most $3\cdot 2^{-0.03m}$ outside exponentially rare exceptions.
+For $Y$ given $(D,T,W)$ exchange $U,V$ in the argument and start
+from $1/N$. A union bound proves the lemma.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:random}]
+At a public prefix $C$, an Alice message $M$ is determined by
+$(L,C)$. Conditional mutual information decreases by
+$I(M;R\mid C,W)$ on revealing the message, by the chain rule.
+Use the symmetric identity at Bob sends. The public schedule
+and termination are part of the protocol, and we can pad to its
+maximum public length since the inputs and tapes have finite
+support. Bob's output is determined by $(R,T)$. Thus
+\begin{equation}\label{eq:remaining}
+ I(D;E\mid T,W)\le I(L;R\mid T,W)\le I(L;R\mid W)
+                   =q(2g-h-2).
+\end{equation}
+For the other direction of the estimate we must bound the
+information about the inputs disclosed by $W$ in the presence
+of $T$. Privacy gives $I(X;R\mid T)\le I(X;R,T)\le I(X;Y,Z)\le1$
+and $I(Y;L\mid X,T)=0$. Consequently
+\begin{align*}
+ I(X,Y;W\mid T)
+ &\le I(X;R,W\mid T)+I(Y;L,W\mid X,T)\\
+ &\le 1+I(W;L\mid R,T)+I(W;R\mid L,T)\\
+ &\le 1+I(W;L\mid R)+I(W;R\mid L)=1+2qs.
+\end{align*}
+The second line uses $X$ in $L$ and $Y$ in $R$. For the third,
+$T$ is determined by $(L,R)$, so conditioning additionally on $T$
+reduces the first disclosure by $I(W;T\mid R)$ and analogously
+for the other. Since $H(X,Y\mid T)=2m$, Lemmas~\ref{lem:count}
+and \ref{lem:diffuse} together with \eqref{eq:remaining} now give
+\[
+  2m-1-16\log m-O(1)\le q(2s+2g-h-2)=q\kappa .
+\]
+
+For reproducibility, reduce logarithms by powers of two to
+$1\le u\le2$ and put $t=(u-1)/(u+1)$. Sum
+$2\sum_{j=0}^{15}t^{2j+1}/(2j+1)$ to approximate $\ln u$
+from below. The geometric bound for the remaining terms is
+$2t^{33}/(33(1-t^2))$. Using rational endpoints also for
+$\ln 2$ gives
+\[
+ 0.210388004566<s<0.210388004567,\qquad
+ 0.665317174564<\kappa<0.665317174565 .
+\]
+Applying the reciprocal to the unrounded rational bounds gives
+$3.006085032014<2/\kappa<3.006085032015$. In particular the
+case $q>4m$ already satisfies the conclusion.
+\end{proof}
+
+\section{Conclusion and Open Questions}
+A split of the transfer records gives an explicit family with
+cost close to twice the input length per party. For almost all
+functions the conditional counting bound makes the leading
+coefficient greater than three. Can one prove a superlinear
+lower bound for a Boolean function in this model? Can an explicit
+polynomial-time family attain the leading coefficient proved
+here for random tables?
+
+\begin{thebibliography}{AGMNO}
+\bibitem[AGMNO]{AGMNO} D.~Aggarwal, R.~Gupta, A.~Mukherjee,
+H.~H.~Nguyen and M.~Obremski.
+\href{https://eprint.iacr.org/2026/3038}{Beyond the input-length
+barrier: AND and OT complexity of two-party computation}.
+IACR ePrint 2026/3038, November 28 version.
+\bibitem[AHMS]{AHMS} B.~Applebaum, T.~Holenstein, M.~Mishra
+and O.~Shayevitz.
+\href{https://eprint.iacr.org/2018/144}{The communication complexity
+of private simultaneous messages, revisited}. IACR ePrint 2018/144.
+\bibitem[Ball]{Ball} M.~Ball.
+\href{https://eprint.iacr.org/2026/2208}{A note on CDS for random
+functions}. IACR ePrint 2026/2208.
+\bibitem[BPP]{BPP} M.~Ball, V.~Podolskii and M.~Prior.
+\href{https://arxiv.org/abs/2612.15483}{Quasipolynomial-size
+private simultaneous messages, improved PIR and LDC}. 2026.
+\bibitem[GNP]{GNP} S.~Goyal, V.~Narayanan and M.~Prabhakaran.
+\href{https://eprint.iacr.org/2022/1539}{Oblivious-transfer
+complexity of noisy coin-toss via secure zero communication
+reductions}. IACR ePrint 2022/1539.
+\bibitem[GK]{GK} V.~Guruswami and S.~Kopparty.
+\href{https://eccc.weizmann.ac.il/report/2013/060/}{Explicit
+subspace designs}. FOCS, 2013.
+\bibitem[WiW]{WiW} S.~Winkler and J.~Wullschleger.
+\href{https://arxiv.org/abs/1205.5136}{On the efficiency of
+classical and quantum secure function evaluation}. 2012.
+\bibitem[WW]{WW} S.~Wolf and J.~Wullschleger.
+\href{https://crypto.cs.mcgill.ca/~crepeau/WW06.pdf}{Oblivious
+transfer is symmetric}. EUROCRYPT, 2006.
+\end{thebibliography}
+
+\appendix
+\section{Formal verification}
+The file \texttt{BitOT.lean} imports Mathlib. All names below are
+in namespace \texttt{BitOT}. The identities \texttt{reversal}
+and \texttt{transmission} check the bit delivered in the reversed
+edge and in the masked call for all choices of bits.
+Given local feasibility predicates, coordinatewise compatibility,
+agreement on opposite parts of the split and the correctness
+implication for compatible local witnesses, \texttt{rectangle}
+proves the cross-cell assertion in Lemma~\ref{lem:rectangle}.
+The theorem \texttt{deficient} derives the strict bound on the
+number of deficient blocks from the multiplicity bound for
+positive $h,n$. For nonnegative mass $p$ and sizes $m,n$,
+\texttt{small\_bin} derives $p\le240m(m^{-1})^8$ from the
+Cauchy--Schwarz estimate, the bound $5\lambda p$ on the sum of
+second moments and $n\lambda\le2m^{-8}$.
+Finally \texttt{information} combines the entropy loss, residual
+mutual information and disclosure inequalities over the reals.
+
+These are finite implications. The protocol replay, polynomial
+construction, probability and entropy estimates that give their
+hypotheses, and asymptotic conclusions are proved in the text.
+The accompanying Python calculation checks the entropy intervals
+by rational arithmetic and tests the transfer identities.
+
+\end{document}

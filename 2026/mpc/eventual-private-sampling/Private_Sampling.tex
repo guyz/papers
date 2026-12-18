@@ -67,6 +67,8 @@ values so that a family of separately convex tests forces an inequality
 for every word of the automaton, even for protocols with vanishing
 simulation error. In the converse direction a protocol follows a random
 word and realizes the prescribed output probabilities exactly.
+The same reduction makes rational point membership in a fixed
+rank-one convex hull undecidable.
 \end{abstract}
 \endgroup
 \clearpage
@@ -84,8 +86,8 @@ three cyclic levels. Codex adapted it to a fixed automaton, developed
 the argument using separately convex functions and derived the
 seven-task mixture and communication bounds. Codex wrote the paper.
 Separate Codex agents reviewed the proofs, identified the consequence
-for laminate recognition and formalized the reduction, protocol
-analysis and matrix arguments in Lean.
+for laminate recognition and formalized the reduction in Lean.
+Codex extracted and formalized the fixed-hull corollary.
 
 \clearpage
 \pagenumbering{arabic}
@@ -152,6 +154,10 @@ A second construction uses $168$ by $21$ inputs and $1{,}344$ outputs.
 Its entries are rational polynomials of degree at most two in $\pi$.
 This smaller construction already gives undecidability and the
 non-enumerability conclusion.
+In Appendix~\ref{sec:laminate} we also ask whether one can recognize
+membership in a fixed rank-one convex hull. Only a rational query
+matrix is given. Even a procedure required to halt just on members
+is impossible for a particular finite rational set.
 
 \pa{Proof idea}
 Under a product prior on the inputs, every message changes only
@@ -1137,10 +1143,16 @@ The theorem \texttt{Graph.prescribed\_iff} uses the actual
 barycenter and Jensen tests along all directions of matrix rank one.
 The theorem \texttt{Reduction.Fixed.undecidable\_laminates} checks
 distinctness, rationality and the promise on the weights.
+For Corollary~\ref{cor:point}, \texttt{Reduction.Fixed.matrix\_hull\_not\_re}
+combines \texttt{root\_prim}, \texttt{fixed\_hull\_not\_re}
+and \texttt{Graph.rank\_hull\_iff}. Given the same hard machine,
+it rules out a recursively enumerable predicate on rational codes
+for the two blocks of the query. The off-block entries are zero.
+Padding the query by these zeros gives the unrestricted statement.
 The literature comparison is separate from the formal proof.
 
 \clearpage
-\section{Finite laminates}\label{sec:laminate}
+\section{Finite laminates and fixed hulls}\label{sec:laminate}
 
 The smaller construction also gives a consequence for a question
 of Guerra and Teixeira da Costa~\cite[Question~1.2]{GT}. A probability
@@ -1211,4 +1223,33 @@ dimensions. The original recognition question of Kirchheim,
 M\"uller and \v Sver\'ak~\cite[Question~5]{KMS} concerns $2\times2$
 matrices and remains outside this reduction.
 
+
+\begin{corollary}\label{cor:point}
+There is a fixed set $K$ of $1{,}344$ rational $2\times189$ matrices
+for which membership of rational points in the functional rank-one
+convex hull $K^{\mathrm{rc}}$ is not computably enumerable.
+This holds even for queries in the image of $J$.
+\end{corollary}
+\begin{proof}
+Fix the matrices of Corollary~\ref{thm:laminate}. Given only the
+rational starting distribution $\pi$, compute $A=J(o)$ by the
+rational affine root map above. If the start is safe, the exhibited
+laminate has barycenter $A$. For every rank-one convex $f$,
+\[
+ f(A)\le\sum_z\lambda_z f(T_z)\le\max_{T\in K} f(T).
+\]
+This is membership in $K^{\mathrm{rc}}$. Conversely, in the preceding
+proof the only use of the assumed laminate in the reverse direction
+was to obtain this maximum inequality. The lifted face tests, the cut
+and the edge argument apply to $A$ using membership alone. They
+force every word to respect the cutpoint. Thus the queried point
+belongs exactly for safe starts. Running a recognizer alongside
+enumeration of violating words would decide the problem in
+Theorem~\ref{thm:Rote}.
+\end{proof}
+
+The query specifies no probabilities on the atoms. In general a
+failure of Jensen's inequality for one choice of weights need not put
+its barycenter outside the hull. Here the reverse implication works
+because the separating tests constrain the point itself.
 \end{document}

@@ -15,6 +15,8 @@ $$
 
 The infinitely many gaps also rule out definability in every o-minimal expansion of the real field. The paper first gives the construction with fifteen columns, then removes two columns. Both versions have the same gap formula. The case of arbitrary $2\times2$ matrices remains open in this work.
 
+For a different fixed set of 1,344 rational $2\times189$ matrices, membership of a rational point in the functional rank-one convex hull is not computably enumerable. This question specifies the point alone. The result uses [Rote’s fixed-automaton theorem](https://doi.org/10.4230/LIPIcs.MFCS.2025.86). See [the companion paper, Appendix B](../eventual-private-sampling/Private_Sampling.pdf).
+
 ## Verification
 
 From this directory, with Python 3.10 or later and the Lean toolchain manager Elan available, run

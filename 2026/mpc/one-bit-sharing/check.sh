@@ -5,6 +5,7 @@ set -eu
 cd "$(dirname "$0")"
 python3 -B -c 'if not __debug__: raise RuntimeError("Enable Python assertions")'
 python3 -B tests.py
+sh check-extension.sh
 cd Lean
 mod=OneBitSharing
 work=$(mktemp -d)

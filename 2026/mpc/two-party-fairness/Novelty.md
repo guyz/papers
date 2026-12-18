@@ -9,3 +9,7 @@ The question concerns ordered plain-model sends, static corruption of either par
 * The reduction relies on [Ishai, Prabhakaran and Sahai](https://www.cse.iitb.ac.in/~mp/pub/mpc-ot.pdf#page=24) and [Lindell](https://eprint.iacr.org/2016/046.pdf#page=38) for secure computation and sequential composition. These tools are prior work.
 
 The literature check through December 15, 2026 covered complete fairness, full security, semi-balance, distinct outputs, randomized functionalities, the named five-by-five candidate and citations of the earlier results. No matching general sufficiency theorem was found in the material examined. This is a search conclusion with normal indexing and priority uncertainty.
+
+## Growing tables
+
+[Asharov, Beimel, Makriyannis and Omri](https://doi.org/10.1137/18M1232656) ask about polynomial-size Boolean domains in Section 6. The new criterion requires one polynomial bound and one negligible residual across the whole family. It applies to explicitly listed deterministic tables with possibly distinct outputs. For randomized tables the construction additionally assumes a common inverse-polynomial floor on positive reference marginals.

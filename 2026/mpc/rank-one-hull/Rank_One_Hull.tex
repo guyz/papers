@@ -51,6 +51,11 @@ localization argument to deduce one inequality for each iterate.
 Along a parabola, these inequalities exclude disjoint intervals
 centered at successive powers of one half. Consequently the hull
 is not definable in any o-minimal expansion of the real field.
+
+For a different fixed set of $1{,}344$ rational $2\times189$ matrices
+we derive a computational obstruction. No algorithm can accept
+exactly the rational points in its rank-one convex hull, even if
+allowed to run forever on nonmembers.
 \end{abstract}
 \endgroup
 \clearpage
@@ -67,7 +72,8 @@ to rank-one convexity, found the linear map and parabola, and
 developed the localization proof and the reduction to thirteen
 columns. Separate Codex agents checked the argument. Codex wrote
 the manuscript and formalized both the fifteen-column example
-and its projection in Lean.
+and its projection in Lean. Codex added the fixed-hull
+recognition argument using the companion paper.
 
 \clearpage
 \pagenumbering{arabic}
@@ -117,6 +123,9 @@ The same statement holds in $\R^{2\times13}$. Neither hull is
 definable in any o-minimal expansion of the real field, even with
 parameters. We prove these consequences in Section~\ref{sec:consequences}.
 The example leaves open the case of arbitrary $2\times2$ matrices.
+In Section~\ref{sec:recognition} we turn to rational point membership
+for another finite set. We use the multiple successors of the
+construction in \cite{PS} to encode all words of an automaton.
 
 \pa{Proof idea}
 The two rows have disjoint supports. Within this subspace a
@@ -562,7 +571,75 @@ would then be constant on some interval $(0,\varepsilon)$,
 contrary to~\eqref{eq:sequences}.
 \end{proof}
 
+\section{Membership in a fixed hull}\label{sec:recognition}
+An infinite sequence of gaps in a polynomial preimage can be quite
+easy to describe by an algorithm. To obtain a computational
+obstruction we use branching, with one successor for each of six
+letters, in place of the single map in Theorem~\ref{thm:main}.
+
+\begin{theorem}\label{thm:membership}
+There is a fixed set $K_*$ of $1{,}344$ rational $2\times189$
+matrices for which
+$K_*^{\rc}\cap\Q^{2\times189}$ is not computably enumerable.
+\end{theorem}
+\begin{proof}
+We detail the reduction from the fixed automaton of
+Rote~\cite[Theorem~1(b)]{Rote}. For six fixed transitions on seven
+states the input is a rational probability vector $\pi$. It is
+undecidable whether a word takes the accepting probability above
+$1/7$. Call $\pi$ safe if no word does. We use the convention on
+the empty word of \cite{PS}.
+
+Here are the precise facts we use from the matrix construction in
+\cite[Appendix B]{PS}. Its graph has three levels of seven vertices.
+At each vertex the register has eight coordinates, and there are
+seven edges to the next level. The first row of the embedding
+contains $21$ blocks of length eight. The second has $21$ tag
+coordinates in separate columns. Denote this embedding by
+\[
+ J(x,y)=\begin{pmatrix}x^\top&0\\0&y^\top\end{pmatrix}.
+\]
+There are eight fixed rational terminal points for each vertex
+and each directed edge, giving $8(21+147)$ distinct matrices.
+Let $K_*$ be this set. The synchronized starting point $A(\pi)$
+is a rational affine function of $\pi$ in the image of $J$.
+
+For a safe start the splitting construction of \cite{PS} gives
+a probability measure on $K_*$ with barycenter $A(\pi)$ satisfying
+Jensen's inequality for every rank-one convex function. In
+particular $A(\pi)\in K_*^{\rc}$. For the converse use the
+necessity direction of the graph construction. On the synchronized
+slice the lifted face tests and the rank-one affine minor tests in
+\cite[Appendix B]{PS} imply that membership propagates from each
+vertex to every successor with its updated register, and forces
+the register to remain in its simplex. The encoding of the
+automaton makes that condition equivalent to safety. These tests
+bound the function at the query by its maximum on $K_*$.
+They require no choice of barycentric weights.
+
+Thus membership of the single point $A(\pi)$ is equivalent to
+safety. The complement of safety is computably enumerable by
+rational evaluation on successive words. A recognizer for the
+rational members of $K_*^{\rc}$ would let us run both searches
+in parallel and decide the problem.
+\end{proof}
+Theorem~\ref{thm:membership} concerns the functional hull.
+The reduction gives no undecidability assertion for the 24-point
+example or for $2\times2$ matrices.
+
 \begin{thebibliography}{M26}
+
+\bibitem[R]{Rote}
+G.~Rote.
+\href{https://doi.org/10.4230/LIPIcs.MFCS.2025.86}{Probabilistic
+finite automaton emptiness is undecidable for a fixed automaton}.
+MFCS, 2025.
+
+\bibitem[Z]{PS}
+G.~Zyskind.
+\href{https://hexagonmath.org/2612.03590}{Undecidability of private
+randomized two-party computation}. Hexagon 2612.03590, 2026.
+
 
 \bibitem[AG]{AG}
 P.~Angulo and C.~Garc\'ia-Guti\'errez.
@@ -687,4 +764,14 @@ list \texttt{propext}, \texttt{Classical.choice} and
 and the comparisons with earlier work
 are outside the formalization.
 
+
+\pa{Fixed hull}
+The companion development \cite{PS} imports Mathlib.
+Under the hard-machine hypothesis from Rote,
+\texttt{PrivateSampling.Reduction.Fixed.matrix\_hull\_not\_re}
+rules out a recursively enumerable predicate for rational blocks
+of $J$ with the specified terminal set. The proof uses the
+synchronized-slice equivalence \texttt{Graph.rank\_hull\_iff}.
+The elementary padding by zeros, and the use of the external
+automaton theorem, are described in the text.
 \end{document}

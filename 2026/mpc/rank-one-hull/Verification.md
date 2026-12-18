@@ -53,3 +53,7 @@ sh check.sh
 3. `leanchecker -v` replays the module. `leanexport` exports the twelve declarations with their transitive dependencies. The script checks this export using `leanchecker --from-export` and the independent kernel `nanoda_bin`, with Nanoda restricted to the same three axioms.
 
 A successful run ends with `All checks for Sturmfels passed.`
+
+## Membership for a fixed matrix set
+
+[PrivateSampling.lean](../eventual-private-sampling/Lean/PrivateSampling.lean) imports Mathlib. Given a machine `A` with `Hard A` and a finite ordering of coordinates, `PrivateSampling.Reduction.Fixed.matrix_hull_not_re` proves that the predicate on encoded rational queries in the block embedding is not recursively enumerable. It uses `root_prim`, `fixed_hull_not_re` and `Graph.rank_hull_iff`. Existence of the machine uses the external fixed-automaton theorem of Rote. The passage to all rational matrix queries follows by the computable embedding. Run `sh check.sh` in [eventual-private-sampling](../eventual-private-sampling/) to replay this result.

@@ -27,3 +27,7 @@ A supplementary example explains a limitation of [Algorithm 2.3](https://ems.pre
 ## Search limits
 
 Searches of ePrint, arXiv, Hexagon, conference versions, publisher pages and the public web used variants of private sampling, randomized secure computation, almost-finite protocols, unbounded rounds, bi-martingales, separately convex hulls, prescribed laminates, rank-one convexity, computability and undecidability. No earlier matching reduction or published correction to Proposition 2.1 was located. Index coverage, contemporaneous preprints and unpublished corrections limit this comparison. Source interpretation and priority are separate from the formal results.
+
+## Point membership
+
+The final corollary removes the prescribed weights from the query. The reverse direction uses tests bounded by their maximum on the support. Thus a different choice of weights cannot circumvent the safety condition on the synchronized slice. The [companion paper](../rank-one-hull/) also gives a smaller counterexample to semialgebraicity.

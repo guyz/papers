@@ -8,6 +8,8 @@ Two parties want to sample a prescribed common output with independent private r
 
 The proof uses [Rote's fixed-automaton theorem](https://doi.org/10.4230/LIPIcs.MFCS.2025.86). Lean tracks this premise explicitly. The verification guide details the simulation model and the formalized bounds. An appendix records a consequence for finite laminates.
 
+For a fixed set of 1,344 rational $2\times189$ matrices, membership of a rational point in the functional rank-one convex hull is not computably enumerable. This question specifies the point alone. The result uses [Rote’s fixed-automaton theorem](https://doi.org/10.4230/LIPIcs.MFCS.2025.86). See also the [24-point example](../rank-one-hull/).
+
 ## Reproduce
 
 Run pdfLaTeX three times on the LaTeX source. The bibliography is included. For the mathematical checks install [Elan](https://github.com/leanprover/elan), Git and Python 3.10 or later and run the following in this directory.

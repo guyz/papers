@@ -57,6 +57,11 @@ correlation between consecutive backup outputs that compensates for
 a party's decision to stop after seeing its answer. The construction
 gives a fully secure protocol for the asymmetric five-by-five example
 left open by Daza and Makriyannis.
+
+For polynomial-size deterministic tables we give a quantitative
+criterion for efficient full security. Two Boolean families show
+that testing the members as fixed functions can give the wrong
+answer in either direction.
 \end{abstract}
 \endgroup
 \clearpage
@@ -68,12 +73,12 @@ a full treatment and asked for checks against the closest prior work,
 independent examination of the security proof and formal verification
 before publication.
 
-OpenAI's GPT-6.3 Astra developed the score criterion and the protocol
-using correlated backup outputs. Codex agents reconstructed the
-matrix argument, examined both simulations, tested the protocol on
-the example of Daza and Makriyannis and formalized the finite games
-and error bounds in Lean. Codex wrote the manuscript and compared
-the security model and conclusions with earlier results.
+OpenAI's GPT-6.3 Astra developed the fixed and approximate
+matrix criteria, the protocol with correlated backups and the
+two Boolean families. Separate Codex agents examined both
+simulations and formalized the fixed-table games and error bounds
+in Lean. Codex wrote the manuscript, checked the examples and
+derived the growing-domain score formulation using singular vectors.
 
 \clearpage
 \pagenumbering{arabic}
@@ -136,6 +141,15 @@ a single input on each side the criterion says that the outputs are
 independent. Taking centered indicators recovers each entry of the
 joint law minus the product of its marginals. Thus two independent
 fair coins and one shared fair coin give different answers to the test.
+
+\pa{Growing domains}
+Theorem~\ref{thm:growth} extends the test to uniformly listed
+polynomial-size tables with inverse-polynomial positive reference
+marginals. This includes every deterministic table of that size.
+The correlation of bounded scores must be at most polynomial in
+the security parameter times their centering defects, up to
+negligible error. Two Boolean families separate this requirement
+from exact feasibility of each individual table.
 
 \pa{Idea of the proof}
 Suppose Bob sends first in each round. A hidden special round
@@ -646,19 +660,224 @@ $49/100$, and with a Bob zero with probability $31/100$.
 The product law would give $48/100$ in the first cell. The small
 difference is exactly what the stopping comparison uses.
 
+\section{Growing tables}\label{sec:growth}
+Testing each table as a fixed task can give the wrong answer in
+both directions. The issue is how much correlation remains when
+the scores are only approximately centered. We give a quantitative
+criterion for polynomial-size domains, a question raised for Boolean
+functions in \cite[Section~6]{ABMO}.
+
+Suppose the entire table, including the rational probabilities,
+can be listed uniformly in time polynomial in the security parameter
+$\lambda$. Use the model of Section~\ref{sec:model} at each $\lambda$,
+with one protocol and polynomial bounds for the family. Write $k$
+as a row and $h$ as a column as in \eqref{eq:lin}.
+
+\begin{theorem}\label{thm:growth}
+For deterministic tables the following condition is necessary for
+full security and, under the OT assumption of Theorem~\ref{thm:main},
+sufficient. There are a polynomial $P$ and a negligible nonnegative
+function $\eta$ such that, simultaneously for all Euclidean unit
+scores at each $\lambda$,
+\begin{equation}\label{eq:bounded}
+ |kNh|\le P(\lambda)\big(\|kC\|_2+\|Dh\|_2\big)+\eta(\lambda).
+\end{equation}
+The same result holds for randomized tables when the positive
+coordinates of $p=Cv$ and $q=uD$ have a common inverse-polynomial
+lower bound.
+\end{theorem}
+
+\begin{proof}
+\pa{Necessity}
+Apply Lemma~\ref{lem:stop} without requiring exact centering.
+In the ideal experiment the expected honest Alice score against
+any substitute has magnitude at most $\|kC\|_\infty/|X|$.
+The corresponding bound for Bob is $\|Dh\|_\infty/|Y|$.
+The adversary and test can use dyadic versions of the scores with
+$\lambda$ fractional bits, rounded toward zero. The entries lie
+in $[-1,1]$, and the descriptions have polynomial length.
+
+For clarity about uniformity of the error, the stopping algorithms
+are fixed machines receiving the score descriptions as auxiliary
+data independent of the sampled inputs. Their ideal simulators
+are common over the honest input. A nonnegligible discrepancy
+along any sequence of descriptions would yield a distinguishing
+test using those descriptions and the honest input as labels.
+Equivalently choose a worst input for each security level and use
+the corresponding nonuniform test. Thus there is a negligible
+bound common to all the rounded scores and the six strategies.
+Rounding the entries changes the prescribed product expectation
+and the ideal score bounds by $O(2^{-\lambda})$. Honest correctness
+has negligible error uniformly in the inputs. In Lemma~\ref{lem:stop}
+one can cap the honest score bound at one, so its square is no
+larger than the bound itself. Multiplying by $|X|\,|Y|$ and absorbing
+all polynomial factors proves \eqref{eq:bounded}. This argument
+requires no lower bound on positive probabilities.
+
+\pa{Decomposition}
+Condition~\eqref{eq:bounded} is equivalent to
+\begin{equation}\label{eq:approx}
+ N=CS+RD+Z,\qquad
+ \|S\|_F+\|R\|_F\le\operatorname{poly}(\lambda),\qquad
+ \|Z\|_F\le\operatorname{negl}(\lambda),
+\end{equation}
+where $\|\cdot\|_F$ denotes the Frobenius norm. One implication
+is Cauchy--Schwarz. For the other take complete orthonormal bases
+of left singular vectors $a_i$ of $C$ and right singular vectors
+$b_j$ of $D$, including the zero singular spaces. Set
+$c_i=\|C^\top a_i\|_2$ and $d_j=\|D b_j\|_2$. Clip each
+$a_i^\top N b_j$ to the interval of radius $P(c_i+d_j)$ about zero.
+The difference contributes at most $\eta$ per entry to $Z$ in
+these bases. If both singular values vanish, the clipped value
+is zero. Otherwise assign a clipped value $w$ to $CS$ when
+$c_i\ge d_j$, adding
+\[
+ (w/c_i)(C^\top a_i/c_i)b_j^\top
+\]
+to $S$. This contributes $w a_i b_j^\top$ to $CS$. For $d_j>c_i$
+add $(w/d_j)a_i(D b_j/d_j)^\top$ to $R$. Each added matrix has
+norm at most $2P$. There are polynomially many entries.
+
+\pa{Uniform recovery}
+Hardwire any integer polynomial bounding the absolute values of
+the coefficients in some witnesses to \eqref{eq:approx}. Subject to
+these bounds minimize the maximum absolute entry of $N-CS-RD$
+by rational linear programming \cite{LP}. This takes polynomial
+time and produces polynomial-bit rational solutions. The optimum
+is negligible by comparison with the witnesses. Polynomial
+dimensions give \eqref{eq:approx} for the computed matrices. This
+argument is existential in the polynomial bound and does not
+decide from a table generator whether such a bound exists.
+
+\pa{Approximate release}
+Let $\Pi_A$ subtract, in each Alice block of a column, its mass
+times $p_x$. Let right multiplication by $\Pi_B$ similarly subtract
+each Bob block mass times $q_y$ from a row. Put
+\[
+ G=(I-vf)S\Pi_B,\qquad K=\Pi_A R(I-eu),\qquad
+ Z'=\Pi_A Z\Pi_B .
+\]
+Indeed $\Pi_A C=C(I-vf)$ and $D\Pi_B=(I-eu)D$. Hence
+\[
+ N_{ij}-C_{iy}q_j-p_iD_{xj}+p_iq_j
+       =(CG+KD+Z')_{ij}.
+\]
+All projections have polynomial norm. Both $CG$ and $KD$
+have zero block marginals. For $i=(x,a)$ and $j=(y,b)$ set
+\[
+ \alpha_j=v+rG_{\cdot j}/q_j,\qquad
+ \beta_i=u-r(K_{i\cdot}/p_i+e_x^\top-u),
+\]
+where $e_x^\top$ is the unit row at $x$. The directions have
+mass zero. For deterministic tables $p_i\ge1/|Y|$ and
+$q_j\ge1/|X|$. More generally the stated floor suffices.
+Let $B\ge1$ be the largest absolute direction entry or one,
+whichever is larger. Take $r=1/(2B\max(|X|,|Y|))$.
+This is inverse polynomial and all substitutes are distributions.
+
+Put $M=pq+rCG$. It has the required marginals and satisfies
+\eqref{eq:bob}, hence is nonnegative. Write $s=r/(1+r)$.
+Direct substitution gives
+\[
+ sN_{ij}+(1-s)p_i(\beta_iD)_j
+ -s C_{iy}q_j-(1-s)M_{ij}=s Z'_{ij}.
+\]
+This is precisely simulated minus real joint mass at Alice's
+stopping comparison in Section~\ref{sec:protocol}. Bob's comparison
+remains exact. At each surviving unmarked prefix, multiplying the
+mass difference by the conditional refusal rule cannot increase
+its absolute sum. The surviving prefix mass before round $t$
+is at most $(1-s)^{t-1}$. Summing costs at most
+$\frac12\sum_{i\in I_x,j\in J_y}|Z'_{ij}|$ in total variation,
+which is negligible. No division by the probability of stopping
+is needed.
+
+There are $\ceil{\lambda/s}$ rounds, each with two directed
+releases. The preparation circuit, fresh validation tables for
+the full alphabets, and both simulators have polynomial size.
+In the sampling argument of Section~\ref{sec:implementation},
+a common denominator can be taken as the product of the
+polynomially many denominators, still of polynomial bit length.
+The resulting sampling, truncation and authentication losses
+remain negligible. Composition uses the same OT assumption as
+for the fixed case.
+\end{proof}
+
+\subsection{Two families with a common Boolean output}
+Let $M$ now denote a zero-one output table of size $r\times m$.
+Write $\overline M$ for its entrywise complement. We use two
+elementary consequences of the criterion.
+
+First, for any column $z$ of mass one, possibly signed, put
+\[
+ S_{\cdot,(y,b)}=b(e_y-z),\qquad
+ R_{(x,a),\cdot}=(1-a)e_x^\top.
+\]
+Subtraction gives $Z_{(x,a),(y,b)}=b(2a-1)(Mz)_x$ in
+\eqref{eq:approx}. On the attainable alphabets,
+\[
+ \|Z\|_F^2=m_1\sum_x|I_x|(Mz)_x^2\le 2m\|Mz\|_2^2 ,
+\]
+where $m_1$ counts columns attaining one.
+Second, if $w^\top M=\one^\top-\xi^\top$ and
+$\overline M d=\one$, take
+$k_{(x,a)}=w_x a-1/r$ and $h_{(y,b)}=d_y(1-b)-1/m$.
+Then $kC=-\xi^\top$, $Dh=0$, and
+$kNh=-1+\sum_y\xi_y/m$, since $a(1-b)=0$ on the table.
+
+Put $n=\lambda\ge1$. Use a single column $\star$ and columns
+$u_i,u'_i,v_i,v'_i$ for $0\le i\le n$. Describe rows by their
+supports. Include the following rows, choosing just one $F_j$.
+\[
+\begin{array}{ll}
+ P_i=\{u_i,v_i\},\quad P'_i=\{u'_i,v'_i\},\quad
+ L_i=\{u'_i,v_i\} & (0\le i\le n),\\
+ T_i=\{u_i,u'_i,v_{i+1}\} & (0\le i<n),\\
+ F_j=\{\star,v_j\}.&
+\end{array}
+\]
+Each row has just one $v$-type column. Their column indicator
+divided by $2n+1$ gives $d$ with $\overline M d=\one$.
+
+\pa{Every fixed table is feasible but the family is infeasible}
+Take $j=0$. Give $z$ value one at $\star$, $2^i$ at $u_i,u'_i$
+and $-2^i$ at $v_i,v'_i$. This vector has mass one and $Mz=0$.
+The exact decomposition proves the fixed criterion. On the other
+hand, using row names also for their indicators,
+\[
+ \sum_{i=0}^n(P_i+P'_i)+F_0-P_0+
+ \sum_{i<n}2^{-i-1}(T_i-P_{i+1}+P_i-L_i)
+   =\one^\top-2^{-n}e_{u_n}^\top .
+\]
+The parenthesis is $2e_{u_i}^\top-e_{u_{i+1}}^\top$.
+Take these bounded coefficients as $w$. The scores above have
+polynomial norms and pairing $-1+2^{-n}/m$. Their centering
+defects are negligible. Applying \eqref{eq:bounded} and multiplying
+back by their norms would give a negligible pairing, a contradiction.
+
+\pa{No fixed table is feasible but the family is feasible}
+Take $j=n$ and include one more row $\{v_0\}$. Now $M$ is square
+and invertible. In the homogeneous equations the pairs have opposite
+values, the two $u$ values at each level coincide, and the next
+level doubles them. The singleton sets the first level to zero,
+and $F_n$ forces the star to zero. Hence $w^\top M=\one^\top$
+is solvable and the fixed test fails with pairing $-1$.
+Keep $z_\star=1$ and scale the other coordinates of the first
+vector by $2^{-n}$. The vector is bounded and $Mz$ vanishes
+except for $-2^{-n}$ at the singleton. This proves \eqref{eq:approx}.
+For a fixed member the error cannot vanish with an independent
+security parameter. Along the family it is negligible.
+
 \section{Conclusion and Open Questions}
 
-A pair of local linear spaces determines complete fairness for fixed
-rational tables. The simultaneous normalization of two substitute
-laws supplies the converse even when the parties receive different
-answers.
+Local scores characterize full security for fixed rational tables.
+Their quantitative form also handles growing deterministic tables,
+where testing each member separately can fail in either direction.
 
-For growing tables, can one characterize efficient realizability
-in terms of a quantitative version of the score test? The positive
-scale obtained here may shrink rapidly with the table. For a fixed
-table, how closely does the largest feasible scale in
-Lemma~\ref{lem:release} predict the optimal round complexity among
-general protocols?
+Can one characterize growing randomized tables with arbitrarily
+small positive reference marginals? For a fixed table, how closely
+does the largest feasible scale in Lemma~\ref{lem:release} predict
+the optimal round complexity among general protocols?
 
 \begin{thebibliography}{ABMO}
 \bibitem[ABMO]{ABMO} G. Asharov, A. Beimel, N. Makriyannis and
@@ -685,6 +904,8 @@ cryptography on oblivious transfer---efficiently}. CRYPTO, 2008.
 \bibitem[Lin]{Lindell} Y. Lindell.
 \href{https://eprint.iacr.org/2016/046}{How to simulate it---a
 tutorial on the simulation proof technique}. IACR ePrint 2016/046.
+\bibitem[Sch]{LP} A. Schrijver.
+\emph{Theory of Linear and Integer Programming}. Wiley, 1986.
 \end{thebibliography}
 
 \appendix
@@ -731,4 +952,25 @@ a probabilistic machine by fixing tapes and then averaging, circuit
 realization, efficient composition from OT, asymptotic negligibility
 and the comparison with the literature are separate arguments.
 The numerical example has an independent exact arithmetic check.
+
+\pa{Growing tables}
+Theorem~\ref{thm:growth} uses the finite stopping estimate and
+the release identities above. The singular-value argument, uniform
+linear programming, asymptotic bounds and both families are proved
+in the text. The supplementary arithmetic check tests the residual
+formula on all Boolean tables of dimensions at most three and
+the witnesses in both families for $1\le n\le64$.
+
+In \texttt{Approximate.lean}, which imports Mathlib, namespace
+\texttt{Approximate} contains five auxiliary results.
+\texttt{stopping} linearizes the stopping estimate for a score
+bound in $[0,1]$. Given the entrywise hypothesis in the singular
+bases and nonnegative parameters, \texttt{clip} constructs a
+coefficient bounded by $2P$ for the larger singular value, with
+residual at most $\eta$. Given the centered decomposition,
+\texttt{release} computes the signed residual after multiplying
+by $1+r$. For a refusal probability in $[0,1]$ and nonnegative
+scale, \texttt{refuse} bounds its effect on one mass difference.
+\texttt{survival} sums the finite geometric weights.
+
 \end{document}

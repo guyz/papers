@@ -11482,6 +11482,22 @@ theorem laminate_iff (A : Machine) {π : Dist} (hp : Prob π) :
     (left_inverse A) (right_inverse A) (reg_sum hp) (fun z => (weight_pos A hp z).le)).trans
     (legal_iff A hp)
 
+/-- Rational point queries in a fixed rank-one convex hull, restricted to
+the two disjoint blocks of the matrix embedding. No weights are supplied. -/
+theorem matrix_hull_not_re (A : Machine) (ha : Hard A)
+    {m : ℕ} (e : Fin m ≃ Idx dim ⊕ Node) :
+    ¬ REPred fun t => MatrixTest.Hull (graph A).terminals
+      (query e t).1 (query e t).2 := by
+  intro h
+  obtain ⟨F,hF,rF⟩ := root_prim e
+  have hcomp : REPred fun p => MatrixTest.Hull (graph A).terminals
+      (query e (F p)).1 (query e (F p)).2 := Partrec.comp h hF.to_comp
+  apply fixed_hull_not_re A ha
+  refine (re_guard simplex_prim.computablePred hcomp).of_eq fun p => and_congr_right ?_
+  intro hp
+  rw [rF p hp]
+  exact (graph A).rank_hull_iff first (reg (realVec p))
+
 def readWeights {m : ℕ} (e : Fin m ≃ Out) (t : Fin m → RatCode) : Out → ℝ :=
   fun z => realVec t (e.symm z)
 
@@ -11873,3 +11889,5 @@ end
 #print axioms PrivateSampling.Reduction.Fixed.undecidable_laminates
 #print axioms PrivateSampling.Midpoint.jensen
 #print axioms PrivateSampling.Midpoint.strict_approach
+
+#print axioms PrivateSampling.Reduction.Fixed.matrix_hull_not_re

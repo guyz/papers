@@ -1,10 +1,18 @@
 # Verification of the one-bit sharing rate
 
+## Revised construction
+
+[Lean/Syndrome.lean](Lean/Syndrome.lean) imports Mathlib. In `Syndrome`, `lift_zero` proves the kernel extension given retractions commuting with projection. `common` uses injectivity and existence on the admissible supports. `suppress` and `missing` check the coefficient predicates. `privacy` proves equality against arbitrary joint-view tests under the fair-key hypothesis. `prices` proves the three entropy comparisons and six endpoint inequalities over the integers.
+
+[extension.py](extension.py) checks the price intervals and small instances of restriction and syndrome decoding. The distribution of the restricted tables, the complete protocol, the cover, convex separation and rounding for the new exponent are proved in the manuscript. `sh check.sh` checks the extension and the earlier development below.
+
+## First version with exponent 0.464
+
 [Lean source](Lean/OneBitSharing.lean) · [Reproduce](README.md)
 
-The distribution contains all proofs in a single file. Module names below identify sections of the modular development. The command `sh check.sh` checks the arithmetic and replays the Lean file with two kernels.
+The earlier development is in one file. Module names below identify sections of the modular development. The command `sh check.sh` checks the arithmetic and replays the Lean file with two kernels.
 
-## Result and scope
+### Result and scope
 
 The final declarations come from RateMain. The theorem
 `BitShare.Rate.binary_policy` proves the following statement.
