@@ -1,0 +1,1831 @@
+% The complete submission consists of this one file. Run pdfLaTeX twice.
+\documentclass[11pt,letterpaper]{article}
+\usepackage[letterpaper,margin=1.02in,top=.92in,bottom=.98in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,amsthm,microtype,booktabs}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Parallel Evaluation of Threshold Programs with One Integer Register},pdfauthor={Guy Zyskind}}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newcommand{\ceil}[1]{\left\lceil #1\right\rceil}
+\newcommand{\floor}[1]{\left\lfloor #1\right\rfloor}
+\newcommand{\pa}[1]{\par\medskip\noindent\textbf{#1.}\enspace}
+\newcommand{\NC}{\mathsf{NC}}
+\newcommand{\PT}{\mathsf{P}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Id}{\mathrm{id}}
+\newcommand{\grid}{\operatorname{grid}}
+\newcommand{\gap}{\operatorname{gap}}
+\newcommand{\ter}[1]{\texttt{#1}}
+\newcommand{\arref}[1]{\href{https://arxiv.org/abs/#1}{arXiv:#1}}
+\setlength{\emergencystretch}{2em}
+\clubpenalty=9000
+\widowpenalty=9000
+\raggedbottom
+\numberwithin{equation}{section}
+\title{\bfseries\fontsize{17}{20}\selectfont
+Parallel Evaluation of Threshold Programs\\[2pt]with One Integer Register}
+\author{Guy Zyskind\\[-1pt]\normalsize University of Miami\\[-1pt]
+\normalsize\href{mailto:guyzyskind@miami.edu}{\texttt{guyzyskind@miami.edu}}}
+\date{}
+\IfFileExists{lmmi5.pfb}{}{\DeclareMathSizes{10}{10}{7}{6}\DeclareMathSizes{10.95}{10.95}{8}{6}\DeclareMathSizes{9}{9}{7}{6}}
+\DeclareMathSizes{17}{14}{10.95}{9}
+\begin{document}
+\pagenumbering{roman}
+\maketitle
+\thispagestyle{plain}
+\vspace{0.25em}
+\begingroup
+\renewenvironment{abstract}{\begin{center}\bfseries Abstract\end{center}
+  \begin{list}{}{\setlength{\leftmargin}{1.1em}\setlength{\rightmargin}{1.1em}
+                 \setlength{\listparindent}{1.3em}\setlength{\parsep}{0pt}}
+  \item\relax}{\end{list}}
+\begin{abstract}
+An integer register is compared with a different threshold at each
+instruction. The outcome selects a signed update and a later instruction.
+Can we recover the whole execution in parallel without tabulating all
+register values?
+
+For $n$ instructions with $w$-bit magnitudes, put
+$L=\max(2,\ceil{\log_2 n})$ and $B=w+L$.
+We give an exact algorithm using $O(B)$ parallel rounds and $O(nBL)$
+work on $O(B)$-bit words with concurrent reads and combining OR writes.
+The algorithm also permits resets and reflections. A fixed Boolean circuit
+has size $O(nB^2L^2)$ and depth $O(B(L+\log B))$. Thus polylogarithmic
+width gives near-linear size and polylogarithmic depth.
+
+The construction covers an interval near each threshold by a constant
+number of partial paths per block and resolution. It extends a path across a block boundary by reusing its last
+coarser subpath. For a fixed program, the resulting index answers a
+final-value query in $O(B)$ word operations. A fixed circuit answers
+$Q$ such queries using $O((n+QL)B^2)$ gates after preprocessing,
+including the cost of routing all reads. Grouping resolutions gives
+$O(B/\log B)$ query time on a word RAM with multiplication using
+$O(nB^{1+\varepsilon})$ words for any fixed $\varepsilon>0$.
+
+With unrestricted widths,
+even the last decision of a sequence of conditional subtractions is
+$\PT$-complete. At polylogarithmic width, transfers between two
+registers with a conserved total reduce to the single-register problem.
+Transfers among three registers can simulate every computation in
+deterministic polynomial time and polylogarithmic space simultaneously.
+\end{abstract}
+\endgroup
+
+\clearpage
+\section*{Statement on AI Use}
+\pdfbookmark[1]{Statement on AI Use}{ai-use}
+The author asked how to parallelize computations that repeatedly update
+a shared encrypted state. In discussions with OpenAI's Codex, he chose to
+generalize from ordered payments to independent thresholds and signed
+updates. He asked how much work this would require and how to account for
+private memory accesses. He directed the study of asymptotic bounds
+separately from experiments on encrypted data.
+
+GPT-6 in Codex developed the construction using several resolutions,
+the argument for extending paths across block boundaries and the proofs.
+It searched the literature, wrote the reference implementations, tested
+them against sequential execution, formalized path stability and local
+transfer identities in Lean and drafted the manuscript.
+
+\clearpage
+\pagenumbering{arabic}
+\section{Introduction}
+
+How much parallel work does it take to recover a sequence of decisions
+when each decision changes the value tested next? Consider the recurrence
+\begin{equation}\label{eq:basic}
+ b_i=[x_i\ge t_i], \qquad x_{i+1}=x_i+b_i\Delta_i,
+ \qquad 0\le i<n .
+\end{equation}
+The thresholds $t_i$ and changes $\Delta_i$ are arbitrary integers given
+in advance. The goal is to compute all $n$ bits and the final value from
+these data and $x_0$. A serial loop takes $O(n)$ operations.
+If there are only $m$ possible register values, one can tabulate each
+transition and compose adjacent tables by parallel lookup
+\cite{MMS}. This costs $O(nm)$ work in $O(\log n)$ rounds with concurrent
+reads. Even the initial value can range over exponentially many possibilities
+in the bit width.
+
+A motivation comes from fully homomorphic encryption~\cite{Gentry}.
+An evaluator may receive every input to~\eqref{eq:basic} at once, yet a
+direct implementation places $n$ encrypted comparisons in sequence.
+Computing tables of transitions raises a second issue. An intermediate
+register value used as an address can itself be secret. We count the
+work of constructing the tables and give a Boolean circuit in which all
+connections are fixed before any input is known.
+
+\pa{Model}
+We allow the decision to change the control flow as well.
+A \emph{threshold program} has instructions $0,\ldots,n-1$ and a halt
+address $n$. It starts at $0$ with register $x_0$. At instruction $i$
+with incoming register $x$, it computes
+\begin{equation}\label{eq:program}
+ b=[x\ge t_i],\qquad x\gets a_{ib}x+c_{ib},\qquad
+ i\gets j_{ib},
+ \qquad a_{ib}\in\{-1,0,1\},\quad i<j_{ib}\le n .
+\end{equation}
+All three operations use the same instruction $i$. The \emph{trace}
+gives, at each address, the selected bit or a symbol $\bot$ for an
+unvisited instruction. The register uses exact integer arithmetic.
+For $n,w\ge1$ assume $|x_0|,|t_i|,|c_{ib}|<U=2^w$.
+All logarithms have base two. Set
+\[
+ H=\ceil{\log n},\qquad L=\max(2,H),\qquad B=w+L .
+\]
+
+\begin{theorem}\label{thm:main}
+The final value, trace and register values at all visited instructions of
+a threshold program can be computed exactly with the following bounds.
+\begin{enumerate}
+\item On a parallel machine with $O(B)$-bit words, concurrent reads and
+combining OR writes, $O(nBL)$ work and $O(B)$ rounds suffice.
+The final value alone requires only exclusive writes. For large
+widths Proposition~\ref{prop:comb} further reduces the work.
+\item There are logspace-uniform Boolean circuits of bounded fan-in with
+size $O(nB^2L^2)$ and depth $O(B(L+\log B))$. For fixed $n,w$, the
+instructions, including both destinations at every branch, and the
+starting value are all inputs to the same circuit.
+Proposition~\ref{prop:comb-circuit} gives a further tradeoff between
+size and depth.
+\end{enumerate}
+\end{theorem}
+
+For $w=O(\log n)$, the circuit has size $O(n\log^4 n)$ and depth
+$O(\log^2 n)$. For $w=\Theta(\log^2 n)$ the size is still
+$n\log^{O(1)}n$, whereas a table with one entry for each starting
+value already has superpolynomial size. The width restriction in this
+comparison matters. We show in Section~\ref{sec:limits} that with
+unrestricted widths even the last bit in~\eqref{eq:basic} is
+$\PT$-complete under logspace reductions.
+
+\subsection{Proof idea}
+
+Suppose the register starts at either $100$ or $103$. A conditional
+subtraction of $27$ above threshold $50$ takes the two states to $73$ and
+$76$. Both states fail a subsequent test at $90$ and remain unchanged. A test at $75$ can distinguish them. Until the first disagreement,
+the distance cannot grow. At the disagreement we can locate \emph{both}
+register values near a known number, namely the current threshold.
+
+We store partial paths from a few starting values on either side of
+each threshold. Each path has an exact affine action. Its first decision
+is specified by the choice of side. All later decisions are separated
+from their thresholds by a prescribed margin. A path can stop just
+before a comparison with small margin. We use a finer grid there to
+continue. Rounding chooses which path to follow. Applying the path's
+affine action to the original register keeps the computation exact.
+
+The obstacle is the boundary between two consecutive blocks of
+instructions. An arbitrary value leaving the left block can be far from
+the threshold at its destination. There need not be a suitable grid
+point there. To cross the boundary, we remember a suffix $P$ of the
+path leaving the left block. That suffix is itself a record at a coarser
+resolution. At that resolution we have already processed the union of
+the two blocks. Its record extends $P$ to some $P Q$. Replacing $P$ by
+$P Q$ either takes us out of the union or lands us close to a threshold
+inside the right block. The latter case needs just one lookup in the right
+child at the current resolution.
+
+We first implement this argument with $O(L)$ grid points per
+instruction at each resolution and block length. Then we reduce
+the number of records to a constant by working with whole intervals
+of starting values. To decide whether a path is valid on such an
+interval, we also consult a few records at the \emph{finer} resolution
+in the right child. This additional dependence is compatible with
+$O(B)$ parallel rounds. Sections~\ref{sec:paths}--\ref{sec:parallel}
+give the first construction and the circuit implementation.
+Section~\ref{sec:cells} proves the sharper bounds in
+Theorem~\ref{thm:main}.
+
+\begin{theorem}\label{thm:index}
+A fixed threshold program can be preprocessed, independently of the
+starting register, using the work and rounds of
+Theorem~\ref{thm:main}(1). An index of $O(nB)$ words then suffices to
+compute the final value for any $|x_0|<2^w$ in $O(B)$ sequential word
+operations with indexed reads.
+\end{theorem}
+
+Sections~\ref{sec:index}--\ref{sec:leaks} study faster queries,
+changes of origin that reduce the width, and updates with rounding or
+bounded expansion. Section~\ref{sec:sc} shows why extending the
+algorithm to multiple registers is difficult. At polylogarithmic
+width, two registers with a conserved total still admit our parallel
+algorithm. Transfers among three registers can simulate every computation
+in deterministic polynomial time and polylogarithmic space simultaneously.
+
+\subsection{Related work}
+
+\pa{Parallel recurrences}
+Kogge and Stone~\cite{KS} and Blelloch~\cite[Section~1.4]{Blelloch}
+give parallel algorithms for families of recurrences with an associative
+composition rule. In particular, fixed affine maps compose by multiplying
+slopes and updating intercepts. Mytkowicz, Musuvathi and Schulte~\cite{MMS}
+exploit the full table of transitions on a finite state space.
+For~\eqref{eq:basic}, if the range of incoming states is
+$[-(i+1)U,(i+1)U]$ at time $i$, all the required domains have size
+$O(nU)$. Full tabulation therefore gives a direct $O(n^2U)$ work bound.
+For a known invariant domain of size $m$ one can instead use the
+$O(nm)$ bound above.
+
+\pa{Piecewise representations}
+Yang~\cite[Theorems~1, 5 and~6]{Yang} studies parallel evaluation
+of spiking neurons by representing the map of a block as a list of
+affine pieces. A hard reset replaces the state by a fixed value. For a
+block of length $k$ there are at most $k+1$ pieces, leading to an exact
+scan in $O(n\log n)$ work and $O(\log^2 n)$ depth. A fixed subtractive
+reset with leak $0<\beta\le1$ gives a bound of $1+k(k+1)/2$ pieces.
+The hard-reset scan allows general positive affine slopes on the
+nonfiring branch. Our integer model restricts the slopes but permits
+independently varying jumps on both branches.
+
+Even for~\eqref{eq:basic}, the piece count can grow exponentially in
+$k$. Take the $k$ thresholds $2^k,2^{k-1},\ldots,2$, with
+$\Delta_i=-t_i$. On $0,\ldots,2^{k+1}-1$, successive subtractions
+remove the binary digits down to the units place. There are $2^k$
+distinct traces and the final value alternates between zero and one.
+No affine function agrees with it at three consecutive integers.
+Consequently even a representation of the final value by affine
+intervals needs at least $2^k$ pieces. This example concerns the choice of
+representation. The final value itself is easy to compute.
+
+\pa{Private computation and precision}
+Malik, Delaware and Kulkarni~\cite{Coil} compile encrypted control flow
+by exploring, pruning and merging paths. We use a property of the
+register updates to bound how many partial paths must be retained for
+every input. The dependence on width is also relevant in other models.
+Merrill et al.~\cite{Merrill} study the parallel complexity of
+recurrent neural networks, including $\PT$-complete problems
+computable by nonlinear networks at polynomial precision. In our model,
+the result of Gupta, Huang and Impagliazzo~\cite{GHI} on greedy coin
+change implies hardness for conditional subtractions alone.
+
+\section{Paths near a threshold}\label{sec:paths}
+
+\subsection{Valid paths and stability}
+
+A path is a sequence of edges with matching addresses. The path need
+not reach the halt address. Write $F_P$ for the map obtained by applying
+the updates of $P$ without checking the branch conditions. In particular,
+$F_\varnothing=\Id$ and $F_{PQ}=F_Q\circ F_P$. For the program
+in~\eqref{eq:program}, $F_P(x)=ax+c$ with $a\in\{-1,0,1\}$. A path is
+\emph{valid at $x$} if its branch conditions select precisely its edges
+when started with register $x$. Validity also fixes the next address.
+
+For a comparison with threshold $t$ define the integer gap
+\[
+ \gap(x,t)=
+ \begin{cases}
+    x-t & x\ge t,\\
+    t-1-x & x<t.
+ \end{cases}
+\]
+This is the distance to the nearer of $t-1$ and $t$. It is
+$1$-Lipschitz as a function of $x$. A perturbation of magnitude at most
+the gap preserves the decision. We measure the gap of a test on a path
+at the value of the register \emph{before} that test.
+
+\begin{lemma}[Reuse of a path]\label{lem:stability}
+Suppose $P Q$ is valid at $z$, $P$ is valid at $y$ and $|y-z|\le e$.
+Every edge of $Q$ on the trajectory from $z$ has gap at least $e$.
+Then $P Q$ is valid at $y$, the gap of each test in $Q$ decreases by at
+most $e$, and $|F_{PQ}(y)-F_{PQ}(z)|\le e$.
+\end{lemma}
+\begin{proof}
+Each selected edge has a $1$-Lipschitz update. Hence any common prefix,
+including $P$, leaves the register values at distance at most $e$.
+Induct over the remaining edges. At each step the bound on the gap
+ensures that the next decision agrees, and the Lipschitz property of
+the gap bounds its change.
+\end{proof}
+
+The lemma makes no continuity assumption across a threshold. For
+example, an edge can reset the register to an arbitrary allowed constant
+while the other edge leaves it unchanged.
+
+\subsection{Blocks and grids}
+
+For $0\le\ell\le H$ partition the instruction addresses into aligned
+blocks of length $2^\ell$, truncating the last one at $n$. An instruction
+$i$ lies in a unique block $I_\ell(i)$. A path in that block
+\emph{exits} if its next instruction is outside the block, including
+address $n$. Otherwise it \emph{stops} at that next instruction, which
+it has yet to execute. Since the destinations increase strictly, an
+exiting path can never reenter its block.
+
+Take the least integer $S\ge1$ with $L2^S\ge (n+2)U$. For each
+resolution $s=0,\ldots,S$ define
+\begin{equation}\label{eq:scales}
+ h=2^{S-s},\qquad D=Lh .
+\end{equation}
+Thus $S=O(B)$ and at the last resolution $h=1$.
+Let $J_i=[-(i+1)U,(i+1)U]\cap\Z$. A trajectory starting from any
+$x\in J_i$ at $i$ stays in $J_j$ at every later visited address $j$.
+Indeed, an update increases absolute value by at most $U$, and each
+edge advances the address by at least one.
+
+For $i>0$ take rows indexed by $(i,b,k)$, where $b\in\{0,1\}$
+and $0\le k\le 5L$. The \emph{center} of a row is the indicated value
+projected to the nearest point of $J_i$,
+\begin{equation}\label{eq:centers}
+ v_{s}(i,0,k)=\operatorname{proj}_{J_i}(t_i-1-kh),\qquad
+ v_{s}(i,1,k)=\operatorname{proj}_{J_i}(t_i+kh).
+\end{equation}
+The two base points $t_i-1$ and $t_i$ belong to $J_i$, so projection
+preserves the side of the test. At $i=0$ use just one special row with
+center $x_0$ at every resolution. We will replace this row by a full
+grid when preprocessing a fixed program.
+
+\begin{lemma}[Two choices of a row]\label{lem:grid}
+For $i>0$ and $x\in J_i$ with $\gap(x,t_i)\le 5D$, take the row
+on the side $[x\ge t_i]$ with index
+$k=\floor{\gap(x,t_i)/h+1/2}$. Its center differs from $x$ by at
+most $h/2$, and equals $x$ if $h=1$.
+Also, for $s>0$, each row at spacing $h$ has a row at spacing $2h$
+on the same side with centers at distance at most $h$.
+\end{lemma}
+\begin{proof}
+Rounding gives the first bound before projection, and projection
+cannot increase distance to $x$. For the second bound, use index
+$\floor{k/2}$ at spacing $2h$ and apply the same projection to both
+points. The special row stays fixed.
+\end{proof}
+
+\section{Building the tables}\label{sec:tables}
+
+For each $(s,\ell)$ we build a table $T_{s,\ell}$ with
+$N=1+2(n-1)(5L+1)$ rows. The record in a row at $i$ represents a
+nonempty path within $I_\ell(i)$ starting at $i$. It gives the next
+address and the exact map of this path. References to earlier records
+describe the path itself. We never copy a list of all its edges.
+
+\subsection{Invariants}
+
+We require the following three properties at all resolutions and lengths.
+
+\pa{Validity}
+The path is valid at the center of its row. For $h>1$, every executed
+test except the first has a large enough gap, and the next test at an
+internal stop has a small enough gap. More precisely,
+\begin{align}
+ 2\gap(x,t)&\ge 3D-\ell h
+   &&\text{at every executed test after the first},\label{eq:lower}\\
+ 2\gap(x,t)&\le 3D+\ell h
+   &&\text{at an internal stop}.\label{eq:upper}
+\end{align}
+Here $x$ is the incoming value at the test in question. When $h=1$
+we drop the gap bounds and require that every record exit its block.
+
+\pa{Extension}
+For $\ell>0$, the path in $T_{s,\ell}$ extends the path of the
+same row in $T_{s,\ell-1}$. It leaves that path unchanged if the
+child record stops, starts in the right child or jumps out of the
+whole parent. Any added edges lie in the right child. A truncated block
+with only a left child inherits all the records of that child.
+
+\pa{Factorization}
+For $s>0$ an exiting record has a decomposition $A P$. The prefix
+$A$ may be empty. The suffix $P$ is exactly the path of an exiting
+record of $T_{s-1,\ell}$ in this same block. We store its row index
+and also the action and references for $A$. Let $y$ be the register
+immediately after $A$ on the trajectory from the current center and
+let $z$ be the center of the coarser row. We require
+\begin{equation}\label{eq:factor}
+ 2|y-z|\le(\ell+2)h.
+\end{equation}
+Since $P$ is valid at both inputs, they select the same first edge.
+No factorization is needed on an internal stop.
+
+\subsection{The construction}
+
+\begin{theorem}\label{thm:construction}
+The tables satisfying all three invariants can be built in increasing
+order of $s+\ell$. Each record takes a constant number of word
+operations and reads from the program and the tables $T_{s,\ell-1}$
+and $T_{s-1,\ell}$ that exist.
+\end{theorem}
+
+\begin{proof}
+We give the algorithm and prove its invariants together by induction
+on $s+\ell$.
+
+\pa{Base cases}
+If $s=0$ or $\ell=0$, execute just the first instruction. In a
+singleton block this exits. At $s=0$ the register at any next instruction
+is in its valid interval, so the gap is at most $(n+2)U\le D$.
+This permits an internal stop and proves extension at this resolution.
+For a singleton with $s>0$, choose the coarser row of
+Lemma~\ref{lem:grid} and take $A$ empty. It executes the same edge
+and~\eqref{eq:factor} follows.
+
+\pa{Records that can be copied}
+For $s,\ell>0$, first inspect the record at the same row in
+$T_{s,\ell-1}$. Copy it unchanged whenever it starts in the right child,
+stops in the left child or exits the entire parent. Equations
+\eqref{eq:lower}--\eqref{eq:factor} only become weaker. For a copied
+exit, the coarser suffix in the child is also an exit of the coarser
+parent with the same path. This follows from extension at $(s-1,\ell)$,
+since the suffix starts in the right child or jumps out of the parent.
+
+\pa{Crossing the boundary}
+The remaining case starts in the left child and exits it into the
+right child. Write the left path as $A P$ using its factorization.
+Read $T_{s-1,\ell}$ at the stored row for $P$. By extension this
+record has path $P Q$, with $Q$ entirely in the right child.
+Use the path $A P Q$ by composing $F_{P Q}$ with $F_A$.
+The suffix $P$ of the left path occurs just once.
+Figure~\ref{fig:join} shows the two possible continuations.
+
+\begin{figure}[ht]
+\centering
+\renewcommand{\arraystretch}{1.18}
+\begin{tabular}{@{}lcc|cc@{}}
+\toprule
+ & \multicolumn{2}{c|}{Left child} & \multicolumn{2}{c}{Right child}\\
+\midrule
+Current resolution, left record & $A$ & $P$ & & \\
+Coarser resolution, parent record & & $P$ & $Q$ & \\
+Current resolution, right record if needed & & & & $R$ \\
+\midrule
+New parent record & $A$ & $P$ & $Q$ & $R$ if needed \\
+\bottomrule
+\end{tabular}
+\caption{An exit from the left child stores the row for $P$. Reading
+that row one level higher in the block tree supplies $P Q$. If $P Q$
+stops inside the right child, its stopping test locates the grid for
+a possible continuation $R$. The widths of the columns do not represent
+path lengths.}
+\label{fig:join}
+\end{figure}
+
+Let $p=\ell h$ and let $e=|y-z|$ be the displacement at entry to $P$
+given by the left factorization. Thus
+\[
+ 2e\le (\ell+1)h=p+h,\qquad h\le p\le D.
+\]
+The first instruction of the coarser record lies in the nonempty $P$.
+Every test in $Q$ is therefore covered by~\eqref{eq:lower} at spacing
+$2h$, where its doubled gap is at least $6D-2p$. We have
+\begin{equation}\label{eq:coarse-budget}
+ 6D-2p-2e\ge 3D-p>0 .
+\end{equation}
+The left path already establishes validity of $P$ at $y$. By
+Lemma~\ref{lem:stability} the extension is valid and all its new tests
+satisfy~\eqref{eq:lower} whenever that bound is required.
+If $P Q$ exits the parent, use $A$ and $P Q$ as the new factorization.
+The displacement at the start of its suffix has not changed.
+
+\pa{Continuing inside the right child}
+Suppose $P Q$ stops before an instruction $j$ in the right child.
+Evaluate the exact map of $A P Q$ on the current center to get $u$,
+the actual incoming register at $j$. Its distance from the coarser
+record's terminal register is at most $e$. By~\eqref{eq:upper} and
+the Lipschitz property of the gap,
+\begin{equation}\label{eq:covered}
+ 2\gap(u,t_j)\le 6D+2p+2e\le 10D .
+\end{equation}
+This is the reason for the radius $5D$ of our grids. If $h>1$ and
+$2\gap(u,t_j)\le3D$, stop here. This satisfies~\eqref{eq:upper}.
+
+In all other cases choose the nearest row on the correct side at $j$
+by Lemma~\ref{lem:grid}. Append the path $R$ of this row in
+$T_{s,\ell-1}$. When $h>1$, its first test agrees at $u$ and has doubled
+gap greater than $3D$. The row center differs from $u$ by at most $h/2$.
+By Lemma~\ref{lem:stability}, all subsequent tests in $R$ remain valid.
+Their doubled gaps are at least
+\[
+ (3D-(\ell-1)h)-h=3D-\ell h .
+\]
+At an internal stop the doubled gap is at most
+$(3D+(\ell-1)h)+h=3D+\ell h$.
+When $h=1$, the row choice is exact and $R$ always exits. The argument
+using the coarser resolution still applies since its spacing is $2$.
+
+If $R$ exits, write its right-child factorization as $A'P'$. Use
+$A P Q A'$ and $P'$ as the new factors. The coarser parent keeps $P'$
+unchanged since it begins in the right child. Starting $R$ at $u$ changes
+the value after $A'$ by at most $h/2$, so the doubled displacement at
+the start of $P'$ is at most
+\[
+ ((\ell-1)+2)h+h=(\ell+2)h .
+\]
+This proves factorization. All cases preserve the original child path as
+a prefix and use a bounded number of earlier records.
+\end{proof}
+
+\pa{The answer}
+The block at $\ell=H$ contains every instruction. By validity at
+$s=S$, the special row at $0$ exits at $n$ and gives a valid path from
+$x_0$. Since the program is deterministic, this is its unique execution.
+In particular, the choice at equality is exact.
+
+\section{Parallel work and circuits}\label{sec:parallel}
+
+\begin{proposition}\label{prop:point-cost}
+The construction of Section~\ref{sec:tables} evaluates the program
+and recovers its trace in $O(nBL^2)$ word operations and $O(B)$ rounds.
+The corresponding Boolean circuits have size $O(nB^2L^3)$ and depth
+$O(B(L+\log B))$, with the machine model and uniformity of
+Theorem~\ref{thm:main}.
+\end{proposition}
+
+\subsection{Word operations and recovery of the trace}
+
+The word machine supports indexed reads, addition, subtraction,
+comparisons, Boolean operations and shifts on $O(B)$-bit words
+in constant time. The grid spacings are powers of two. Centers can be
+generated from the row indices by shifting and adding. Clipping and
+rounding to the nearest grid point also take constant time.
+A path has at most $n$ edges, so the intercept in its affine action has
+magnitude at most $nU$. Even the unclipped grid offsets are $O(nU)$ by
+minimality of $S$. These values all fit in $O(B)$ bits, as do addresses
+of the tables. A record takes a constant number of words.
+
+There are $(S+1)(H+1)N=O(nBL^2)$ records. For a fixed sum $s+\ell$,
+all records can be formed in parallel by
+Theorem~\ref{thm:construction}. The $S+H+1$ sums give $O(B)$ rounds.
+The forward computation writes each record at a separate location,
+and its last table contains the final affine action.
+
+To recover the trace, give each record two distinct outputs for its
+full path and for its prefix $A$, when present. Each output is an edge,
+the empty path, a copy or a concatenation of a constant number of
+earlier outputs. Use a separate copy operation even where no data
+change. Then all references can be local to the immediately preceding
+tables, with a constant number of auxiliary operations per record.
+For example, extending $A P$ to $A P Q$ references the prefix output
+of the left record and the full output of the coarser parent record.
+
+Mark the final full output, and process the tables in reverse order.
+A marked copy or concatenation marks its inputs. Combine competing
+marks by Boolean OR. Induction on this graph shows that the marked
+leaves are exactly the edges in the final path. Strictly increasing
+addresses ensure that no instruction of that path occurs twice.
+A mark at each leaf specifies the instruction and its chosen side.
+Two bits per instruction suffice to distinguish the two decisions
+and the absence of a visit. All marks can be propagated in $O(B)$
+rounds with $O(nBL^2)$ work.
+
+Finally put the selected affine map at every visited instruction and the
+identity at each skipped instruction. An associative prefix scan in
+address order gives the register values. This costs $O(n)$ additional
+word work and $O(L)$ rounds~\cite{Blelloch}.
+
+\subsection{Routing without input-dependent wires}
+
+A read whose address depends on the data must be implemented by gates.
+An important feature of the construction is that the \emph{table} for
+each request can be fixed independently of the data. Its row address
+has $O(L)$ bits even when $w$ is much larger. This allows us to apply
+the short-key sorting theorem of Holmgren and Rothblum.
+
+\begin{lemma}[Holmgren and Rothblum {\cite[Lemma~6]{HR}}]\label{lem:hr}
+For $1\le k\le m$, there are logspace-uniform Boolean circuits sorting
+$M$ records of $m$ bits by their first $k$ bits, of size
+$O(Mm\log M)$ and depth $O(k+\log M)$.
+\end{lemma}
+
+\begin{lemma}\label{lem:read}
+From a table of $O(N)$ words of $O(B)$ bits, a batch of $O(N)$
+arbitrary reads can be performed by a circuit of size $O(NBL)$ and
+depth $O(L)$. The same bounds suffice to compute the OR of all one-bit
+messages sent to each address.
+\end{lemma}
+\begin{proof}
+Make a source record for each table location and a request record
+for each read. Sort by address, with a bit in the key putting each
+source before requests at its address. Include a distinct original
+position in each payload. The key has $O(L)$ bits and the record
+$O(B)$ bits, so Lemma~\ref{lem:hr} gives the claimed cost.
+For every position find the last source in its inclusive prefix.
+The operation that returns the last marked element of two arguments,
+or a null symbol if neither is marked, is associative. Its bit circuit
+uses a single selection bit for the entire payload, with $O(B)$ gates
+and constant depth. A prefix scan thus has size $O(NB)$ and depth
+$O(L)$ with bounded fan-in. Sort the augmented records by original
+position to return every answer to its request. Repeated requests
+are allowed.
+
+For the OR operation, use the same first sort. Associate with a request
+of bit $b$ the function $z\mapsto z\lor b$, and with a source the
+constant-zero function. A suffix scan of these one-bit functions
+under composition gives each source the OR over the requests strictly
+following it up to the next source. Use an exclusive suffix, with
+functions applied from right to left starting at zero. A second sort
+by original position restores the order of the sources.
+\end{proof}
+
+All sizes here can be padded to public bounds. We use logspace
+uniformity with the dimensions given in unary. For large $B$, one
+can also obtain Lemma~\ref{lem:read} using only $O(L)$-bit records in
+the sorting theorem. Split the payload into $O(\ceil{B/L})$ pieces,
+give each a copy of the key and position, and include the original
+position as the last field of each sorting key to remove ties. The
+permutations then coincide. All pieces are processed in parallel at
+the same total asymptotic size.
+
+\begin{proof}[Completion of the proof of Proposition~\ref{prop:point-cost}]
+Each table uses only a constant number of batches of reads, including
+a batch for any needed successor thresholds. An unused read is directed
+to a dummy row. Compute all alternatives and select the result with
+multiplexers. The reverse pass uses Lemma~\ref{lem:read} for OR writes
+to the two predecessor tables, and ordinary OR trees to combine marks
+at leaves of the same address and side. Independent tables on a diagonal
+are processed in parallel. Combining the final leaf marks costs
+$O(\log B+L)$ depth.
+
+Encode a row by concatenating the instruction, side and offset fields,
+padding each field to a power-of-two range. This changes table lengths
+by at most a constant factor. Arithmetic in a record takes $O(B)$ gates
+of depth $O(\log B)$ by prefix adders and comparators. In particular
+the slopes require only signs and zero tests, and shifts by public
+counts use fixed wiring. The final prefix scan of affine actions takes
+$O(nB)$ gates and depth $O(L\log B)$. Thus the total size is
+\[
+ O\big((S+1)(H+1)NBL\big)=O(nB^2L^3),
+\]
+and the depth is $O((S+H+1)(L+\log B))=O(B(L+\log B))$.
+A logspace generator can enumerate the resolution, block length, row,
+operation and local wire by counters. Public powers of two are specified
+by their exponents. The constant $S$ can be computed by first comparing
+$n+2$ with a shifted $L$, factoring out the common power $2^w$ from
+the defining comparison. The resulting shifts needed for that comparison
+have magnitude $O(L)$. Together with Lemma~\ref{lem:hr} and the usual
+uniform prefix trees this gives the stated uniformity.
+\end{proof}
+
+\pa{A simpler routing circuit}
+Batcher's bitonic sorting network~\cite{Batcher} with ordinary
+comparators also suffices. It uses $O(NL^2)$ comparators in $O(L^2)$
+layers per sort. This gives size $O(nB^2L^4)$ and depth
+$O(BL^2\log B)$ without the short-key sorting bound.
+
+\pa{Encrypted evaluation}
+A Boolean FHE evaluator can apply this circuit to ciphertexts of the
+input bits without issuing a plaintext read at a secret address.
+In~\eqref{eq:basic} the client supplies one initial word and $2n$
+parameter words. It can request just the $n$ decisions and one widened
+final word, as for a serial evaluation. All table construction is
+charged to the evaluator. These are logical inputs and outputs. The
+circuit bounds do not estimate key sizes, ciphertext expansion,
+bootstrapping costs or latency.
+
+\section{Covering intervals with a constant number of paths}
+\label{sec:cells}
+
+\begin{theorem}\label{thm:cells}
+The work bound in Proposition~\ref{prop:point-cost} improves to $O(nBL)$ and the Boolean size to $O(nB^2L^2)$
+with the same round and depth bounds. An index for a fixed program
+takes $O(nB)$ words and answers a final-value query in $O(B)$ word
+operations after this improved preprocessing.
+\end{theorem}
+
+The preceding construction budgets a rounding error for each block
+height. We avoid this loss by covering a whole interval of inputs
+with a constant number of paths. When a path enters the right child,
+we use a few \emph{finer} child records to check that a common path
+continues across a neighborhood of the incoming interval.
+This extra dependence is compatible with a linear number of rounds.
+
+\subsection{Cells and path certificates}
+
+Use the same blocks and intervals $J_i$ as before. In this section take
+$S$ least with $2^S\ge(n+2)U$ and let $h=2^{S-s}$ for $0\le s\le S$.
+For every instruction, including $0$, cover the part of $J_i$ with
+$\gap(x,t_i)<40h$. Divide this part on each side of the threshold
+into cells $X$ given by
+\[
+ kh\le\gap(x,t_i)<(k+1)h,\qquad k=0,\ldots,39.
+\]
+Ignore empty cells. The cell has diameter at most $h-1$. Its
+\emph{neighborhood} $X^+$ consists of the integers in $J_i$ at distance
+at most $2h$ from $X$. Each path stored at $X$ is nonempty and
+\emph{robust}. It follows the prescribed first edge on the side of $X$
+and, with this first edge forced, all its subsequent decisions are
+correct throughout $X^+$. In particular it is an actual path throughout
+$X$.
+
+A certificate supplies a robust path and applies on a nonempty subset
+of $X$. Its support is defined by one of the following rules.
+\begin{itemize}
+\item A stop at $j$ with action $F$ applies when
+$\gap(F(x),t_j)\le 8h$.
+\item An exit at the coarsest scale applies everywhere on $X$.
+At other scales an exit has a factorization $AP$ where $P$ is an
+exiting path in the same block at spacing $2h$, with a specified integer
+$z$ in the support of that coarser exit. Write $A(x)$ for the register
+just before $P$. The certificate applies when
+$|A(x)-z|\le h$. The first edge of $P$ agrees with the one prescribed
+on the current path.
+\end{itemize}
+A fixed certificate's support is a prefix or suffix of $X$, possibly
+all of $X$. Indeed, each condition pulls back an integer interval of
+diameter at least $2h$ under a map of slope $0$, $1$ or $-1$.
+Consequently the union of any collection of such supports on one cell
+is preserved by keeping only a longest prefix and a longest suffix.
+We always compute support using the displayed conditions on the entire
+cell, even when a path was first found by considering a smaller set.
+Robustness on $X^+$ justifies this enlargement.
+
+Keep at most two exits and two stops whose supports together cover $X$.
+We also keep at most two extra stops to ensure the following extension
+property. Whenever a child has an exit supported at $x$, a parent exit
+or one of these extra stops is supported at $x$ and extends the child's
+exiting path. An extension consists of that path followed by zero or
+more edges in the right child. All exits at one cell have the same path, by determinism
+on $X$, even if their factorizations differ. Thus the extension need
+only preserve the exiting path alone. For a cell in
+the right child we simply copy the child, and its exits are their own
+extensions.
+
+\subsection{Joining cells}
+
+For a singleton block execute the first edge alone. At a noncoarsest
+scale take $A$ empty, choose any $z\in X$ and use the coarser singleton record supported at $z$
+as $P$. It exits and covers $X$ by the diameter bound. At the coarsest
+scale always execute one edge alone. The next gap is at most $(n+2)U$,
+so an internal stop covers $X$. If the coarsest path extends a child exit by stopping, retain this
+stop among the extra stops as well. These rules satisfy extension.
+
+Consider $X$ in the left child. Keep the ordinary child stops as
+candidates. For every child exit $AP$ with witness $z$, look up a
+coarser parent extension at $z$, say $PQ$. Use $APQ$ as the new path.
+For some $x_*\in X$ one has $|A(x_*)-z|\le h$, hence
+\[
+ |A(x)-z|\le h+(h-1)+2h<4h\qquad(x\in X^+).
+\]
+This is within the neighborhood of the coarser cell containing $z$.
+The portion $P$ is already justified by the left child. Robustness of
+the coarser parent therefore proves robustness of $APQ$, including
+the part $Q$ in the right child. If it exits, keep $A$ and $z$ and
+use $PQ$ as the new suffix. This covers at least the old support.
+The argument includes an exit that jumps over the right child.
+
+Otherwise $APQ$ stops at some $j$ in the right child. Write $u$ for
+its action and $Y=u(X^+)$. This is an integer interval in $J_j$ of
+diameter at most $5h-1$. The coarser extension stops at gap at most
+$16h$ from its own input $z$, so every $y\in Y$ satisfies
+$\gap(y,t_j)<20h$. If $\gap(u(x),t_j)\le 8h$ throughout $X$, keep
+this stop. Otherwise one point has gap greater than $8h$, so $Y$
+is entirely on one side of the threshold and all its points make
+the same first decision at $j$.
+
+\begin{lemma}\label{lem:probe}
+If $h>1$, a constant number of reads from the right child at spacing
+$h/2$ either gives a robust continuation stopping with gap at most
+$8h$ throughout $X$, or shows that the whole interval $Y$ follows a
+common path to the exit of the right child.
+\end{lemma}
+\begin{proof}
+Take every cell at spacing $h/2$ meeting $Y$. These exist by the
+bound $20h$ and there are at most eleven. In each cell take a point
+of intersection with $Y$ and one certificate supported there. Two
+neighboring cells have overlapping neighborhoods in $J_j$, so their
+paths agree until the shorter one ends. Indeed, on the intersection
+they force the same first edge and then follow the deterministic
+program. Thus all paths agree up to the length of a shortest one.
+Store the length of a path along with its action to identify such a
+path by a constant number of comparisons.
+If a shortest path exits, they all exit on that path. Otherwise follow
+that shortest path from $j$ up to its stop. It is valid throughout
+$Y$ by the covering just proved. At its selected point the terminal
+gap is at most $4h$. The distance from that point to any $u(x)$,
+$x\in X$, is at most $(h-1)+2h$. Nonexpansion gives the stated bound.
+\end{proof}
+
+In the stopping case append the path from the lemma and keep this
+stop. Otherwise use the ordinary right-child certificates at spacing
+$h$ in the at most two cells meeting $u(X)$. Take those supported at
+some point of $u(X)$ and append each in turn to $APQ$. Every such
+path is a prefix of the common exiting path, so the concatenation
+is robust on $X^+$. For an exit prepend $APQ$ to its prefix and keep
+its coarser suffix and witness. The suffix lies in the right child
+and is unchanged at the coarser parent. Supports cover $X$ because
+each $u(x)$ is covered in its own cell. When $h=1$, omit the lemma
+and use the same rule directly. Here $X$ is a singleton, and $Y$ lies
+within distance $2$ of its unique image point. The right child's
+neighborhood already gives the required robustness.
+
+All new candidates formed from child exits extend the unique exiting
+path of that child. Together they cover every point with a child exit.
+Retain at most two new exits preserving the union of all exit supports.
+Among new stops retain at most two preserving the union of their
+supports for the extension property. Independently retain at most two
+ordinary stops from \emph{all} stop candidates, including the copied
+child stops, preserving that union. This proves both coverage and
+extension. The extra stops are needed only to answer a coarser-parent
+extension request. They do not have to be extended at the next height.
+
+\subsection{Cost and exact termination}
+
+Each table contains $O(n)$ records. Intersecting intervals, taking
+images and preimages, and finding cell indices using shifts all take
+constant word work. The three possible predecessor tables for
+$(s,\ell)$ have indices
+\[
+ (s-1,\ell),\qquad (s,\ell-1),\qquad (s+1,\ell-1).
+\]
+Every dependence decreases $s+2\ell$. Thus $O(B)$ rounds and
+$O(nBL)$ word work suffice. The simultaneous reads for each table
+can be padded to fixed sizes.
+
+For a full-block query begin at spacing $2^S$ and the cell containing
+the input. Apply any supported path. On a stop at spacing $h>1$ the
+next gap is at most $8h<40(h/2)$, so we can continue at spacing $h/2$.
+For queries at spacing $1$ fix one supported path per singleton cell.
+Each internal stop now points to another singleton cell in the same
+table. Double the paths by following these pointers in parallel for
+$H$ rounds, keeping exits unchanged. Every path contains at least one
+instruction, so all resulting paths exit. This costs $O(nL)$ work.
+
+For a single input, one may follow the $O(B)$ query steps in sequence.
+In the circuit each such read can use a scan of the $O(n)$ records
+of its public table. The trace is recovered by marking concatenations
+as before, including the selected paths of the query. The new references
+all point to a fixed number of publicly specified tables, with $O(L)$
+address bits within each table. The routing and reverse marking
+argument of Section~\ref{sec:parallel} gives size $O(nB^2L^2)$ and
+depth $O(B(L+\log B))$. For repeated final-value queries, retain only
+the full-block supports, actions and next instructions and the final
+doubled singleton table, in $O(nB)$ words. This proves
+Theorem~\ref{thm:cells} and hence Theorems~\ref{thm:main}
+and~\ref{thm:index}.
+
+
+\subsection{Reducing word work for large widths}
+
+Binary blocks need not be balanced. We can trade additional levels of
+the tree for fewer occasions when an instruction is in a left child.
+The latter determines the work, because rows in right children pass
+through the join unchanged.
+
+\begin{proposition}\label{prop:comb}
+In the word model the work in Theorem~\ref{thm:cells}
+can be reduced, at the same round bound, to
+\[
+ O\left(nB\max\left\{1,\frac{L}{\log(2+B/L)}\right\}\right).
+\]
+\end{proposition}
+\begin{proof}
+Assume $n>1$. Pad the address space to $2^H$ slots, treating the
+additional slots as unused. Take $q$ to be the least power of two
+at least $\max(2,B/L)$, capped at $2^H$. Write the $H$ address bits
+in $r=\ceil{H/\log q}$ digits of radix $q$, with a shorter leading
+digit if necessary. Split each block by its next digit using a chain
+of binary splits. First split off digit value zero as a left child,
+then value one, and so on. The last remaining value is a right child.
+Thus each address enters a left child at most once per digit, and
+the height of the tree is $D=O(qr)=O(B)$.
+
+For each resolution and digit position, allocate an array indexed by
+instruction. If the digit has value $j$ other than the last, store
+the row for the split that removes value $j$. If $j$ is last, store
+a copy of the row at the top of that value's subblock. An instruction
+in a suffix of digit values has the same row in that suffix as in
+its array slot, since all intervening joins copy it from the right.
+Thus any read from a suffix goes directly to this array. A read from
+a single digit value uses the next digit's array, or the singleton
+table if there are no further digits. This costs $O(n)$ records per
+digit and resolution, including the explicit copies for last values.
+
+Schedule an internal node at depth $d$ from the root in wave
+$s+2(D-d)$ at resolution $s$, using the same rule for leaves.
+A copy for the last digit value can be made at the split where that
+value is the right child. Every referenced child row, including one
+stored farther down a right chain, is available earlier. The reverse
+marking pass accumulates OR writes for each slot until its own wave
+is reached. This gives $O(B)$ rounds and $O(nBr)$ work. The case
+$n=1$ is immediate.
+\end{proof}
+
+For $B\ge n^\eta$ with fixed $\eta>0$ this gives $O(nB)$ word
+operations.
+
+\subsection{Circuits for unbalanced blocks}
+
+The same idea saves gates if we route a small batch of reads without
+sorting every source record. We adapt the multiselection construction of
+Holmgren and Rothblum~\cite[Sections 5--6]{HR}. The key is to sort
+the requests in groups when forming the mask of requested sources.
+
+\begin{lemma}\label{lem:sparse}
+Let $M=2^H$ and $1\le m\le M$.
+A batch of $m$ reads from $M$ records of $O(B)$ bits, or $m$ combining
+one-bit OR writes to $M$ locations, has logspace-uniform Boolean
+circuits of size $O(MB+mBL)$ and depth $O(L)$.
+\end{lemma}
+\begin{proof}
+It suffices to treat $m=M/p$ for a power of two $1\le p\le L$
+dividing $M$. Indeed choose the largest power of two at most
+$\min(L,M/m)$, padding with zero messages or repeated requests.
+The new batch size is at most $2(m+M/L)$.
+
+For OR writes, group the destinations into $m$ groups of $p$.
+Encode a write as its group address and a $p$-bit vector with the
+message placed at the addressed coordinate and zeros elsewhere.
+Sort the writes together with one delimiter per group, take the
+bitwise OR within groups by a segmented scan and sort back as in
+Lemma~\ref{lem:read}. This costs $O(mL^2)$ gates at depth $O(L)$,
+since the vector fits in $L$ bits. This is $O(mBL)$ gates.
+
+For reads, first send a one to each requested address by this method.
+Mark one additional dummy source to avoid an empty set.
+Count the $k\le m+1$ marked sources by a carry-save tree and a final
+prefix adder, and mark the first $k$ outputs among $M+1$.
+These steps use $O(ML)$ gates at depth $O(L)$.
+By Holmgren and Rothblum~\cite[Corollary~19]{HR}, a linear-size,
+constant-degree superconcentrator of depth $O(L)$ admits a routing
+circuit of size $O(ML)$ and depth $O(L)$ that finds vertex-disjoint
+paths between these sets. The graph and circuit are logspace-uniform.
+Send each marked record with its address along its path, using
+$O(B)$ gates of constant depth per vertex. The first $m+1$ outputs,
+padded with dummy records past $k$, now contain a source for every
+requested address. Use a reserved address for all dummy records. Their order is immaterial. Apply the two sorts
+and prefix scan of Lemma~\ref{lem:read} to these outputs and the
+requests, using full addresses in the keys. This costs $O(mBL)$
+gates at depth $O(L)$ and permits repeated reads.
+\end{proof}
+
+\begin{proposition}\label{prop:comb-circuit}
+For $n>1$ take any power of two $2\le q\le\min(L,2^H)$ and write
+$r=\ceil{H/\log q}$. The bounds of Theorem~\ref{thm:cells} become
+\[
+\begin{array}{ll}
+ O(nBr)\ \text{word work}, & O(B+qr)\ \text{rounds},\\
+ O(nB^2Lr)\ \text{gates}, & O((B+qr)(L+\log B))\ \text{depth}.
+\end{array}
+\]
+\end{proposition}
+\begin{proof}
+Use the tree and arrays of Proposition~\ref{prop:comb} with this $q$.
+Order all pairs of digit position and digit value lexicographically,
+from the most significant position and smallest value. Include a
+separate step for each last value, at which we copy its subblock rows.
+Give these pairs consecutive decreasing ranks $d$ ending at one,
+and give singletons rank zero. Schedule a pair at resolution $s$
+in wave $s+2d$. A child row comes from a later digit or a larger
+value of the same digit, hence has smaller rank. This remains an
+earlier wave even at resolution $s+1$. A coarser parent extension
+uses resolution $s-1$ in the same split, since the suffix of a
+left-child exit begins in that left child.
+
+For a digit of radix $p\le q$, each step has $M/p$ instruction slots,
+where $M=2^H$, across all prefixes. Its constant number of batches
+read from arrays of $M$ slots, including the threshold array.
+For reads of partially constructed arrays, wire the slots outside
+the requested digit range to dummy values. Thus no dependence on unavailable rows is introduced.
+The reverse OR writes use the same fixed mask. By
+Lemma~\ref{lem:sparse} each step costs $O(MB+(M/p)BL)$ gates,
+hence all $p$ steps cost $O(MBL)$ per resolution. Reverse marking
+uses the same batch bounds, combining contributions arriving at a
+slot from different steps by OR trees of depth $O(L+\log B)$
+before processing the slot. The additional OR trees are linear in the number
+of messages. The final doubling, query and scan fit the stated bounds. Digit positions, ranks and fixed masks
+are computable in logarithmic space.
+\end{proof}
+
+Taking $q$ the largest permitted power of two at most $\max(2,B/L)$
+preserves depth $O(B(L+\log B))$ and reduces size to
+\[
+ O\left(\frac{nB^2L^2}{\log(2+\min\{L,B/L\})}\right).
+\]
+Even when $B=O(L)$ one may instead choose $q$ of order $L^\epsilon$
+for fixed rational $0<\epsilon\le1$, rounded down to a power of two and
+at least two. This gives $O(nL^4/\log L)$ gates at depth
+$O(L^{2+\epsilon}/\log L)$.
+
+
+\section{Preprocessing a fixed program}\label{sec:index}
+
+Theorem~\ref{thm:index} uses the tables of Section~\ref{sec:cells}.
+At each nonfinal resolution, the right and left sides of each threshold
+have at most forty cells each. The supports on a cell are prefixes
+and suffixes whose union is the whole cell. Choose one longest prefix
+and one longest suffix among the ordinary stops and exits, omitting
+an absent type. Give the overlap, if any, to the prefix. This partitions
+each cell into at most two intervals with one exact action on each.
+We store these intervals with their actions and destinations, and
+the doubled singleton table at the last resolution.
+
+The indexed reads of Theorem~\ref{thm:index} can depend on the query.
+Their word cost is relevant when the memory access pattern may be revealed. Using the index on a secret input requires private access to
+the selected records.
+
+\subsection{Queries by a fixed circuit}
+
+\begin{theorem}\label{thm:batch}
+After a single preprocessing circuit of the size and depth in
+Theorem~\ref{thm:main}, the final values for $Q\ge1$ new inputs can
+be computed by a logspace-uniform Boolean circuit of size
+\[
+ O\bigl(nB^2+QB^2L\bigr)
+\]
+and depth $O(B(L+\log B))$. The preprocessed index and all $Q$
+starting registers are inputs to this second circuit.
+\end{theorem}
+\begin{proof}
+The preprocessing outputs the full-block records of
+Theorem~\ref{thm:cells}, omitting all path references and keeping
+the doubled records at spacing one. At each resolution store the
+records for one instruction together, including its threshold.
+There are constantly many cells and certificates per instruction,
+so each such record has $O(B)$ bits.
+
+Start all queries at instruction zero. In a round for one resolution,
+read the current instruction's record for each active query, routing
+inactive queries to a dummy location. The cell and a supported path
+can be chosen from this record using $O(B)$ gates of depth $O(\log B)$.
+Apply its action to the actual input. Save the answer on an exit and
+otherwise continue at the next resolution. A query that has already
+exited keeps its answer unchanged. The doubled final records guarantee
+termination.
+
+For $Q\le 2^H$, Lemma~\ref{lem:sparse} supplies all reads in
+$O(nB+QBL)$ gates at depth $O(L)$. Inactive queries may read
+instruction zero and ignore its contents. For larger $Q$, split the
+queries into batches of size at most $2^H$ and supply each batch with
+the same input wires. Their total cost still satisfies this bound.
+The result follows by summing over $O(B)$ resolutions.
+\end{proof}
+
+For $Q\ge n/L$ this gives $O(B^2L)$ gates per query after preprocessing.
+For $Q\ge nL$ the same amortized bound includes preprocessing.
+In an encrypted evaluation the records may remain encrypted throughout.
+The circuit explicitly pays for routing every request.
+
+\subsection{Grouping resolutions}
+
+For the next result we allow the standard word RAM operations of
+P\u{a}tra\c{s}cu and Thorup~\cite{PT}, including multiplication.
+We use their deterministic predecessor structure on sets of
+$B^{O(1)}$ integers of $O(B)$ bits each. On words of a suitable
+constant multiple of $B$ bits it uses linear space and supports
+updates and ranks in constant time, since
+$\log(B^{O(1)})/\log B=O(1)$.
+
+\begin{theorem}\label{thm:fast-index}
+Fix $\varepsilon\in(0,1]$. Under the word RAM assumption above, an
+index of $O(nB^{1+\varepsilon})$ words answers a final-value query
+in $O(B/\log B)$ time. Preprocessing takes
+$O(nBL+nB^{1+\varepsilon})$ work in $O(B)$ parallel rounds.
+With the $O(nBL)$ preprocessing work of Theorem~\ref{thm:main} one can instead use
+$O(nBL^\varepsilon)$ words and $O(B/\log L)$ query time.
+\end{theorem}
+
+\begin{proof}
+Let $V=B$ for the first bound and $V=L$ for the second. Divide the
+nonfinal resolutions into groups of
+$r=\max(1,\floor{\varepsilon\log_6 V})$ consecutive resolutions,
+allowing a shorter last group. We describe all possible outcomes of a
+group separately for every starting interval retained at its first
+resolution. Write $h$ for the spacing at that resolution. Each interval
+has at most $h$ integers. Its action is affine. If the record exits,
+we are finished throughout this interval. Otherwise the image is an
+interval of at most $h$ consecutive integers. It lies in the range
+of the next grid because the stopping gap is at most $8h$.
+
+At the next resolution the cell boundaries lie on an integer lattice
+of spacing $h/2$ translated by the new threshold. An interval of $h$
+consecutive integers therefore meets at most three cells, each with
+at most two subintervals. The preimages of these at most six intervals
+under a translation or reflection are intervals. A constant map requires
+just one choice. Hence each branch of the refinement is again described
+by an interval of original inputs and an affine map with a next
+address. Its image at this new step has cardinality at most $h/2$.
+This allows iteration at the next spacing.
+
+Iterating this refinement for the group yields at most $6^{r-1}$ intervals
+of original inputs per starting interval, each with an exact affine map and
+destination. The construction enumerates the refinement tree in
+$O(6^r)$ operations. Each node uses a bounded number of comparisons,
+reads and inverse images of cuts under a fixed affine map. Store the
+intervals by left endpoint in a predecessor structure. Their maps and
+destinations form a parallel array in order of left endpoint. Generate
+this array by visiting the children of each node in order of their
+preimages. Build the predecessor structure by insertion in $O(6^r)$
+time. The number of left endpoints at most the input gives the
+one-based index of the answer. Compute it by a strict rank query at
+the input plus one, reserving a spare bit and translating signed keys
+by a common offset. A query chooses the starting interval and performs one
+predecessor search per group, followed by the exact final resolution
+if needed.
+
+All groups and starting intervals can be processed independently, with
+$6^r=O(V^\varepsilon)=O(B)$ sequential steps per structure. The extra
+work and storage are $O(n\ceil{S/r}6^r+n)$ and the query time is
+$O(1+S/r)$. Substitution yields the bounds.
+\end{proof}
+
+
+\pa{Reporting the visited instructions}
+If the full construction is retained, we can also return the visited
+instructions in order in $O(B+v)$ work, where $v$ is the number of
+visits. During preprocessing replace every copy of a path by a pointer
+to its representation, and represent an empty path by a null pointer.
+Concatenate two nonempty paths by a node with two children. These
+operations take constant time per record since the pointers for the input
+paths are already available. The $O(B)$ records selected by a query in
+Theorem~\ref{thm:index} give roots of a forest. Expanding it with
+multiplicity yields $v$ leaves and fewer than $v$ internal nodes, because
+each internal node has two children. Storing the leaf count at each node
+also allows a parallel traversal in $O(B)$ rounds, with each node passing
+disjoint output ranges to its children. The height is bounded by the
+number of construction stages times a constant.
+
+\section{Effective width after changing the origin}\label{sec:width}
+
+Large values can arise from a common displacement of both branches.
+For example, consider $x_{i+1}=x_i+d_i+b_i\Delta_i$, where
+the $d_i$ may be much larger than the $\Delta_i$. Subtracting the
+prefix sums of the $d_i$ reduces the dynamic range. The analogous
+choice for a program with forward jumps is less immediate. At a merge,
+different incoming edges may disagree on the appropriate origin for
+the next instruction.
+
+\pa{A measure of width}
+Call a vertex of the instruction graph with no incoming edge a source.
+Fix an origin $z_0=x_0$ and set $z_i=0$ at every other source. Define
+\begin{equation}\label{eq:width}
+ \rho=\min_{z}\max\Bigl(\{1\}\cup
+   \bigl\{|a_{ib}z_i+c_{ib}-z_{j_{ib}}|:
+      0\le i<n,\ b\in\{0,1\},\ j_{ib}<n\bigr\}\Bigr),
+\end{equation}
+minimizing over integer origins at all nonsource instructions.
+Edges into the halt address are omitted because they cannot affect any
+further decision. The source convention makes the definition apply
+without a preliminary reachability computation. Assigning zero at
+nonsources shows $\rho\le 2U$.
+
+\begin{theorem}\label{thm:centering}
+Let $R$ be any public integer bound with $\rho\le R\le 2U$, and put
+$b_* = L+\ceil{\log(R+1)}$. Without being given the minimizing
+origins, one can evaluate the program in $O(b_*)$ rounds with
+$O(nb_* L)$ word operations on $O(B)$-bit words. A fixed circuit has
+size and depth
+\[
+ O(nBL^2 + n b_*^2 L^2)
+ \qquad\text{and}\qquad
+ O\big(L(L+\log B)+b_*(L+\log b_*)\big),
+\]
+respectively.
+\end{theorem}
+
+\begin{proof}
+Choose one incoming edge at each nonsource instruction, breaking ties by
+instruction and branch. Starting from the fixed source origins, propagate
+origins $p_i$ along just these chosen edges, using
+$p_j=a_{ib}p_i+c_{ib}$ on a chosen edge $i\to j$. The edges form a
+forest. If $z$ achieves~\eqref{eq:width}, then on a chosen edge
+\[
+ |p_j-z_j|\le |p_i-z_i|+R.
+\]
+Thus $|p_i-z_i|\le nR$ everywhere. On \emph{every} internal edge the
+residual $a_{ib}p_i+c_{ib}-p_j$ has magnitude at most $(2n+1)R$.
+
+Use the new register $y=x-p_i$ at $i$. Its initial value is zero.
+On an internal edge keep the old slope and use the residual as
+intercept. Replace every edge into the halt address by a reset to zero.
+At each test it suffices to compare $y$ with the threshold $t_i-p_i$
+clipped to $[-K,K+1]$, where $K=n(2n+1)R$. Indeed every true incoming
+$y$ belongs to $[-K,K]$, by induction over the at most $n$ updates.
+Thresholds clipped at the lower endpoint are always met, and those
+clipped at the upper endpoint always fail. The transformed program
+therefore reproduces the trace at width $O(b_*)$. Recover each visited
+value by adding $p_i$ back. Apply the original final edge of the trace to
+its recovered input to obtain the true output.
+
+
+To compute the origins, sort the incoming edges by destination with
+markers for the instructions and select the first edge at each
+destination. In the word model, two sorting networks of logarithmic
+depth and $O(nL)$ comparators~\cite{AKS} suffice, the second restoring
+address order. In a circuit use Lemma~\ref{lem:hr}. Propagate the
+chosen actions by pointer doubling. Each instruction stores its current
+ancestor and the affine map from that ancestor. Sources have identity
+maps to themselves. In each round read the ancestor's pair and compose,
+so after $H$ rounds all origins are known. The maps have $O(B)$-bit
+coefficients. This procedure uses $O(nL)$ word operations and $O(L)$
+rounds. By Lemma~\ref{lem:read}, the circuit costs for each round are
+$O(nBL)$ size and $O(L+\log B)$ depth. The extra reads of successor
+origins, the clipping, and the recovery of the true output by a
+selection tree fit the same overall bounds. Apply Theorem~\ref{thm:main}
+to the smaller program to conclude.
+\end{proof}
+
+If no public bound is supplied, the word machine may use the actual
+maximum residual of the chosen forest. In a circuit whose shape must be
+independent of the program data, a public bound is needed to make use of
+the smaller width. In a fixed sequence of translations with the common
+displacements $d_i$ above, the low edges already give residuals zero
+and $\Delta_i$ on the two branches. One prefix scan suffices to find
+the origins in that case.
+
+\section{Rounded shifts and bounded expansion}\label{sec:shifts}
+
+A branch can discard low bits at every instruction. The loss of information
+causes no difficulty if the stored action includes the rounding. Even an
+expanding branch is possible at a cost measured in the total number of bits
+it can introduce.
+
+\begin{theorem}\label{thm:shifts}
+Permit either branch at instruction $i$ to act by
+\[
+ x\longmapsto \floor{\frac{a2^m x+c}{2^k}},
+ \qquad a\in\{-1,0,1\},\quad |c|<U,\quad
+ 0\le m\le e_i,\quad 0\le k\le B .
+\]
+Here $e_i$ are public nonnegative integer bounds. Put
+$E_i=\sum_{r=i}^{n-1}e_r$ and $B'=B+E_0$.
+With variable shifts on words of $O(B')$ bits, exact evaluation
+takes $O(nB'L)$ word operations in $O(B')$ rounds. A Boolean circuit
+can achieve size $O(n{B'}^2 L(L+\log B'))$ and depth $O(B'(L+\log B'))$.
+\end{theorem}
+
+\begin{proof}
+Set $A_i=2^{E_i}$. Distances and gaps at instruction $i$ are now
+$A_i|x-y|$ and $A_i\gap(x,t_i)$. On integers the displayed update is
+$2^m$-Lipschitz, since for each increment of the input by one the
+output changes by at most $2^m$. For any successor $j$ we have
+$2^m A_j\le A_i$. Thus distances cannot increase along a common path.
+The valid interval at $i$ has radius $R_i=(i+1)U A_0/A_i$.
+Every edge maps its valid interval into its successor's valid interval,
+since the value at zero has magnitude at most $U$.
+
+\pa{Cells in the scaled distances}
+Use Section~\ref{sec:cells} with $2^S$ the least power of two at least
+$(n+2)UA_0$. At spacing $h$ use cells $kh\le A_i\gap(x,t_i)<(k+1)h$
+on each side. Use scaled distances everywhere, including in neighborhoods
+and exit witnesses. Each forced path remains monotone, possibly
+order-reversing. The preimage of a support interval is an interval.
+It cannot cut off both ends of a cell since the image has diameter
+less than $h$, and missing opposite ends of the support interval would
+require a change of more than $2h$. Thus a prefix and a suffix still
+suffice. At spacing $1$ all cells are singletons.
+
+There is one issue with finer probes. An expanding update can omit
+integers from the image of an interval. Use as $Y$ the integer
+interval between the two extreme images of $X^+$ at $j$. All the
+diameter and distance bounds used for Lemma~\ref{lem:probe} continue
+to hold because they hold at the endpoints. If $h\le A_i$, the
+starting cell $X$ is a singleton. Every point of $Y$ lies within
+scaled distance $2h$ of the image of this singleton. Use the direct
+rule for singletons, without a finer probe. Otherwise $A_j\le A_i\le
+h/2$. The finer cells meeting $Y$ are consecutive on one side with
+spacing $h/2$ in scaled coordinates. Their neighborhoods overlap.
+Thus Lemma~\ref{lem:probe} applies and the continuation is robust
+throughout $Y$. For the subsequent reads at spacing $h$, use all
+cells meeting the interval between the extreme images of $X$.
+There are still at most two, and supports pulled back to $X$ cover
+it. Discard a candidate if its support on $X$ is empty.
+
+\pa{Exact path actions}
+Use the form
+\[
+ F(x)=d+2^q\floor{\frac{a x+c}{2^k}},
+ \qquad 0\le c<2^k.
+\]
+Here $d=F(0)$ and $q$ is bounded by the sum of the $e_i$ on the path.
+Each edge has this form by comparing $m$ and $k$ and taking Euclidean
+quotients and remainders. To compose with
+$G(y)=d'+2^r\floor{(b y+c')/2^\ell}$, write
+$u=b(a x+c)+[b=-1](2^k-1)$ and $v=b d+c'$. Then
+\[
+ G(F(x))=
+ \begin{cases}
+ d'+2^r\floor{v/2^\ell}
+       +2^{r+q-\ell}\floor{u/2^k}, &q\ge\ell,\\[2pt]
+ d'+2^r\floor{(u+2^k\floor{v/2^q})/2^{k+\ell-q}}, &q<\ell .
+ \end{cases}
+\]
+The correction for $b=-1$ negates a floor exactly. Moving the integral
+quotient of the inner intercept into the outer constant normalizes the
+new numerator.
+
+Although denominators multiply, we may cap their exponents at
+$K=\ceil{\log_2(2R_n+1)}$. For $p>K$ and $0\le z<2^p$, replace
+$\floor{(a x+z)/2^p}$ by $\floor{(a x+z')/2^K}$, where
+\[
+ z'=\begin{cases}
+ z & z<R_n,\\
+ 2^K-(2^p-z)&2^p-z\le R_n,\\
+ R_n&\text{otherwise}.
+ \end{cases}
+\]
+For $|x|\le R_n$ at most one of the two adjacent multiples of $2^p$
+can affect the floor. The replacement preserves the distance to that
+multiple, or yields zero throughout if neither can change the answer.
+Exactness on each valid interval is sufficient because all intermediate
+values lie in the corresponding valid intervals. Thus every operand,
+including the unnormalized intermediate expressions, has $O(B')$ bits.
+
+We can compute the preimage of an integer interval under $F$ with the
+same operations. Subtract $d$ from its endpoints and divide by $2^q$,
+rounding the lower endpoint up and the upper endpoint down. For the
+resulting bounds $l,u$ the condition is
+\[
+ 2^k l\le ax+c<2^k(u+1).
+\]
+This gives the two cuts directly for $a=\pm1$ and a constant test for
+$a=0$. Thus each record still needs a constant number of word operations.
+In a circuit the scaled coordinates of any accessed cell can be supplied
+by storing the public exponents in its record. A shift by a variable
+count costs $O(B'\log B')$ gates and $O(\log B')$ depth using a
+logarithmic sequence of conditional shifts. With $O(nB'L)$ records the
+routing and arithmetic costs give the stated bounds.
+\end{proof}
+
+\section{Contractions with arbitrary leak coefficients}\label{sec:leaks}
+
+The preceding shift formulas use a particular arithmetic identity. Two
+different arguments cover more general contraction factors. A rounded
+integer recurrence admits exact summaries when its contracting edges
+shrink distances at a sufficiently fast rate. For a recurrence on the real
+line we can instead certify a path by the distance of its tests from the
+thresholds.
+
+\subsection{Rounding at every instruction}
+
+\begin{theorem}\label{thm:leakyinteger}
+Besides translations and reflections, allow edges on integers of the form
+\[
+ f(x)=\floor{\alpha x+c},\qquad |\alpha|\le 1-1/J,\qquad J\ge 1 ,
+\]
+where $J$ is a public integer. Suppose the coefficients are dyadic with
+at most $w$ fractional bits, $|c|<U$, and a word multiplication takes one
+round. Then the exact trace and final value can be computed in
+$O(JB^2)$ parallel word rounds and $O(nJ^2 B^2L^2)$ word operations.
+Here we may take $J\le n$, since for larger $J$ serial evaluation
+satisfies the bounds. In particular, for polylogarithmic $J$ and $w$ the
+construction still has near-linear work and polylogarithmic depth.
+With unit-cost integer division the work improves to
+$O(nJ^2 B^2 L)$ in the same number of rounds.
+\end{theorem}
+
+\begin{proof}
+Each edge is nonexpanding on the integers and maps the valid interval at
+its source into that at its destination. Only the representation of a
+specified path action changes. Call an edge of the displayed form a
+contraction. Collapse each run of translations and reflections in the
+path into one isometry. Set $R=(n+1)U$ and
+$T=J\ceil{\log_2(2R+1)}$. Keep the path up through its $T$th
+contraction, or the whole path if it has fewer. This initial part
+contains $O(T)$ operations after collapsing isometries.
+
+A contraction maps an interval of diameter $d$ into one of diameter at
+most $(1-1/J)d+1$. Hence after $T$ contractions the image of the
+valid input interval has diameter at most
+\[
+ 2R(1-1/J)^T + J \le J+1.
+\]
+It is an integer interval, since each edge is monotone and changes by
+at most one between adjacent integers. Compute its endpoints by
+evaluating the stored initial part at the two input endpoints. Store
+the remaining action by its values at every integer of this small
+interval. Evaluating a summary now takes $O(T+J)$ operations even by
+scanning the table.
+
+To concatenate paths $P,Q$, if $P$ contains at least $T$ contractions,
+keep its initial part and apply $Q$ to each of its stored output values.
+Otherwise extend the initial part through the requisite number of
+contractions of $Q$, collapsing adjacent isometries. If a table is
+needed, start at each possible value after this new initial part,
+execute the unused portion of the stored initial part of $Q$, and
+consult the table of $Q$ if it has one. All queries are valid because
+each intermediate value belongs to its valid interval. This takes
+$O(JT)$ work and $O(T)$ rounds in parallel across the small interval.
+One may pad the initial parts and tables and use a prefix sum of
+contraction indicators to locate the split, or simply scan the lists
+within these bounds. Store trace references separately as before.
+The point grids of Section~\ref{sec:tables} have $O(nBL^2)$ records
+and $O(B)$ waves, proving the first bounds.
+
+With integer division we can also compute preimages for the interval
+construction. Scan the small table to find the first and last entries
+whose outputs lie in a requested interval, rejecting an empty preimage.
+They delimit its preimage under the tail by monotonicity. Work backwards
+through the initial part. Pulling $[l,u]$ through a contraction amounts
+to solving $l\le\alpha x+c<u+1$ for integer $x$. Clear denominators,
+divide with the appropriate rounding and clip to the valid interval,
+handling $\alpha=0$ separately. A run of isometries requires just a
+translation or reflection of the endpoints. Clip each such run at its
+starting address. This costs $O(T+J)$ word operations. Every forced
+path is monotone and nonexpanding, so the same prefix and suffix
+argument as in Section~\ref{sec:shifts} applies. All interval images
+are contiguous here. The $O(nBL)$ records of Section~\ref{sec:cells}
+give the improved work bound.
+\end{proof}
+
+\subsection{Real-valued recurrences with a certified margin}
+
+\begin{theorem}\label{thm:leakyreal}
+Let the input, thresholds and edge coefficients be dyadics with at
+most $w$ fractional bits and magnitudes less than $U$. Use exact real
+updates $x\mapsto ax+c$ with $|a|\le1$. Given $\delta=2^{-p}$,
+$p\ge0$, put $B'=B+p$. In $O(B')$ word rounds and
+$O(n B' L^2)$ work, with multiplication on $O(B')$-bit words,
+one can either return the exact trace and a final value with absolute
+error at most $\delta$, or identify an instruction on the true path
+whose incoming state is at distance strictly less than $\delta$ from
+its threshold. In particular, a margin of $\delta$ along the single
+true execution suffices, without any promise on other trajectories.
+\end{theorem}
+
+\begin{proof}
+Use the continuous gap $|x-t|$. Set $M=4(L+2)$, $D=Mh$, and halve the
+power-of-two spacing $h$ down to
+$h_*=\delta\,2^{-\ceil{\log_2(4M)}}$. Start with $D\ge(n+2)U$.
+Choose a negative power of two $\epsilon\le 2^{-w}$ so that
+$n\epsilon((n+1)U+1)\le h_*/8$. This needs only $O(B')$
+fractional bits. For the two grids use base points $t-\epsilon,t$
+and offsets $rh$ for $0\le r\le5M$. Keep a single exact initial row
+at instruction zero.
+
+Store approximate affine actions by rounding both coefficients to
+multiples of $\epsilon$ after each composition, retaining slopes in
+$[-1,1]$. Empty paths may be dropped. On its valid interval a specified
+path of $m$ edges has uniform action error at most
+$(m-1)\epsilon((n+1)U+1)$. Indeed the true first action maps to the
+second valid interval. The approximate second action is nonexpanding
+on the whole line, so the errors of the two children add. Rounding
+the composed coefficients adds at most $\epsilon((n+1)U+1)$.
+Rounding a final evaluation once more therefore gives error at most
+$h_*/8$. This estimate concerns the forced sequence of edges whether
+or not every point of the interval follows those edges.
+
+At every precision require non-first guards to have gap at least
+$3D/2-\ell h$, internal stops to have gap at most $3D/2+\ell h$,
+and the input discrepancy of the last coarser record to be at most
+$(\ell+1)h$, all for the true states at the row center. Keep the same
+extension rule. In particular, an internal stop is allowed even at
+the last resolution. At a join the coarser extension loses at most
+$\ell h$ of margin. Its new guards therefore have gap at least
+$3D-3\ell h$, and an internal stop has gap at most $3D+3\ell h$,
+which is within the fine grid.
+
+Compare the estimated incoming state at this stop with the threshold.
+If its estimated gap is at most $3D/2$, stop. Otherwise its sign is
+correct. Query the nearest right-child row on that side. The estimated
+state is a multiple of $\epsilon$, so before clipping the discrepancy
+to this row is at most $h/2$. Clipping cannot increase the distance
+to the true incoming state. Thus the actual discrepancy is at most
+$h/2+h_*/8<h$. This fits the additional allowance $h$ in each
+invariant, including the bound for the last coarser record. The base
+cases are unchanged. Consequently a root stop is on the true path
+and has gap at most $(3M/2+L)h_*<\delta$. If the root exits,
+the action error estimate gives the claimed final accuracy.
+\end{proof}
+
+\section{Unrestricted width}\label{sec:limits}
+
+\begin{proposition}\label{prop:hard}
+When the input numbers are given in binary with unrestricted width,
+deciding the last bit of~\eqref{eq:basic} is $\PT$-complete under
+deterministic logspace many-one reductions, even for $x_0\ge0$,
+$t_i>0$ and $\Delta_i=-t_i$.
+\end{proposition}
+\begin{proof}
+Membership follows by serial evaluation. Gupta, Huang and
+Impagliazzo~\cite[Theorem~1.1]{GHI} prove that the following problem
+is $\PT$-complete. Given an amount $W$, a finite set of positive coin
+denominations and a designated denomination $c_*$, decide whether
+repeatedly subtracting the largest affordable denomination ever
+uses $c_*$. A denomination may be used repeatedly.
+
+Start with $x_0=W$. For every denomination $c>c_*$ in decreasing order
+append one block of conditional subtractions. With
+$r=\max(1,\ceil{\log(W+1)})$, use costs $2^a c$ in descending
+order of $a$ from $r-1$ to $0$.
+For an incoming amount $x\le W$, the trials take the digits of
+$\floor{x/c}$ in descending order, since the quotient is less than
+$2^r$. They leave the same remainder as the greedy algorithm after it
+finishes with denomination $c$. End with a single conditional subtraction
+of cost $c_*$. Its bit is one precisely if the greedy algorithm uses
+$c_*$.
+
+The reduction need only keep input positions and counters. It can order
+the denominations by repeated comparisons of their binary strings and
+emit multiples by appending zeros. The list length and output width are
+polynomial in the input length.
+\end{proof}
+
+The proposition precludes a logspace-uniform polynomial-size circuit
+family of polylogarithmic depth in the \emph{total encoding length} for
+all widths unless $\PT=\NC$. The dependence on $w$ in
+Theorem~\ref{thm:main} is consistent with this implication.
+
+
+\section{A computational boundary at polylogarithmic width}\label{sec:sc}
+
+Let $\mathsf{SC}^k$ denote the languages decided simultaneously in
+deterministic polynomial time and $O(\log^k m)$ work space on inputs of
+length $m$, and let $\mathsf{SC}$ be their union. The relation of
+$\mathsf{SC}$ to $\NC$ is a classical question in parallel complexity
+\cite{CFL}. Two simple extensions of the model can simulate every such
+computation.
+
+\begin{theorem}\label{thm:sc}
+For every fixed integer $k\ge1$, consider the last decision of a list
+of $n$ instructions with nonnegative registers of
+$(\ceil{\log_2(n+2)})^k$ bits, rejecting on overflow or underflow.
+The integer operands fit in the same width, and the last instruction
+must contain a test. In each of the following models this problem is
+$\mathsf{SC}^k$-complete under deterministic logspace many-one reductions.
+\begin{enumerate}
+\item Two registers. An instruction tests one register against a positive
+cost. If the test succeeds, it subtracts the cost from this register and
+adds a specified nonnegative integer to the other.
+\item One register. Each instruction is either a conditional subtraction
+of its positive cost or unconditional doubling.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+The serial simulation gives membership. Fix a machine using
+$O(\log^k m)$ work space and polynomial time. Its successive configurations
+can be computed by a polynomial number of Boolean layers of width
+$O(\log^k m)$ with fan-in two. For clarity, retain the work tape, head
+positions and control state, keeping halting configurations fixed.
+To read the input, scan its positions in order, accumulating the disjunction
+of the input literals masked by equality with the input head position.
+Copy the configuration during this scan. A work-tape update can likewise
+use a scan and a second copy of the tape. These operations use only a
+constant number of copies and $O(\log m)$ additional bits. Layer, position
+and gate counters suffice to generate the construction in logspace.
+
+Use two wires for each Boolean quantity and its complement. De Morgan's
+laws give AND and OR layers, with copies obtained by repeating an input.
+Include a permanent true gate, copied from layer to layer. For each input, the reduction selects the source of each literal wire. An occurrence of a true input literal in a layer receives
+a wire from the preceding true gate and a false literal receives no wire.
+Pad each layer to the same width $s=O(\log^k m)$ with unused gates.
+Initialize the first layer from the known starting configuration.
+
+Represent a layer by $s$ base-eight digits. Each digit counts true incoming
+wires with multiplicity, hence is in $\{0,1,2\}$. Scan from the highest
+digit downwards. Write $D$ for the current place value, $q=1$ for OR or
+$q=2$ for AND, and $A$ for the sum of the place values of the outgoing
+wires in the next layer, again with multiplicity.
+
+In the two-register model, begin with the encoded layer in $X$ and
+$Y=0$. Test $X$ against $qD$, subtracting $qD$ and adding $A$ to $Y$
+on success. This tests the gate because the lower digits contribute less
+than $D$. The remaining digit is at most one, so a second conditional
+subtraction of $D$ with zero credit clears it. No carry occurs in $Y$.
+At the end $X=0$ and $Y$ encodes the new layer. Interchange their roles.
+
+In the one-register model use the upper $s$ digits for the old layer
+and the lower $s$ digits, initially zero, for the new one. Use a first
+cost of $qD-A$ and a second cost of $D$. All occupied places lower than
+$D$ contribute at most $2D/7$ together, and $A\le 2D/7$. Consequently
+the first cost is positive and affordable exactly when the current digit
+is at least $q$. It deposits the new contributions without carries and
+the second cost clears the residue as before. After the scan, $3s$
+doublings move the new layer to the upper half and clear the lower half.
+
+Place the designated output gate first in the final layer. Its first
+test is the last instruction. All costs and register values fit in
+$6s+O(1)$ bits. We can increase $n$ by polynomial padding before this
+test, using unaffordable costs, so that the stipulated width suffices.
+Each digit of a cost can be emitted in logspace by counting the wires to
+that position and, for subtraction, recomputing lower borrows. This gives
+both reductions.
+\end{proof}
+
+Consequently, a logspace-uniform $\NC$ algorithm for either model at
+every polylogarithmic width would imply $\mathsf{SC}\subseteq\NC$.
+The theorem does not rule out that containment.
+
+
+\subsection{Conserved transfers on two and three registers}
+
+An ordinary transfer of a positive amount $c$ from $X$ to $Y$ tests
+$X\ge c$ and, if successful, replaces $(X,Y)$ by $(X-c,Y+c)$.
+No other operation is allowed. The total is conserved. This restriction
+changes the number of registers needed for the simulation.
+
+\begin{corollary}\label{cor:transfer}
+For two registers the main parallel bounds apply to arbitrary lists
+of ordinary transfers. For three registers the last transfer decision
+is $\mathsf{SC}^k$-complete under the width convention of
+Theorem~\ref{thm:sc}, even on the restricted domain where the total
+fits in a register.
+\end{corollary}
+
+\begin{proof}
+For two registers let $C=X+Y$. A transfer from $Y$ tests
+$X<C-c+1$ and, on success, adds $c$ to $X$. A transfer from $X$
+uses the original test and subtraction. Both are single-register
+instructions with at most a constant number of extra bits. If overflow
+is to cause rejection, compare all recovered balances with the limit
+and combine the flags by OR.
+
+For three registers use the layered simulation above. Put $P=8^s$.
+Store alternate layers in $X$ with the ordinary place values and in
+$Y$ with all place values multiplied by $P$. A third register $Z$
+holds the balance of a fixed total $8P^2$. At the start of each
+layer the destination is empty. The aggregate of digits in $X$ is
+at most $2(P-1)/7$, and that in $Y$ is at most $2P(P-1)/7$,
+outside the temporary operations below. As before let $F=qD$ be
+the cost in the source encoding and $A$ the credit in the
+destination encoding.
+
+For a gate from $X$ to $Y$ with $A>0$ we have $A\ge P$ and
+$F\le P/4$. Execute
+\[
+ Z\xrightarrow{A-F} X,\quad X\xrightarrow{A} Y,\quad
+ X\xrightarrow{A-F} Z .
+\]
+The first transfer always succeeds. The second succeeds exactly when
+the old $X$ was at least $F$. On success the remainder $X-F$ is less
+than $A-F$, and on failure the last transfer refunds the advance.
+For $A=0$ use $X\xrightarrow{F} Z$ alone.
+
+For a gate from $Y$ to $X$, where $F\ge P$, execute
+\[
+ Y\xrightarrow{F} X,\quad X\xrightarrow{F-A} Z .
+\]
+The prior $X$ and the credit $A$ are each at most $2(P-1)/7$.
+Thus $F-A$ is positive and exceeds the prior $X$. The second
+transfer succeeds exactly when the first did and leaves precisely
+the intended increment $A$.
+
+In both directions clear the residual digit by transferring $D$
+from the source to $Z$. The total guarantees enough funds for every
+advance. The designated output gate only needs its test, implemented
+by one transfer of $F$ from the source to $Z$. As before pad with
+unaffordable amounts larger than the total. This uses $6s+O(1)$
+bits and only a constant number of ordinary transfers per gate.
+Membership follows by serial simulation.
+\end{proof}
+
+\section{Conclusion and Open Questions}
+
+A single register suffices for computations with a large number of
+distinct paths, yet exact evaluation admits nearly linear work and
+polylogarithmic depth at polylogarithmic width. The argument depends on
+the fact that a close test locates the entire register and that a common
+path controls how far two registers can separate.
+
+Can the work for $w=O(\log n)$ be reduced to $O(n)$ word operations at
+polylogarithmic depth? In the circuit model, can the special pattern of
+reads between adjacent resolutions be exploited to reduce the cost of
+routing? The preprocessing result raises a related question. How much
+space is needed to answer a final-value query in $O(B/\log B)$ time?
+A better answer for the index could also reduce the cost of evaluating
+a fixed program on many encrypted inputs.
+
+\appendix
+\section{Formal verification}\label{sec:verification}
+
+The proofs use Lean 4.37.1. Each file below uses the namespace of
+the same name. The checked statements are local lemmas. Instruction
+addresses, construction of the tables, the induction proving coverage,
+work and circuit bounds, the extensions and the reductions are proved
+in the text. The code implementing the tables has no formal proof.
+
+\pa{Path stability}
+The file \ter{Anchors.lean} imports \ter{Std} and treats lists of
+selected edges.
+An edge includes an integer threshold, a Boolean choice and an update
+assumed to be $1$-Lipschitz on integers. The statement \ter{affine\_lip}
+proves this condition for $ax+c$ with $a\in\{-1,0,1\}$.
+
+The predicate \ter{Safe} requires that every selected edge be valid and
+that its doubled gap be at least a specified margin. The predicate
+\ter{Cert} exempts the first test from the positive margin requirement.
+The following are the local results used in Sections~\ref{sec:paths}
+and~\ref{sec:tables}.
+\begin{itemize}
+\item \ter{near\_refl}, \ter{near\_triangle}, \ter{gap\_lip} and
+\ter{run\_lip} give the distance properties, including nonexpansion
+along a specified path. Theorems \ter{accept\_reuse} and
+\ter{safe\_reuse} transfer a margin $m$ to $m'\ge0$ at displacement
+at most $e$ when $m'+2e\le m$. Theorem \ter{endpoint} transfers an
+upper bound on the terminal gap with additive loss $2e$ in doubled units.
+\item \ter{run\_append}, \ter{safe\_append} and \ter{cert\_append}
+describe concatenation. Theorem \ter{extend} joins traces $A P$ and
+$P Q$, assuming $P$ nonempty, the two certificates and the displacement
+and margin inequalities at the start of $P$. Theorem \ter{join\_right}
+assumes a nonempty left path, certificates for both paths and the first
+right decision at the actual input with doubled gap at least $m$.
+In both cases the target margin is $m\ge0$, the displacement is at
+most $e$ and the reused certificate has margin at least $m+2e$. Both conclusions certify the concatenation and bound
+the terminal displacement.
+\item \ter{crossing\_budget} checks the inequalities for the coarser
+record assuming $0<h\le p\le D$ and $2e\le p+h$.
+Theorem \ter{right\_budget} checks the right-child inequalities for
+$2e\le h$. Theorem \ter{cert\_exact} gives validity of every edge from
+a certificate with nonnegative margin.
+\end{itemize}
+
+\newpage
+\pa{Interval cells}
+The file \ter{Cells.lean} imports \ter{Anchors}.
+Theorem \ter{support\_cut} proves that membership in $[a,b]$ on an
+interval of diameter at most $b-a$ requires at most one cut.
+The predicate \ter{Forced} ignores the first test and requires all
+later decisions to hold. Theorem \ter{forced\_append} splits this
+condition after any nonempty prefix. Given $|x-y|\le3h-1$ and
+$|F_A(y)-z|\le h$, theorem \ter{halo} bounds $|F_A(x)-z|$ by
+$4h-1$. Theorem \ter{extend\_forced} also assumes $P$ nonempty,
+$A P$ forced at $x$, $F_A(x)$ in a prescribed domain and $P Q$
+forced throughout that domain within $4h$ of $z$. It proves $A P Q$
+forced at $x$ and bounds the displacement from $F_{P Q}(z)$ by
+$4h-1$. Theorem \ter{probe\_range} transfers gap at most $16h$ to
+gap below $20h$ at this displacement. With distance at most $3h-1$,
+\ter{same\_side} preserves a decision of gap greater than $8h$ and
+\ter{probe\_stop} transfers a terminal gap of at most $4h$ along a
+fixed path to at most $8h$.
+
+Theorems \ter{neighboring} and \ter{shortest} concern an arbitrary
+function assigning a list to each point. Suppose each set in a finite
+chain has a prefix valid throughout that set, and consecutive sets
+intersect. The first theorem compares consecutive prefixes up to any
+common length. The second assumes an index attaining the smallest
+length and proves that its prefix holds throughout the union. In
+Lemma~\ref{lem:probe} the list is the deterministic execution with a
+common forced first decision.
+
+\pa{Transfer arithmetic}
+The file \ter{Transfers.lean} imports \ter{Std}. In the namespace
+\ter{Transfers}, theorem \ter{digit\_gate} assumes a positive place
+value $D$, a digit $d\in\{0,1,2\}$, a threshold $q\in\{1,2\}$, and
+a lower remainder $R$ and credit $A$ in $[0,2D/7]$. It proves that
+$qD-A>0$, the first debit succeeds exactly for $d\ge q$ and the
+two debits leave $R$ plus the selected credit. Theorem \ter{upward}
+assumes $0<F<A$, $0\le X<A$ and $Z\ge A-F$ and checks the three
+transfers changing a debit of $F$ into a credit of $A$. Theorems
+\ter{downward} and \ter{downward\_action} assume $X,A\ge0$ and
+$X+A<F$. They prove that the two tests agree and give the net
+update. Theorem \ter{complement\_test} proves $Y\ge c$ iff
+$X<C-c+1$ for integers with $X+Y=C$. These statements check local
+arithmetic. The layered simulations and completeness proofs are
+mathematical arguments in Section~\ref{sec:sc}.
+
+\clearpage
+\begin{thebibliography}{99}
+\bibitem{AKS}
+M.~Ajtai, J.~Koml\'os and E.~Szemer\'edi.
+\href{https://doi.org/10.1145/800061.808726}{An $O(n\log n)$ sorting network}.
+In \emph{STOC}, pp.~1--9, 1983.
+
+\bibitem{Batcher}
+K.~E. Batcher.
+\href{https://doi.org/10.1145/1468075.1468121}{Sorting networks and their applications}.
+In \emph{AFIPS Spring Joint Computer Conference}, pp.~307--314, 1968.
+
+\bibitem{Blelloch}
+G.~E. Blelloch.
+\href{https://www.cs.cmu.edu/afs/cs/academic/class/15750-s09/www/Handouts/PrefixSumBlelloch.pdf}{Prefix sums and their applications}.
+In J.~H. Reif, ed., \emph{Synthesis of Parallel Algorithms},
+pp.~35--60. Morgan Kaufmann, 1993.
+
+\bibitem{CFL}
+S.~A. Cook, Y.~Filmus and D.~T.~M. L\^e.
+\href{https://arxiv.org/abs/1208.2721}{The complexity of the comparator circuit value problem}.
+\emph{ACM Transactions on Computation Theory} 6(4), 2014.
+
+\bibitem{Gentry}
+C.~Gentry.
+\href{https://doi.org/10.1145/1536414.1536440}{Fully homomorphic encryption using ideal lattices}.
+In \emph{STOC}, pp.~169--178, 2009.
+
+\bibitem{GHI}
+S.~Gupta, B.~Huang and R.~Impagliazzo.
+The greedy coin change problem. \arref{2411.18137}, 2024.
+
+\bibitem{HR}
+J.~Holmgren and R.~Rothblum.
+\href{https://doi.org/10.4230/LIPIcs.CCC.2024.11}{Linear-size Boolean circuits for multiselection}.
+In \emph{CCC}, LIPIcs 300, article 11, 2024.
+
+\bibitem{KS}
+P.~M. Kogge and H.~S. Stone.
+\href{https://doi.org/10.1109/TC.1973.5009159}{A parallel algorithm for the efficient solution of a general class of recurrence equations}.
+\emph{IEEE Transactions on Computers} C-22(8), pp.~786--793, 1973.
+
+\bibitem{Coil}
+R.~Malik, B.~Delaware and M.~Kulkarni.
+\href{https://raghav198.github.io/assets/papers/coil.pdf}{Coil: Compiling homomorphic circuits with control flow}.
+Preprint.
+
+\bibitem{Merrill}
+W.~Merrill, H.~Jiang, Y.~Li, A.~W. Lin and A.~Sabharwal.
+\href{https://proceedings.mlr.press/v306/merrill26a.html}{Why are linear RNNs more parallelizable?}
+In \emph{ICML}, PMLR 306, pp.~88230--88260, 2026.
+
+\bibitem{MMS}
+T.~Mytkowicz, M.~Musuvathi and W.~Schulte.
+\href{https://doi.org/10.1145/2541940.2541988}{Data-parallel finite-state machines}.
+In \emph{ASPLOS}, pp.~529--542, 2014.
+
+\bibitem{PT}
+M.~P\u{a}tra\c{s}cu and M.~Thorup.
+\href{https://doi.org/10.1109/FOCS.2014.26}{Dynamic integer sets with optimal rank, select, and predecessor search}.
+In \emph{FOCS}, pp.~166--175, 2014.
+
+\bibitem{Yang}
+D.~Yang. Hard resets compose: Exact time-parallel spiking neurons via
+piecewise-affine map scans. \arref{2612.11799}, 2026.
+\end{thebibliography}
+\end{document}

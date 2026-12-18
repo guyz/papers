@@ -4,6 +4,12 @@
 
 ## 2026
 
+### Parallel Evaluation of Threshold Programs with One Integer Register
+
+[Paper](2026/threshold-programs/main.pdf) · [LaTeX](2026/threshold-programs/main.tex) · [Algorithms and Lean proofs](2026/threshold-programs/)
+
+Can we recover every decision of a program in parallel when each decision changes the value tested next? For one integer register, arbitrary thresholds and signed updates admit **near-linear work and polylogarithmic depth** at polylogarithmic width. The algorithm also handles resets, reflections and forward jumps. A fixed Boolean circuit accounts for every data-dependent read, which matters when the register and the program are encrypted.
+
 ### Collection of heavily AI-assisted solutions to open MPC problems, and more
 
 I worked with AI models on a list of open problems in secure multiparty computation (MPC). I chose which results to pursue and asked the models to look for mistakes in one another’s proofs. The models did most of the mathematical work, wrote the papers and formalized many of the arguments in Lean. This is a growing list and I welcome people to collaborate on it and help turn these results into human readable ones, or improve on them together.
