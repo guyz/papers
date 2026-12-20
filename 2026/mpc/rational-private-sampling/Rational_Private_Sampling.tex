@@ -1,0 +1,753 @@
+% The complete submission consists of this one file. Run pdfLaTeX twice.
+\documentclass[11pt,letterpaper]{article}
+\usepackage[letterpaper,margin=1.02in,top=.92in,bottom=.98in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,amsthm,microtype}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Rational Probabilities and the Communication Cost of Private Sampling},pdfauthor={Guy Zyskind}}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newcommand{\ceil}[1]{\left\lceil #1\right\rceil}
+\newcommand{\floor}[1]{\left\lfloor #1\right\rfloor}
+\newcommand{\pa}[1]{\par\medskip\noindent\textbf{#1.}\enspace}
+\setlength{\emergencystretch}{2em}
+\clubpenalty=9000
+\widowpenalty=9000
+\raggedbottom
+\numberwithin{equation}{section}
+\newcommand{\R}{\mathbb R}
+\newcommand{\Q}{\mathbb Q}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\TV}{\operatorname{TV}}
+\newcommand{\law}{\mathcal L}
+\newcommand{\one}{\mathbf 1}
+\newcommand{\NN}{\operatorname{rank}_{+}}
+\newcommand{\N}{\mathbb N}
+\title{\bfseries\fontsize{17}{20}\selectfont Rational Probabilities and the Communication\\ Cost of Private Sampling}
+\author{Guy Zyskind\\[-1pt]\normalsize University of Miami\\[-1pt]
+\normalsize\href{mailto:guyzyskind@miami.edu}{\texttt{guyzyskind@miami.edu}}}
+\date{}
+\IfFileExists{lmmi5.pfb}{}{\DeclareMathSizes{10}{10}{7}{6}\DeclareMathSizes{10.95}{10.95}{8}{6}\DeclareMathSizes{9}{9}{7}{6}}
+\DeclareMathSizes{17}{14}{10.95}{9}
+\begin{document}
+\pagenumbering{roman}
+\maketitle
+\thispagestyle{plain}
+\vspace{0.25em}
+\begingroup
+\renewenvironment{abstract}{\begin{center}\bfseries Abstract\end{center}
+  \begin{list}{}{\setlength{\leftmargin}{1.1em}\setlength{\rightmargin}{1.1em}
+                 \setlength{\listparindent}{1.3em}\setlength{\parsep}{0pt}}
+  \item\relax}{\end{list}}
+\begin{abstract}
+Alice and Bob have private inputs and want to sample the same
+output from a rational probability table. They use independent
+private randomness and require perfect privacy. For arbitrary real
+transition probabilities it is decidable whether a given bit budget
+suffices. What changes if the probability of each bit, conditioned
+on the sender's input and the transcript, must be rational?
+
+We reduce nonnegative rank to the exact minimum worst-case
+communication, with no limit on interaction. One positive rational
+table requires 13 bits over the reals and 14 over the rationals.
+For rational transitions the budget problem is computably
+equivalent to the existence of a rational zero of an integer
+polynomial. Recent results on Hilbert's tenth problem over the
+rationals imply completeness for the computably enumerable sets
+even at some fixed input and output sizes and budget $B$. The
+reduction guarantees that the real optimum is $B$ and the rational
+optimum is $B$ or $B+1$. For real transitions the
+problem is complete for the existential theory of the reals already
+in a logarithmic budget range.
+\end{abstract}
+\endgroup
+\clearpage
+\section*{Statement on AI Use}
+\pdfbookmark[1]{Statement on AI Use}{ai-use}
+Guy Zyskind proposed looking for applications of recent mathematical
+advances to secure computation. He asked for a theoretical boundary
+or an improvement over existing constructions and for a comparison
+with his earlier undecidability results. He selected the question
+about rational probabilities for a separate paper with formal proofs.
+
+OpenAI's Codex proposed using nonnegative rank and identified a
+limitation of an initial construction with three messages. Codex
+developed the two-sign construction and the stopping argument that
+remove the message restriction, connected the reduction to rational
+polynomial solvability, and wrote the manuscript. Codex agents
+formalized the communication bounds and algebraic reductions in Lean.
+Other Codex agents checked the proof and its use of prior work.
+\clearpage
+\pagenumbering{arabic}
+
+\section{Introduction}
+
+Alice and Bob receive private inputs and must agree on a sample
+from a prescribed distribution. Each party should learn only what
+its own input and the sample reveal. Suppose all entries in the
+table of distributions are rational. Can irrational probabilities
+in the protocol save communication?
+
+Basu, Khorasgani, Maji and Nguyen~\cite{BKMN22} decide whether a
+prescribed communication bound suffices for perfect privacy. Their
+model allows arbitrary real biases. We compare two classes of
+protocols. In one, every next-bit probability, conditional on the
+sender's input and public transcript, belongs to $\Q$. In the
+other, these probabilities may belong to $\R$. Write $C_K(T)$ for
+the minimum worst-case number of bits in the class specified by
+$K$, with value $+\infty$ if no finite protocol exists. We allow
+either speaker to start and impose no further bound on the number
+of messages.
+
+\begin{theorem}\label{thm:gap}
+There is a strictly positive rational table $T$ on $12$ Alice
+inputs and $258$ Bob inputs for which
+\[
+                      C_{\R}(T)=13,\qquad C_{\Q}(T)=14 .
+\]
+Both costs are attained with at most four messages.
+\end{theorem}
+
+The difference of one bit conceals a decision problem. Let
+$\mathcal B_K$ ask, given a strictly positive rational table $T$
+and a nonnegative integer $B$, whether $C_K(T)\le B$.
+
+\begin{theorem}\label{thm:complexity}
+The problem $\mathcal B_{\Q}$ and rational solvability of integer
+polynomial equations reduce to each other by computable many-one
+reductions. In the direction from polynomial equations, the output
+always satisfies
+\begin{equation}\label{eq:promise}
+ C_{\R}(T)=B,\qquad C_{\Q}(T)\in\{B,B+1\}.
+\end{equation}
+For real probabilities, $\mathcal B_{\R}$ restricted to
+$B\le 2\ceil{\log_2|Z|}$ is $\exists\R$-complete, where $Z$ is
+the common output alphabet. These results continue to hold if
+protocols are restricted to at most four messages.
+\end{theorem}
+
+\begin{corollary}\label{cor:undecidable}
+The undecidability theorem of OpenAI~\cite{OpenAI} implies that
+$\mathcal B_{\Q}$ is undecidable even under~\eqref{eq:promise}.
+Using the Diophantine representation theorem of Bhargava and
+Burungale~\cite{BB}, one can fix both input sizes, the output size
+and $B$ and still obtain a complete problem for the computably
+enumerable sets under computable many-one reductions. The reductions
+produce only instances satisfying~\eqref{eq:promise}.
+\end{corollary}
+
+The fixed parameters in this corollary are existential. In particular
+the corollary does not assert undecidability at the specific
+dimensions in Theorem~\ref{thm:gap}. The two theorems themselves
+do not use either recent undecidability theorem.
+
+\pa{Proof idea}
+Start with a nonnegative matrix $P$ of total mass one. A nonnegative
+factorization writes $P$ as a mixture of product distributions. The
+protocol begins by sampling a mixture index. Bob then announces a
+sign. Within either sign the parties use a cell of the matrix or an
+auxiliary output. The auxiliary outputs are chosen so that every
+possible distribution on the columns needs all of them.
+
+In an arbitrary protocol, stop at the first prefix at which the
+sign becomes known. Every such prefix contributes a product
+distribution to the cell probabilities and must still allow every
+auxiliary output of its sign. Thus each sign needs at least as many
+stopping prefixes as the nonnegative rank, and every prefix needs
+a long continuation. Prefix-freeness adds these two costs even if
+the protocol interleaves the choices.
+
+\pa{Prior work}
+We use the description of perfect security by conditional
+likelihoods developed in~\cite{BKMN22}. The rational witnesses in
+\cite[Remark~1]{BKMN22} concern the round iteration $S^{(r)}$,
+which permits multiway choices. The bit iteration $T^{(c)}$ in
+their equation~(8) allows only binary splits. A bound on rounds
+alone gives no guarantee of preserving a specified bit budget.
+Earlier characterizations for restricted randomized tasks
+include~\cite{DP}.
+
+For two separate correlated outputs with no private inputs,
+Zhang~\cite[Theorem~4.4]{Zhang} gives the communication cost
+$\ceil{\log_2 r_{\R}(P)}$ for generating the joint law $P$.
+Our reduction forces this rank term inside a private protocol
+with two inputs and a single common output. The earlier
+undecidability result for finite sampling~\cite{Finite} concerns
+whether \emph{some} finite budget works, with arbitrary real
+transition probabilities. A different result~\cite{Eventual}
+concerns almost-sure termination. Here every instance produced
+by the reduction has an explicitly bounded rational protocol.
+The issue is whether a prescribed cost can be met. The matrix
+example uses the rational and real ranks determined in~\cite{CKMSW}.
+The passage from polynomial equations to rank uses Shitov's
+universality theorem~\cite{Shitov,ShitovFull}.
+
+\section{The protocol model and its likelihoods}\label{sec:model}
+
+The target $T(i,j,z)$ is the probability of output $z\in Z$
+on input pair $(i,j)$. All alphabets are finite. The parties have
+independent private random tapes, no setup and unrestricted local
+computation. Each follows the protocol. A protocol is a public
+binary tree. Each internal node names the sender of the next bit.
+The transcript determines when the parties stop. Equivalently,
+each message is a maximal run by one sender with a prefix-free
+encoding. We charge every transmitted bit, including any signal
+needed to determine a message boundary.
+
+The parties must output the same label with the prescribed law.
+For either passive corruption there must be a single simulator
+that, given the local input and common output, reproduces the
+conditional distribution of the entire view including the tape
+and transcript. We restrict next-bit probabilities on reachable
+local histories. A finite choice with weights in $K$ can be
+serialized in $K$ by conditioning along its code tree. Rejection
+sampling with fair bits can implement rational transitions with
+almost-sure local termination. Unbounded local use of fair bits
+can also generate computable irrational probabilities. Our
+restriction is on the conditional laws of the transmitted bits.
+
+\subsection{Reference trees}
+
+Let $\star$ be a reference input for each party. Give each output
+$z$ a reference probability $p_z>0$, an Alice vector $X_z$ and a
+Bob vector $Y_z$. Denote their means by $x_0,y_0$ and suppose
+\[
+ \sum_z p_z X_zY_z^{\mathsf T}=x_0y_0^{\mathsf T}.
+\]
+Add one ordinary input for each coordinate of the corresponding
+vector. Take nonzero slopes $\rho,\eta$ so that the functions
+\begin{align*}
+ F_x(\star)&=G_y(\star)=1,\\
+ F_x(i)&=1+\rho(x_i-x_{0,i}),&
+ G_y(j)&=1+\eta(y_j-y_{0,j})
+\end{align*}
+are positive on the two convex hulls. The table
+\begin{equation}\label{eq:table}
+              T(i,j,z)=p_z F_{X_z}(i)G_{Y_z}(j)
+\end{equation}
+has total probability one on each input pair, by expansion.
+Assume all the defining data belong to $K$.
+
+\begin{lemma}\label{lem:tree}
+For~\eqref{eq:table}, a budget of $B$ bits suffices over $K$ if
+and only if there is a binary tree of depth at most $B$ with
+positive branch probabilities in $K$ and terminal label masses $p_z$
+such that the following rule holds. Write $x_t,y_t$ for the
+conditional means of the label vectors below a reachable prefix
+$t$. At every split, one of these two means is the same in both
+children. At every reachable prefix,
+\begin{equation}\label{eq:moment}
+ \mathbb E[XY^{\mathsf T}\mid t]=x_t y_t^{\mathsf T}.
+\end{equation}
+\end{lemma}
+\begin{proof}
+First take a private protocol. Delete unreachable edges and
+contract deterministic steps. A reachable leaf has a single
+label. Indeed, under a full-support product prior, consistency
+with a transcript imposes separate conditions on the two local
+records, each consisting of an input and a tape. Conditional
+independence and agreement force the label to be constant.
+
+For a leaf $t$ with label $z$, the two simulators imply
+\[
+ \Pr[t\mid i,j]=T(i,j,z)A_t(i)=T(i,j,z)B_t(j).
+\]
+Strict positivity forces both multipliers to be one constant
+depending only on the leaf. Thus any reachable prefix has positive
+probability on all input pairs. Take the tree law on $(\star,\star)$
+as the reference law. At any such prefix the likelihood relative to
+the reference law equals
+$\mathbb E[F_X(i)G_Y(j)\mid t]$, by summing over the leaves.
+The independence of the tapes factors the likelihood into its
+two values with the opposite input at $\star$. These are
+$F_{x_t}(i)$ and $G_{y_t}(j)$. Expanding gives~\eqref{eq:moment}.
+Only the sender's factor changes at a bit, and the slopes are
+nonzero. This proves the rule. Conditional means and reference
+masses belong to $K$.
+
+Conversely, if the Bob mean stays fixed, Alice sends the bit.
+For a child $t'$ of $t$ with reference probability $p(t'\mid t)$
+she uses the conditional probability
+\[
+            p(t'\mid t)\frac{F_{x_{t'}}(i)}{F_{x_t}(i)}.
+\]
+If the Alice mean stays fixed Bob uses the corresponding $G$ ratio.
+The changing coordinate averages to the parent value, so these
+choices are normalized. Multiplying along a path telescopes both
+ratios. Every leaf probability is its reference mass times the
+two terminal likelihoods. This gives the target law, and a simulator
+can sample a leaf given its output using the reference law. It
+then samples the local tape conditioned on the local input and
+transcript. The two tape constraints factor, so no other input is
+needed. Finally,~\eqref{eq:moment} follows also by induction in any
+reference tree satisfying the rule, since one factor is fixed at
+each split.
+\end{proof}
+
+\section{Exact communication cost}\label{sec:formula}
+
+Let $P$ be a nonnegative rational $n\times m$ matrix of mass one.
+Write $r_K(P)$ for the least number of nonnegative rank-one
+matrices over $K$ summing to $P$. Let $a,b$ be its row and column
+marginals. Put
+\[
+ h(k)=\ceil{\log_2 k},\qquad d=h(n)+h(m),\qquad L=2^d .
+\]
+We extend distributions on the $m$ columns by zeros to length $L$.
+In this space define, for $1\le\ell\le L$,
+\[
+ w_\ell=(L+1)e_\ell-\one,\qquad
+ \lambda_\ell(q)=\frac{q_\ell+1}{L+1},
+\]
+where $e_\ell$ denotes a coordinate vector and $\one$ is the
+all-ones vector. For every probability vector $q$ the
+$\lambda_\ell(q)$ are positive, sum to one and are the unique
+convex weights representing $q$ as a combination of the
+$w_\ell$. Indeed, the $\ell$th coordinate of any such combination
+with weights $c$ equals $(L+1)c_\ell-1$.
+
+\subsection{Two signs and the auxiliary outputs}
+
+Write $X=(U,R_+,R_-)$ with $U\in K^n$, and $Y=(S,V)$ with
+$V\in K^L$. For each sign $\sigma\in\{+1,-1\}$ let $f_\sigma$
+be its coordinate vector in $K^2$. Include the following labels
+for each sign.
+\[
+\begin{array}{lccc}
+ \text{Label} & p_z & X_z & Y_z\\ \hline
+ \text{Cell }(\sigma,i,j),\ P_{ij}>0
+     &P_{ij}/4 &(e_i,f_\sigma)&(\sigma,\sigma e_j)\\[2pt]
+ \text{Auxiliary }(\sigma,\ell),\ 1\le\ell\le L
+     &\lambda_\ell(b)/4 &(0,-f_\sigma)&(\sigma,\sigma w_\ell)
+\end{array}
+\]
+For each sign, each of the two groups has mass $1/4$.
+Thus $x_0=(a/2,0,0)$ and $y_0=0$. The mean of $XY^{\mathsf T}$
+is zero. The contribution from $U$ cancels between signs.
+For $R_\sigma$ the two groups of sign $\sigma$ have opposite
+values and the same conditional mean of $Y$, namely
+$(\sigma,\sigma b)$.
+
+Use~\eqref{eq:table} with $\rho=1/4$ and
+$\eta=1/(2(L+1))$. All entries of $X$ lie in $[-1,1]$ and
+all entries of $Y$ in $[-L,L]$. Thus the resulting table $T_P$
+is strictly positive, rational, and has $n+3$ inputs for Alice
+and $L+2$ for Bob.
+
+\begin{theorem}\label{thm:formula}
+For $K=\R$ or $K=\Q$,
+\[
+                    C_K(T_P)=2+d+h(r_K(P)).
+\]
+At most four messages suffice for the upper bound.
+\end{theorem}
+
+\subsection{The protocol from a factorization}
+
+\begin{proof}[Proof of the upper bound]
+By taking the mass and normalized marginals of each nonzero
+summand in a minimum factorization, write
+\[
+         P=\sum_{s=1}^{r_K(P)}\pi_s u_s q_s^{\mathsf T}
+\]
+with positive weights summing to one and probability vectors on
+the rows and columns. All parameters belong to $K$. We describe
+the reference tree. Lemma~\ref{lem:tree} converts it into the
+input-dependent protocol.
+\begin{enumerate}
+\item Alice sends $s$ with probability $\pi_s$. The Alice mean
+becomes $(u_s/2,0,0)$.
+\item Bob sends a uniform sign $\sigma$. The Bob mean becomes
+$(\sigma,\sigma q_s)$.
+\item Alice sends a fair flag. For a cell she also samples and
+sends a row $i$ with law $u_s$, reaching $(e_i,f_\sigma)$.
+For an auxiliary output she reaches $(0,-f_\sigma)$.
+\item Bob sends $j$ with law $q_s$ for a cell, or $\ell$ with
+law $\lambda(q_s)$ for an auxiliary output.
+\end{enumerate}
+Each changed mean averages to its parent. In particular both
+options in the last step have the same Bob mean before his
+message. The factorization gives the cell masses, and nonnegativity
+precludes zero cells. Since $\sum_s\pi_s q_s=b$ and $\lambda$
+is affine, the auxiliary masses are also correct.
+Encoding a multiway choice with a binary tree preserves the fixed
+mean at each intermediate prefix. After the index and the two flag
+bits the cost is at most $h(n)+h(m)$ on the cell branch and
+$\log_2 L$ on the auxiliary branch.
+\end{proof}
+
+\subsection{Why further interaction cannot save a bit}
+
+\begin{proof}[Proof of the lower bound]
+Use the reference law of an arbitrary protocol and discard
+zero-probability edges. A prefix is mixed if both signs occur
+with positive probability below it. For either sign $\sigma$ the
+terminal identity $R_\sigma S=\sigma R_\sigma$ gives, by
+\eqref{eq:moment},
+\[
+ (\sigma-\mathbb E[S\mid t])\,\mathbb E[R_\sigma\mid t]=0.
+\]
+At every mixed prefix the conditional means of both $R$
+coordinates therefore vanish.
+
+Stop each path at its first prefix with a fixed sign. These
+prefixes form a prefix-free partition since the root is mixed
+and every leaf has a sign. The last bit of each stopping prefix
+was sent by Bob, as only he can change the mean of $S$.
+Consequently the two $R$ coordinates still have mean zero.
+This argument imposes no restriction on any earlier sender.
+
+Fix such a prefix $t$ of sign $\sigma$ and condition on it.
+The cell and auxiliary groups now have equal probability by
+the zero mean of $R_\sigma$. By~\eqref{eq:moment},
+$\mathbb E[R_\sigma V\mid t]=0$, so the two groups have the same
+conditional mean $q_t$ of $\sigma V$. Within the cell group this
+is a probability distribution on columns. Within the auxiliary
+group its only representation uses the weights
+$\lambda_\ell(q_t)>0$ for every $\ell$. There are at least $L$
+distinct auxiliary outputs and at least one cell below $t$.
+Thus some continuation requires at least $d+1$ further bits.
+
+Let $u_t$ and $M_t$ be the conditional row distribution and
+joint row-column distribution within the cell group below $t$.
+Since $U=0$ for the auxiliary group, another application
+of~\eqref{eq:moment} gives
+\[
+ \tfrac12 M_t
+ =\mathbb E[U(\sigma V)^{\mathsf T}\mid t]
+ =\mathbb E[U\mid t]\mathbb E[\sigma V\mid t]^{\mathsf T}
+ =\tfrac12 u_t q_t^{\mathsf T},
+\]
+with zero padding understood. Summing just the cell probabilities
+for one sign and multiplying by four gives
+\[
+ P=\sum_{t\,:\,\mathrm{sign}(t)=\sigma}
+       2\Pr_{\star,\star}[t]\,u_t q_t^{\mathsf T}.
+\]
+This is a nonnegative factorization over $K$ for each sign
+separately. We need at least $2r_K(P)$ stopping prefixes in all.
+For a budget $B$ every one has length at most $B-d-1$.
+Prefix-freeness gives $2r_K(P)\le 2^{B-d-1}$, proving the claim.
+\end{proof}
+
+\section{From a rank threshold to a bit budget}
+
+A nonnegative rank-one summand supported on a block diagonal
+matrix cannot meet two distinct diagonal blocks. Otherwise the
+product of its row and column factors would be positive at an
+off-block zero. This proves additivity of nonnegative rank under
+direct sums over each of our fields. Dividing a matrix by a
+positive scalar in its field preserves the rank.
+
+\begin{proof}[Proof of Theorem~\ref{thm:gap}]
+Use the rational $6\times11$ matrix $M$ of
+Chistikov, Kiefer, Maru\v{s}i\'c, Shirmohammadi and
+Worrell~\cite[Theorem~2]{CKMSW}. They show
+$r_{\R}(M)=5$ and $r_{\Q}(M)=6$. Take $P$ to be
+$M\oplus I_3$ divided by its total mass. The ranks become
+eight and nine. Thus $n=9$, $m=14$, $d=4+4=8$ and $L=256$.
+Theorem~\ref{thm:formula} gives the stated input counts and
+costs $2+8+3=13$ and $2+8+4=14$.
+\end{proof}
+
+\begin{lemma}\label{lem:pad}
+Given a nonzero nonnegative rational $n_0\times m_0$ matrix $M$
+and $1\le k\le \min(n_0,m_0)$, one can construct in polynomial
+time a strictly positive rational table $T$ and budget $B$ with
+$B\le 2\ceil{\log_2|Z|}$ such that for both fields
+\[
+ C_K(T)=
+ \begin{cases}
+ B & \text{if }r_K(M)\le k,\\
+ B+1 & \text{otherwise}.
+ \end{cases}
+\]
+\end{lemma}
+\begin{proof}
+Take the least power of two $D\ge\max(2k,n_0,m_0)$.
+Normalize $M\oplus I_{D-k}$ to obtain $P$. With the padded
+dimensions $n,m$ define $T=T_P$ as before and put
+$B=2+d+\log_2D$. Then
+\[
+       D/2<r_K(P)=r_K(M)+D-k\le 2D.
+\]
+The inequality $r_K(P)\le D$ is equivalent to $r_K(M)\le k$.
+The cost formula proves the two alternatives.
+
+Both padded dimensions exceed $D/2$, so $d\ge\log_2D$.
+There are at least $2L$ labels and $L=2^d$, giving the budget
+bound. Also $L<4nm$. All entries use rational sums, products
+and quotients with polynomial bit lengths. The entire table can
+be written explicitly without finding a factorization.
+\end{proof}
+
+\section{Decision problems}\label{sec:decision}
+
+\subsection{The test for a given tree}
+
+Fix a public binary tree with leaf labels in $Z$. Assign one
+variable to the probability of taking the first child at each
+internal node for each input of its sender. Require each
+probability to lie in $[0,1]$. Let $W_t(i,j)$ be the product of
+the edge probabilities on the path to leaf $t$. For a leaf
+labeled $z$ require
+\begin{equation}\label{eq:leaf}
+ W_t(i,j)=c_t T(i,j,z),\quad c_t\ge0,\qquad
+ \sum_{t\text{ labeled }z}c_t=1\quad\text{for every }z.
+\end{equation}
+For any strictly positive rational target the leaf argument of
+Lemma~\ref{lem:tree} proves necessity. It also proves sufficiency,
+since the simulator can choose the leaf with probability $c_t$
+given $z$ and recover its own tape conditionally. With transition
+probabilities in $K$ the multipliers are in $K$, by division at
+a fixed input pair. A finite budget gives finitely many such
+systems.
+
+\pa{Real probabilities}
+If $B\le 2\ceil{\log_2 |Z|}$ the full binary tree has polynomial
+size in the explicit input length. Guess the shape inside this tree
+by Boolean variables for used nodes, stopping, sender and leaf
+label. Impose the root and parent-child consistency rules and,
+for the four-message restriction, keep a count of changes of
+speaker along each live path. These are polynomial-size Boolean
+circuit tests and can be written as polynomial equations on
+Boolean variables. For each input pair, variables for prefix
+probabilities obey the local multiplication rule at active nodes.
+Impose~\eqref{eq:leaf} at the selected leaves, using the label
+indicators in the sums. This gives a polynomial-size existential
+real formula.
+
+Conversely, the nonnegative rank threshold problem is
+$\exists\R$-complete by Shitov~\cite[Theorem~2]{Shitov}.
+Lemma~\ref{lem:pad} reduces it to the stated budget range.
+Trivial matrices and thresholds outside the indicated range can
+be sent to fixed yes or no instances. For example, use a single
+input pair, a common fair bit and a budget of one or zero.
+The same reduction works with a four-message cap.
+
+\pa{Rational probabilities}
+For a prescribed finite budget the disjunction of systems
+in~\eqref{eq:leaf} can be converted to a single polynomial
+equation over the rationals. A nonnegative rational number
+is a sum of four rational squares, by applying Lagrange's
+theorem after clearing a square denominator. Thus all weak
+inequalities can be replaced by equations with new variables.
+Use a sum of squares to impose simultaneous equations and a product
+to express a finite disjunction. Clear denominators. This gives
+one direction of the computable equivalence without any bound
+on the lengths of rational witnesses.
+
+\subsection{A cube with a real point on every instance}
+
+For the converse we want a bounded polynomial system that always
+has a real point but retains the original question about rational
+points. Let $f(z)=\sum_\alpha f_\alpha z^\alpha$ be an integer
+polynomial in $s$ variables. Take an integer $e\ge1$ at least
+its degree. For $u\in[0,1]^s$ and $v\in[0,1]$ put
+\[
+ \delta(v)=2-4v^2,\qquad
+ g(u,v)=\sum_\alpha f_\alpha(2u-\one)^\alpha
+                            \delta(v)^{e-|\alpha|}.
+\]
+For any rational $v$ the denominator $\delta(v)$ is nonzero.
+Thus a rational zero of $g$ gives a rational zero
+$(2u-\one)/\delta(v)$ of $f$. Given a rational zero $z$ of $f$,
+choose rational $v$ sufficiently close to $1/\sqrt2$ that
+$u=(\one+\delta(v)z)/2$ lies in the cube. This gives the reverse
+implication. The real point $u=\one/2$, $v=1/\sqrt2$ is always
+a zero, since each summand vanishes there.
+
+Shitov's universality theorem~\cite[Section~2]{Shitov} constructs
+a nonnegative rational matrix $M$ and a factorization size $k$
+whose factorization space is strongly equivalent to the cube zero
+set of $g$. The equivalence is generated by coordinate permutations
+and projections with rational inverse maps on the sets. Hence it
+preserves the existence of a rational point in both directions.
+A rational nonnegative rank-one matrix can be factored into
+rational vectors by pivoting on a nonzero entry. A representation
+with fewer nonzero summands can be enlarged to the required size
+by splitting summands into distinct positive rational multiples.
+Consequently $r_{\R}(M)\le k$, and $r_{\Q}(M)\le k$ holds precisely
+when $f$ has a rational zero.
+
+Apply Lemma~\ref{lem:pad}. A trivial always-yes rank instance can
+instead use a fixed one-cell matrix at threshold one. The real
+point excludes an always-no rank instance. This proves
+Theorem~\ref{thm:complexity}, including the promise. This part of
+the reduction needs computability only. It makes no polynomial-time
+claim for expanding a polynomial whose exponents are given in binary.
+
+\subsection{The number of parameters}
+
+\begin{proof}[Proof of Corollary~\ref{cor:undecidable}]
+OpenAI~\cite[Section~7]{OpenAI} gives Turing degree $0'$ for
+rational polynomial solvability, with the number of variables
+unbounded. The reductions of Theorem~\ref{thm:complexity} give
+the same degree for $\mathcal B_{\Q}$ and imply undecidability
+even on the promise.
+
+For the fixed-size result take a complete computably enumerable
+set of natural numbers, viewed as a subset of $\Q$. By Bhargava
+and Burungale~\cite[Corollary~1.2(1)]{BB} it has a fixed
+Diophantine representation over $\Q$. Substitute the integer code
+as the free parameter and clear denominators. The number of
+variables and the degree are bounded independently of the code.
+The same holds after the cube transformation with a fixed $e$.
+We need matrix
+dimensions bounded independently of the coefficient heights.
+A running-time estimate in the unary input length alone would
+not give this.
+
+We recall the relevant size features of Shitov's construction
+\cite[Sections~7--8]{ShitovFull}. Split the equation into two
+positive-coefficient sums and add one to both sides so each
+constant term is positive. Add the same fresh variable in $[0,1]$
+to both sides so both sums have a variable term. For each
+nonlinear monomial form successive
+products of its variables using the blocks of Lemma~34 there,
+with fresh intermediate outputs. Use two blocks of Lemma~33
+for the sums, with the same variable for their result. Its
+interval may have lower endpoint one and upper endpoint larger
+than the sum of all the coefficients on both sides.
+
+Each product block has fixed size. The sum blocks use one
+position per term with the coefficient as a numerical entry.
+Collect equal linear monomials in each sum. Each variable then
+occurs at most once per row and per column, including a squared
+input, which occupies distinct rows and columns in a product block.
+The blocks are placed on a diagonal. The constant submatrices
+already force the sum of the individual rank thresholds, and the
+shared variables impose the simultaneous equations at that rank.
+The variable-elimination construction of Theorem~32 there adds
+a number of rows, columns and rank terms determined by the number
+of variables and their occurrence counts. Hence the matrix sizes
+and threshold are bounded independently of the coefficients.
+
+It remains to fix the number of positive cells, since only those
+cells give labels. Choose a common upper bound $N$ for the two
+matrix dimensions and $k$, using the fixed yes instance above for
+trivial cases. Adjoin $I_{N-k}$ by direct sum. If the result has
+$s$ positive cells, then $s\le N^2+N$. Put $J=N^2+N+1$.
+Adjoin a single-row block of length $J$ with $J-s$ ones and
+$s$ zeros. This block always has rank one. Pad by zero rows and
+columns to $(2N+1)\times(2N+J)$. The resulting matrix has exactly
+$J$ positive cells, and its rank is at most $N+1$ exactly when
+the original rank is at most $k$, over either field.
+
+Now Lemma~\ref{lem:pad} uses the same padding on every instance.
+Its cost bound, both input sizes and the label count are constant.
+This proves hardness by a single computable reduction respecting
+the promise. Membership in the computably enumerable sets follows
+by enumerating finite rational protocols and testing~\eqref{eq:leaf}.
+\end{proof}
+
+For such a fixed choice there cannot be a computable upper bound,
+as a function of input description length, on the necessary
+denominator lengths of transition probabilities in successful
+rational protocols at that budget. Otherwise one could enumerate
+the finitely many trees and the finitely many candidate
+probabilities and test~\eqref{eq:leaf} directly.
+
+\begin{thebibliography}{99}
+\bibitem{BKMN22}
+S.~Basu, H.~A. Khorasgani, H.~K. Maji and H.~H. Nguyen.
+\newblock \href{https://www.cs.purdue.edu/homes/hmaji/papers/BKMN22.pdf}{Geometry of secure two-party computation}.
+\newblock In \emph{FOCS 2022}, 1035--1044.
+
+\bibitem{BB}
+M.~Bhargava and A.~Burungale.
+\newblock \href{https://arxiv.org/abs/2611.16130v2}{A Diophantine definition of $\mathbb Z$ in $\mathbb Q$}.
+\newblock arXiv:2611.16130v2, 2026.
+
+\bibitem{CKMSW}
+D.~Chistikov, S.~Kiefer, I.~Maru\v{s}i\'c, M.~Shirmohammadi and J.~Worrell.
+\newblock \href{https://arxiv.org/abs/1605.06848}{Nonnegative matrix factorization requires irrationality}.
+\newblock arXiv:1605.06848.
+
+\bibitem{DP}
+D.~Data and M.~Prabhakaran.
+\newblock \href{https://eprint.iacr.org/2017/692}{Towards characterizing securely computable two-party randomized functions}.
+\newblock In \emph{PKC 2018}.
+
+\bibitem{OpenAI}
+OpenAI.
+\newblock \href{https://github.com/openai/math/tree/main/preprints/Hilberts-tenth-problem-over-the-rational-numbers-October-6-2026}{Hilbert's tenth problem over the rational numbers}.
+\newblock Preprint, 2026.
+
+\bibitem{Shitov}
+Y.~Shitov.
+\newblock \href{https://arxiv.org/abs/1606.09068}{A universality theorem for nonnegative matrix factorizations}.
+\newblock arXiv:1606.09068.
+
+\bibitem{ShitovFull}
+Y.~Shitov.
+\newblock \href{https://vixra.org/pdf/2101.0167v1.pdf}{A universality theorem for nonnegative matrix factorizations}.
+\newblock Full version, viXra:2101.0167v1, 2021.
+
+\bibitem{Zhang}
+S.~Zhang.
+\newblock \href{https://arxiv.org/abs/1012.5141}{Quantum strategic game theory}.
+\newblock arXiv:1012.5141v2, 2011.
+
+\bibitem{Finite}
+G.~Zyskind.
+\newblock \href{https://hexagonmath.org/2612.03589v1}{Finite private sampling is undecidable}.
+\newblock Hexagon 2612.03589v1, 2026.
+
+\bibitem{Eventual}
+G.~Zyskind.
+\newblock \href{https://hexagonmath.org/2612.03590v2}{Undecidability of private randomized two-party computation}.
+\newblock Hexagon 2612.03590v2, 2026.
+\end{thebibliography}
+
+\clearpage
+\appendix
+\section{Formal verification}
+
+The \href{https://github.com/guyz/papers/tree/main/2026/mpc/rational-private-sampling}{Lean sources and verification guide}
+use Lean~4.36.0 and a pinned version of Mathlib. All names below
+are in the namespace \texttt{RankSampling}. The main theorem
+\texttt{private\_exact} proves the cost formula over a linearly
+ordered field given a mass-one matrix, a minimal nonnegative
+factorization size, finite nonempty index sets and an embedding
+of the columns into the auxiliary set of the specified size.
+
+\texttt{Binary} describes a binary protocol with one sender
+per bit and one label per leaf. \texttt{PrivateBits} requires
+the correct joint law of transcript and output with a simulator
+for each party. \texttt{private\_iff} connects those conditions
+to the likelihood equations in \texttt{Flow} for positive local
+factors equal to one on the reference inputs. \texttt{compilation}
+and \texttt{channel\_iff} give the connection to the split trees
+of Lemma~\ref{lem:tree}. Zero cells have unused names of mass zero
+in Lean. Removing them changes no reachable transcript. For a
+general strictly positive table with nonempty input sets,
+\texttt{private\_multipliers} proves the equivalence between
+transcript simulation and~\eqref{eq:leaf}.
+
+For local records with product support at a transcript,
+\texttt{common\_label} derives the leaf label from agreement.
+For a finite nonempty local record space, \texttt{records\_iff}
+checks projection and reconstruction given the factorization
+of the joint masses into local consistent weights and the
+other party's likelihood. It applies separately to each party.
+
+The theorems \texttt{private\_reduction} and \texttt{private\_one\_bit}
+check the padded rank test and the two possible costs under the
+dimension and padding hypotheses in Lemma~\ref{lem:pad}.
+\texttt{example\_cost} takes the field-dependent ranks in
+\cite{CKMSW} as hypotheses. \texttt{Cube.rational\_iff} and
+\texttt{Cube.real\_zero} verify the cube transformation given a
+list of integer monomials and the indicated degree bound.
+
+The proofs use Mathlib's ordered fields, finite sums and
+cardinalities, integer logarithms and irrationality of $\sqrt2$.
+The manuscript supplies the passage from arbitrary private tapes
+to the factorization of local records, the four-message grouping,
+the encoding sizes and decision procedures, the use of Shitov's
+theorem including the fixed-size argument, and the number-theory
+implications. Neither undecidability theorem is assumed as an axiom
+in the Lean development.
+\end{document}
