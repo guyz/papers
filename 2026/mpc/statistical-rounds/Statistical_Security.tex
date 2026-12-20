@@ -1,0 +1,540 @@
+% The complete submission consists of this one file. Run pdfLaTeX twice.
+\documentclass[11pt,letterpaper]{article}
+\usepackage[letterpaper,margin=1.02in,top=.92in,bottom=.98in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,amsthm,microtype}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Deciding Statistical Security in Bounded-Round Two-Party Computation},pdfauthor={Guy Zyskind}}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newcommand{\ceil}[1]{\left\lceil #1\right\rceil}
+\newcommand{\floor}[1]{\left\lfloor #1\right\rfloor}
+\newcommand{\pa}[1]{\par\medskip\noindent\textbf{#1.}\enspace}
+\setlength{\emergencystretch}{2em}
+\clubpenalty=9000
+\widowpenalty=9000
+\raggedbottom
+\numberwithin{equation}{section}
+\newcommand{\R}{\mathbb R}
+\newcommand{\Q}{\mathbb Q}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\TV}{\operatorname{TV}}
+\newcommand{\law}{\mathcal L}
+\newcommand{\one}{\mathbf 1}
+\newcommand{\NN}{\operatorname{rank}_{+}}
+\newcommand{\N}{\mathbb N}
+\title{\bfseries\fontsize{17}{20}\selectfont Deciding Statistical Security in\\ Bounded-Round Two-Party Computation}
+\author{Guy Zyskind\\[-1pt]\normalsize University of Miami\\[-1pt]
+\normalsize\href{mailto:guyzyskind@miami.edu}{\texttt{guyzyskind@miami.edu}}}
+\date{}
+\IfFileExists{lmmi5.pfb}{}{\DeclareMathSizes{10}{10}{7}{6}\DeclareMathSizes{10.95}{10.95}{8}{6}\DeclareMathSizes{9}{9}{7}{6}}
+\DeclareMathSizes{17}{14}{10.95}{9}
+\begin{document}
+\pagenumbering{roman}
+\maketitle
+\thispagestyle{plain}
+\vspace{0.25em}
+\begingroup
+\renewenvironment{abstract}{\begin{center}\bfseries Abstract\end{center}
+  \begin{list}{}{\setlength{\leftmargin}{1.1em}\setlength{\rightmargin}{1.1em}
+                 \setlength{\listparindent}{1.3em}\setlength{\parsep}{0pt}}
+  \item\relax}{\end{list}}
+\begin{abstract}
+Can one decide whether two parties can evaluate a given randomized
+function in $r$ messages with statistical error at most $\eps$?
+We give a decision procedure for passive security without setup.
+The inputs, outputs and target table are finite, but a single
+message may take countably many values. Each party's simulated view
+is compared jointly with both outputs, separately on every input pair.
+
+We give an explicit bound on the number of possible messages at
+each turn. It depends only on the four alphabet sizes and preserves
+both the entire output law and all the simulation errors. The proof
+rescales each retained branch of a protocol and the probabilities
+assigned to it by both simulators by the same factor. The minimum
+error is attained and, for a rational table, is a computable real
+algebraic number. The conclusions also hold with a separate exact
+correctness requirement whenever that requirement is feasible.
+\end{abstract}
+\endgroup
+\clearpage
+\section*{Statement on AI Use}
+\pdfbookmark[1]{Statement on AI Use}{ai-use}
+Guy Zyskind asked which recent mathematical results could help
+resolve open questions in secure computation. He directed the
+investigation toward theoretical feasibility, asked how the answer
+compared with his earlier work on private sampling, and selected
+the bounded-round statistical question for a separate paper and
+formal verification.
+
+OpenAI's Codex identified the question of Basu and coauthors and
+proposed rescaling both simulators together with a real protocol
+branch. Codex developed the proof for countable message alphabets,
+derived the decision and optimization results, and wrote the paper.
+Codex agents formalized the compression, attainment and polynomial
+encoding arguments in Lean. A separate Codex agent reviewed the proof.
+\clearpage
+\pagenumbering{arabic}
+
+\section{Introduction}
+
+Alice and Bob hold private inputs. They wish to sample a prescribed
+pair of outputs using independent private randomness. A party who
+observes its own computation should learn little beyond its prescribed
+output. For a given number of messages, can one decide how small
+the simulation error can be?
+
+Basu, Khorasgani, Maji and Nguyen~\cite[Section~1, p.~5]{BKMN23}
+ask whether the existence of an $r$-round $\eps$-secure protocol
+is decidable. They ask the corresponding question for a given
+communication budget in~\cite[Section~2]{BKMN25}. For perfect
+security their earlier work~\cite[Theorems~1 and~2]{BKMN22}
+decides both problems by a geometric description of reachable
+distributions. At positive error one must allow discrepancies
+between the real and ideal laws. Their location in the transcript
+tree matters, since each simulator has access to only one input
+and one output.
+
+We answer these questions for the following statistical formulation.
+The error for a corruption is the total variation distance between
+the real view together with the two outputs and its ideal counterpart.
+We take the maximum over the two passive corruptions and all input
+pairs. One message from one party is one round. We allow arbitrary
+real probabilities, no setup, and a public transcript tree. Section~\ref{sec:model}
+specifies the experiment and Section~\ref{sec:variants} treats
+related conventions.
+
+\begin{theorem}\label{thm:decision}
+Let $F$ be a rational table of distributions on $A\times B$ indexed
+by $X\times Y$, with all four alphabets finite and nonempty. Given
+$r\in\N$ and rational $\eps\ge0$, it is decidable whether there exist
+a protocol of at most $r$ messages and two simulators with error at
+most $\eps$. The minimum error
+is attained and is a computable real algebraic number.
+
+The same conclusions hold for a prescribed bit budget, or both
+budgets together. One may also require the real output law to
+equal $F$ exactly. In this case the procedure detects infeasibility
+or returns the minimum subject to that condition.
+\end{theorem}
+
+The main obstacle is that bounding the number of messages does
+not bound their lengths. Write $u=|X|$, $v=|Y|$, $a=|A|$ and
+$b=|B|$. We prove that at each turn it suffices to offer
+\begin{equation}\label{eq:H}
+ H=\max(u,v)+ua+vb+2uv+uvab
+\end{equation}
+choices. In particular, at most $\ceil{\log_2 H}$ bits per message
+suffice to attain the optimum. This bound is independent of the
+accuracy and of the number of messages. When only the two simulation
+errors on each input matter, one can omit the term $uvab$.
+
+\pa{Proof idea}
+A simulator assigns a probability to each terminal transcript for
+each possible local input and ideal output. Suppose that we multiply
+the probability of one outgoing message by a constant on every
+input of its sender. This multiplies the real probabilities of
+all leaves below it by that constant. If we multiply the masses
+of both simulators on the same leaves by the same constant, every
+absolute difference in the error calculation scales linearly.
+We can now keep a small number of branches by preserving finitely
+many sums. These sums include the normalizations of every simulator
+distribution. Dropping those constraints could give a different
+simulator for each value of the other party's input.
+
+\pa{Relation to unbounded interaction}
+The quantifier over the communication bound changes the problem.
+For exact common-output sampling, deciding whether \emph{some}
+finite worst-case bound works is undecidable~\cite{Finite}.
+With almost-sure termination, deciding whether the infimum of
+the error is zero is also undecidable~\cite{Eventual}.
+A separate nine-output example~\cite{Separation} has infimum zero
+with exact correctness and no perfectly private terminating protocol.
+Our theorem gives a minimum for each specified message bound, including
+for that example. It supplies no bound on the number of messages
+one should try in an unrestricted search.
+
+\section{The statistical experiment}\label{sec:model}
+
+The table entry $F_{xy}(\alpha,\beta)$ is the probability that
+Alice receives $\alpha\in A$ and Bob receives $\beta\in B$ in the
+ideal experiment. Common outputs correspond to a table supported on
+the diagonal. The protocol has independent private tapes, independent
+also of the inputs. A public transcript determines whether the parties
+stop and, if they continue, who speaks. Each outgoing alphabet is
+finite or countable. At termination each party produces an output
+from its input, its tape and the transcript. We allow all measurable
+local rules. In particular, an arbitrary finite distribution is a
+permitted local choice. A bit budget uses a public binary tree with
+no free signals for message lengths.
+
+Write $V_P$ for the full real view of party $P$, including its input,
+tape, transcript and local output. Write $A',B'$ for the real outputs
+and $\alpha,\beta$ for the ideal outputs. A simulator $S_P$ is a
+randomized map from the local input and ideal output to a view.
+With $i_A=x$, $i_B=y$, $o_A=\alpha$ and $o_B=\beta$, the comparison is
+\[
+ \TV\left(\law(V_P,A',B'\mid x,y),
+          \law(S_P(i_P,o_P),\alpha,\beta\mid x,y)\right).
+\]
+Total variation is the supremum of the absolute probability
+difference over events. On a countable space it equals half the
+$\ell^1$ distance. The same pair of simulators must work on all
+inputs. Taking the maximum over $P,x,y$ defines the error of a
+protocol with these simulators. In particular it bounds the error in
+the output law by projection. Exact correctness is an optional
+additional equality of laws.
+
+\subsection{Keeping just the transcript and outputs}
+
+At each public prefix we may specify the distribution of the next
+message for each input of the sender. At a terminal transcript $t$
+let $U_t(\alpha\mid x)$ and $W_t(\beta\mid y)$ be the two local
+output distributions. For fixed inputs the probability of reaching
+$t$ is the product $w_{xy}(t)$ of the conditional edge probabilities.
+Thus the real projected law is
+\begin{equation}\label{eq:real}
+ R_{xy}(t,\alpha,\beta)=
+ w_{xy}(t)U_t(\alpha\mid x)W_t(\beta\mid y).
+\end{equation}
+Indeed, consistency with any prefix imposes one event on each
+private tape. At positive probability the two conditioned tapes
+are independent, and their laws depend only on the respective
+inputs and the prefix. Use arbitrary conditional distributions at
+null local histories. Conversely the displayed description is
+realized by fresh independent local choices at each turn.
+
+For each $(x,\alpha)$ let $s^A_{x\alpha}$ be a distribution on
+terminal transcripts. Define $s^B_{y\beta}$ analogously. Put
+\begin{align*}
+ I^A_{xy}(t,\alpha,\beta)&=F_{xy}(\alpha,\beta)s^A_{x\alpha}(t),\\
+ I^B_{xy}(t,\alpha,\beta)&=F_{xy}(\alpha,\beta)s^B_{y\beta}(t).
+\end{align*}
+
+\begin{lemma}\label{lem:project}
+The achievable upper bounds on the individual full-view errors
+are exactly those achievable for
+\begin{equation}\label{eq:TV}
+ E^P_{xy}=\frac12\sum_{t,\alpha,\beta}
+   \left|R_{xy}(t,\alpha,\beta)-I^P_{xy}(t,\alpha,\beta)\right|.
+\end{equation}
+This holds for a fixed real protocol, including one with reused
+private randomness.
+\end{lemma}
+\begin{proof}
+Project the views to the transcript, replacing any invalid transcript
+by a fixed valid leaf. Total variation cannot increase under this
+map. The two ideal laws have the displayed form.
+
+Conversely, after simulating $t$, sample the corrupted party's
+private record conditional on its own input, $t$ and its own
+output. For example, the event on Alice's tape is that she is
+consistent with $t$ and returns $\alpha$. The other tape is
+restricted separately. Consequently the conditional law used for
+Alice requires neither $y$ nor $\beta$. Where the local event has
+probability zero fix an arbitrary record. Only conditioning on
+individual events of positive probability is needed, even for
+infinite tapes.
+
+Apply the same randomized extension to each of the two projected
+laws. It reconstructs the real full view on the real side and uses
+only allowed information on the ideal side. Total variation cannot
+increase under extension. Since the projection recovers the original
+triple, the distance is unchanged.
+\end{proof}
+
+\section{Bounding the message alphabets}
+
+We first give the finite-dimensional fact used at each node.
+Nonnegativity lets us treat countable alphabets without an
+approximation at the threshold.
+
+\begin{lemma}\label{lem:cone}
+Let $(v_j)_{j\in J}$ be a finite or countable family in
+$\R_{\ge0}^D$ with finite coordinate sums. There are nonnegative
+$c_j$, at most $D$ of them nonzero, such that
+$\sum_j v_j=\sum_j c_jv_j$.
+\end{lemma}
+\begin{proof}
+The zero family is immediate. Select a basis from the family for
+its linear span. Write the tail after a finite subfamily containing
+this basis in basis coordinates. As the finite subfamily increases
+to $J$, these coordinates tend to zero by continuity of the
+coordinate maps. Choose the subfamily so that all tail coordinates
+have absolute value less than one. Add each coordinate to the unit
+coefficient of its basis vector. All coefficients remain nonnegative
+and we now have a finite representation of the full sum.
+
+If its positive support is linearly dependent, take a dependence
+$(d_j)$ on that support with at least one positive entry. Subtract
+$\min_{d_j>0}(c_j/d_j)$ times the dependence from the coefficients.
+This preserves their sum against the vectors, keeps every coefficient
+nonnegative, and removes at least one vector from the support.
+Iteration ends at a linearly independent family.
+\end{proof}
+
+\begin{theorem}[Simultaneous compression]\label{thm:compression}
+For every protocol of at most $r$ messages and every pair of
+transcript simulators there is a protocol of at most $r$ messages
+with at most $H$ choices per turn, together with transcript simulators,
+that preserves all quantities $E^P_{xy}$ in~\eqref{eq:TV} and all
+real output probabilities $\sum_t R_{xy}(t,\alpha,\beta)$.
+\end{theorem}
+\begin{proof}
+Fix a nonterminal prefix. Let $J$ be its set of outgoing messages.
+Write $p_j(i)$ for the probability of choosing $j$ on local input
+$i$ of the speaker. Let $D_j$ be the set of terminal transcripts
+extending this prefix by $j$. Use a vector for each $j$ consisting of
+the following four groups.
+\begin{enumerate}
+\item The $\max(u,v)$ slots for local message probabilities contain
+$p_j(i)$ for each input of the speaker, padded by zeros.
+\item The $ua+vb$ simulator masses are
+$\sum_{t\in D_j}s^A_{x\alpha}(t)$ and
+$\sum_{t\in D_j}s^B_{y\beta}(t)$ for every indicated local pair.
+\item For each party and input pair include the corresponding
+part of the error,
+\[
+ \frac12\sum_{t\in D_j}\sum_{\alpha,\beta}
+ |R_{xy}(t,\alpha,\beta)-I^P_{xy}(t,\alpha,\beta)|.
+\]
+There are $2uv$ entries.
+\item For every input pair and output pair include
+$\sum_{t\in D_j}R_{xy}(t,\alpha,\beta)$, giving $uvab$ entries.
+\end{enumerate}
+Except in the first group the probabilities are measured from
+the root. All sums are finite in value. Indeed the sets $D_j$
+are disjoint, and each group sums over $j$ to entries bounded by one.
+
+Take coefficients $c_j$ from Lemma~\ref{lem:cone}. Replace
+$p_j(i)$ by $c_jp_j(i)$ on every local input. For each $t\in D_j$
+multiply every simulator entry at $t$ by $c_j$. Leave subsequent
+local rules unchanged. The first group ensures a distribution on
+outgoing messages at each local input. The second preserves the
+total mass of every simulator on the affected subtree. Since entries
+are nonnegative and the global totals remain one, they still define
+distributions.
+
+For $t\in D_j$ the real mass in~\eqref{eq:real} and both ideal
+masses are now multiplied by $c_j$. The contribution to the error
+therefore scales by exactly $c_j$. The third and fourth groups
+preserve the requested sums. A branch with $c_j=0$ may be deleted.
+A branch with zero real probability but positive simulator mass may
+remain in the public tree. No division by its real probability occurs.
+
+Apply the construction at the root and then successively at the
+surviving nodes, using the updated probabilities each time.
+At each depth only finitely many nodes remain. After at most $r$
+levels all alphabets have the stated bound. Omitting the fourth
+group proves the smaller bound when preservation of the real output
+table is unnecessary.
+\end{proof}
+
+The use of a common multiplier across all inputs is essential.
+For instance, a simulator for Alice can condition on $x,\alpha$.
+A rescaling chosen separately for different values of $y$ would
+generally fail to define one distribution for that simulator.
+
+\section{Decision and optimization}
+
+\begin{proof}[Proof of Theorem~\ref{thm:decision}]
+By Lemma~\ref{lem:project} and Theorem~\ref{thm:compression}
+it suffices to use public trees of depth at most $r$ and branching
+at most $H$. There are finitely many shapes with the choices of
+speaker included. For a bit budget $c$ we can instead enumerate
+the binary trees of depth at most $c$ directly. When both bounds
+apply, count maximal consecutive runs by a speaker on each path
+of the binary tree and keep just the allowed shapes. This convention
+corresponds to prefix-free messages with public endings. Consecutive
+messages by the same party can be concatenated.
+
+For a fixed shape use real variables for the local edge probabilities,
+the two local output laws at the leaves, and the simulator tables.
+Every distribution satisfies linear simplex constraints. All terms
+in~\eqref{eq:real} are monomials in these variables. Each absolute
+value $|D|$ in~\eqref{eq:TV} may be replaced by a variable $s$ with
+$s\ge D$ and $s\ge-D$ when imposing an upper bound on the sum.
+Require each error to be at most $\eps$. Under exact correctness
+also impose
+\[
+ \sum_t R_{xy}(t,\alpha,\beta)=F_{xy}(\alpha,\beta)
+ \qquad\text{for every }x,y,\alpha,\beta.
+\]
+These are finite systems of polynomial constraints over the rationals.
+Real quantifier elimination~\cite{BPR} decides the resulting disjunction.
+
+The original probability variables range over a compact product
+of simplexes. The optional correctness equalities define a closed
+subset. The maximum of the errors in~\eqref{eq:TV} is continuous.
+Thus if there is any feasible shape, a minimum is attained on one
+of the finitely many shapes. Without separate correctness constraints
+a zero-message protocol always gives a feasible shape at error one.
+
+Leaving the error bound free in the elimination gives a description
+of the attainable upper bounds in $[0,1]$ by univariate polynomial
+sign conditions with rational coefficients. Isolate the real roots
+of the nonzero polynomials and include the two endpoints. Truth is
+constant between consecutive candidates. Since the minimum exists,
+it is one of these algebraic numbers and can be identified exactly.
+\end{proof}
+
+\begin{corollary}\label{cor:bounded}
+For each fixed message bound the decision problem belongs to
+$\exists\R$, the class of problems polynomial-time reducible to the
+existential theory of the reals. The same holds for a bit budget
+$O(\log N)$, where $N$ is the length of the explicit table encoding.
+\end{corollary}
+\begin{proof}
+Use one complete $H$-ary tree of the prescribed depth, or one complete
+binary tree of the prescribed bit depth. It has polynomial size
+in the stated regimes. Unused branches have probability zero.
+Earlier stops can be extended by deterministic messages, and
+simulators append the same padding to their transcripts. The
+speaker at each node is chosen by a variable satisfying
+$s(1-s)=0$. Select between normalized local transition arrays for
+the two parties by the coefficients $s$ and $1-s$. Variables for
+prefix probabilities, related by the edge equations, keep the
+number and encoding length of constraints polynomial. These choices
+describe actual protocols, and include a padded representation of
+every feasible compressed tree.
+\end{proof}
+
+A consequence of the counting-hierarchy theorem in the recent
+preprint~\cite{OAI} is that the problems of
+Corollary~\ref{cor:bounded} lie in the counting hierarchy.
+The two-quantifier version applies to another natural question.
+Let a quantifier-free formula over the reals specify a family
+of tables on explicitly given alphabets. Does every table in
+the family admit its own protocol meeting the same bound?
+A counterexample asserts the existence of a valid table in the
+family for which every assignment of the protocol and simulator
+variables fails the constraints. The resulting existential--universal
+sentence has polynomial size in the regimes of the corollary.
+The claim follows from~\cite{OAI} and closure under complement.
+Only these complexity consequences use that preprint.
+
+\subsection{A minimum that is irrational}
+
+Suppose there are no inputs, the parties want a common fair bit,
+and no communication is allowed. We use the joint error without
+a separate correctness constraint. The real outputs are independent,
+with probabilities $p,q$ of one. The empty transcript has a unique
+distribution. By Lemma~\ref{lem:project}, the best achievable error
+for these marginals is
+\[
+ 1-\min\{pq,1/2\}-\min\{(1-p)(1-q),1/2\}.
+\]
+Let $s,t$ be the square roots of the two clipped terms. Then
+$s,t\le 1/\sqrt2$ and $s+t\le1$ by Cauchy--Schwarz.
+To maximize $s^2+t^2$ over this region one can first increase
+the coordinates to reach $s+t=1$. On that segment the maximum
+of the convex function occurs at an endpoint. It equals
+$1/2+(1-1/\sqrt2)^2$. Choosing $p=q=1/\sqrt2$ realizes this
+value. The minimum error is therefore $\sqrt2-1$. One message
+suffices for zero error, since Alice can send a fair bit.
+
+\section{Other statistical conventions}\label{sec:variants}
+
+If a public output is required at each leaf, fix the output as
+part of the shape and take both local output laws to be the
+corresponding point masses. Rescaling preserves this condition.
+
+One may instead compare the corrupted party's simulated view
+jointly with \emph{only} the honest output. Now a simulator for
+Alice may report a local output $\alpha'$ different from the ideal
+$\alpha$. It uses a distribution $s^A_{x\alpha}(t,\alpha')$,
+and its projected mass becomes
+\[
+ \sum_\alpha F_{xy}(\alpha,\beta)s^A_{x\alpha}(t,\alpha').
+\]
+Compare this with $R_{xy}(t,\alpha',\beta)$. The simulator lifts
+its record using $\alpha'$ in the conditional sampling argument.
+Bob uses the symmetric rule. The normalization group in the proof
+of Theorem~\ref{thm:compression} now sums over the reported output
+as well as over $t$ within a branch. Each term inside an absolute
+value still scales by the same coefficient, so the dimension
+bound and decision proof are unchanged.
+
+\begin{thebibliography}{99}
+\bibitem{BKMN22}
+S.~Basu, H.~A. Khorasgani, H.~K. Maji and H.~H. Nguyen.
+\newblock \href{https://www.cs.purdue.edu/homes/hmaji/papers/BKMN22.pdf}{Geometry of secure two-party computation}.
+\newblock In \emph{FOCS 2022}, 1035--1044.
+
+\bibitem{BKMN23}
+S.~Basu, H.~A. Khorasgani, H.~K. Maji and H.~H. Nguyen.
+\newblock \href{https://www.cs.purdue.edu/homes/hmaji/papers/BKMN23.pdf}{Randomized functions with high round complexity}.
+\newblock In \emph{TCC 2023}, Part I.
+
+\bibitem{BKMN25}
+S.~Basu, H.~A. Khorasgani, H.~K. Maji and H.~H. Nguyen.
+\newblock \href{https://www.cs.purdue.edu/homes/hmaji/papers/FOCS\%3ABKMN25.pdf}{Solving linear inequalities over the space of convex sets \& its applications to cryptography and hydrodynamics}.
+\newblock In \emph{FOCS 2025}, 2369--2380.
+
+\bibitem{BPR}
+S.~Basu, R.~Pollack and M.-F. Roy.
+\newblock \emph{Algorithms in Real Algebraic Geometry}.
+\newblock Second edition, Springer, 2006.
+
+\bibitem{OAI}
+OpenAI.
+\newblock \href{https://github.com/openai/math/tree/main/preprints/Existential-universal-real-sentences-in-the-counting-hierarchy-October-4-2026}{Existential--universal real sentences in the counting hierarchy}.
+\newblock Preprint, 2026.
+
+\bibitem{Finite}
+G.~Zyskind.
+\newblock \href{https://hexagonmath.org/2612.03589v1}{Finite private sampling is undecidable}.
+\newblock Hexagon 2612.03589v1, 2026.
+
+\bibitem{Eventual}
+G.~Zyskind.
+\newblock \href{https://hexagonmath.org/2612.03590v2}{Undecidability of private randomized two-party computation}.
+\newblock Hexagon 2612.03590v2, 2026.
+
+\bibitem{Separation}
+G.~Zyskind.
+\newblock \href{https://hexagonmath.org/2612.03926v2}{Statistical and perfect privacy in two-party sampling}.
+\newblock Hexagon 2612.03926v2, 2026.
+\end{thebibliography}
+
+\appendix
+\section{Formal verification}\label{sec:lean}
+The \href{https://github.com/guyz/papers/tree/main/2026/mpc/statistical-rounds}{Lean sources and verification guide}
+use Lean~4.36.0 and a pinned version of Mathlib. In the namespace
+\texttt{StatisticalRounds}, the theorem \texttt{compression\_iff}
+identifies the attainable statistics for countably branching trees
+with those for a fixed alphabet of size $k\ge H$. The statistics
+include the simulator masses, all the projected errors and all the
+real output probabilities. The theorem \texttt{realized\_compact}
+proves compactness, \texttt{minimum\_error} gives attainment, and
+\texttt{minimum\_on\_closed} with \texttt{correct\_closed} permits
+a separate exact output law when feasible. The alphabets are finite,
+with nonemptiness as required for the maximum and for choosing
+local output distributions.
+
+For independent discrete tapes, \texttt{Discrete.simulation\_iff}
+checks projection and reconstruction assuming the local rectangle
+property for each transcript and output pair. The scalar results
+\texttt{FairBit.tv\_eq}, \texttt{FairBit.lower} and
+\texttt{FairBit.attains} verify the minimum for two independent
+Bernoulli laws.
+
+\texttt{Encoding.message\_query\_iff} and
+\texttt{Encoding.bit\_query\_iff} verify the reductions to finite
+existential polynomial formulas for the two separate budgets.
+\texttt{Tree.compress\_errors} and \texttt{error\_query\_iff}
+give the smaller bound when the output law may change.
+\texttt{least\_threshold} proves attainment whenever feasible.
+For rational tables \texttt{algebraic\_threshold} additionally
+assumes \texttt{UnivariateElimination}, the existence of a finite
+rational polynomial sign description for each resulting set of
+thresholds. Mathlib supplies the linear algebra, topology of
+finite-dimensional spaces, summability and compactness results.
+
+The text supplies the passage from tape protocols to behavioral
+trees, the argument for general tapes, the combined budget,
+the variants in Section~\ref{sec:variants}, the complexity estimates
+and the use of quantifier elimination and root isolation.
+\end{document}
