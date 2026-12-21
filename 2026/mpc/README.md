@@ -1,4 +1,4 @@
-# Secure computation and a question in geometry
+# Secure computation papers and more
 
 **Guy Zyskind · University of Miami**  
 [Download all ten preprints, LaTeX sources and Lean proofs](https://github.com/guyz/papers/releases/download/mpc-v1/MPC-Preprints-v1.zip) · [Papers and proofs](#papers-and-proofs) · [Open problems](#three-open-problems)
