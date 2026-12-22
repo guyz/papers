@@ -2,7 +2,7 @@
 
 Guy Zyskind · University of Miami
 
-[Paper](Active_CRT.pdf) · [LaTeX](Active_CRT.tex) · [Lean](Lean/) · [Verification guide](Verification.md) · [Mathworks policy](Policy.md)
+[Hexagon 2612.06055v1](https://hexagonmath.org/2612.06055v1) · [Paper](Active_CRT.pdf) · [LaTeX](Active_CRT.tex) · [Lean](Lean/) · [Verification guide](Verification.md) · [Mathworks policy](Policy.md)
 
 For $n$ parties computing an ordinary arithmetic circuit $C$ with active security and abort, we reduce the sufficient prime length from $n^2\log n$ to $n\log n$ bits. **Both the communication and the computation bounds hold at arbitrary depth in the three-service hybrid.** The Chinese remainder theorem (CRT) is used internally to share the wire values.
 
@@ -24,9 +24,9 @@ The hybrid uses the public coin, bound and zero services in Functionalities 1–
 
 ## Verification
 
-[The main Lean theorem](Lean/Adaptive/Theorem.lean) proves statistical UC emulation in the synchronous three-service model for a finite menu of ordinary arithmetic programs, a common security parameter and up to $m$ starts. The experiment covers registration, adversarial channel choices, simultaneous corruption across sessions, adaptive scheduling and subsequent disclosures after a decision. Separate theorems check successful completion without corruptions, physical residue messages, the fixed ideal preview and the stated traffic formula.
+[The main Lean theorem](Lean/Adaptive/Theorem.lean) proves adaptive statistical UC for concurrent three-service sessions with a common security parameter. It covers registration, simultaneous corruption across sessions, scheduling, a private output preview at the prescribed tick and disclosures after a decision. A [separate adversary and environment theorem](Lean/Adaptive/Participants.lean) makes the simulator quantifiers explicit.
 
-The [verification guide](Verification.md) separates those results from the paper's bit-operation analysis, the expected bound for varying security parameters and the additional broadcast protocols.
+[The extended theorem](Lean/Adaptive/Corollary.lean) allows the environment to choose the security parameter at enrollment. It bounds the distinguishing advantage by a sum of expected errors for actual starts, with zero charge on a missing start. It also derives linear reserved communication per real session from the same circuits and field sizes, including the choice of the CRT primes. The [verification guide](Verification.md) explains each hypothesis, the prefix law for the expectations and the scope of the bit-operation and broadcast arguments.
 
 With Elan and Python 3.10 or later, run the following commands from this directory.
 
@@ -35,6 +35,6 @@ With Elan and Python 3.10 or later, run the following commands from this directo
 sh check.sh
 ~~~
 
-The script builds the project, audits the named theorems, exports their dependencies and checks the export with Lean and Nanoda. Use `sh check.sh --audit-only` to omit the export and second check. Run `tectonic Active_CRT.tex` to build the paper, or run pdfLaTeX until the references stabilize.
+The script builds the project, audits every named theorem, then checks the full export first with Nanoda and then with Lean from an empty environment. The last step can take tens of minutes. Use `sh check.sh --nanoda` to finish after the independent check or `sh check.sh --audit-only` to stop after the build and audit. Run `tectonic Active_CRT.tex` to build the paper, or run pdfLaTeX until the references stabilize.
 
 The manuscript is licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

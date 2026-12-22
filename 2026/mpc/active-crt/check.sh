@@ -3,6 +3,10 @@
 set -eu
 cd "$(dirname "$0")"
 if test -d Lean; then cd Lean; fi
+case "${1-}" in
+  ""|--audit-only|--nanoda) ;;
+  *) echo 'Usage: sh check.sh [--audit-only|--nanoda]' >&2; exit 2 ;;
+esac
 export LEAN_NUM_THREADS=4
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT HUP INT TERM
@@ -18,7 +22,12 @@ names=re.findall(r"^#print axioms (\S+)",Path("Audit.lean").read_text(),re.M)
 assert len(names)==len(set(names))>0
 assert any(n=="CRTActive.Protocol.Experiment.security" for n in names)
 assert any(n=="CRTActive.Ideal.Machine.adaptive" for n in names)
-for n in ["Source.statisticalUC","Source.Program.allHonest","Source.Program.idealOutput",
+for n in ["Source.statisticalUC","Source.Participants.universal",
+          "Source.Participants.privateInput","Source.Participants.noSupply","Source.adaptiveLinearUC","Source.bufferedExecution",
+          "Source.Varying.statisticalUC","Source.Varying.realizedStarts","Source.PrimeSupply.supply",
+          "Source.PrimeSupply.Request.existsLinear","Source.Program.realTraffic",
+          "Source.Program.canonicalWord","Source.Program.serviceCapacity",
+          "Source.Program.boundRoundTrip","Source.Program.zeroRoundTrip","Source.Program.allHonest","Source.Program.idealOutput",
           "Source.Program.linear","Cache.sameRun","Residues.adaptive","Authority.noEarlyPreview",
           "Population.jointDisclosure","Alignment.delivery","Population.Allocation.adaptiveStarts"]:
     assert "CRTActive.Hybrid.Wire."+n in names, n
@@ -47,13 +56,17 @@ if Path("Axioms.txt").read_text().splitlines()!=lines: raise SystemExit("Audit d
 print("Checked dependencies of",len(names),"named theorems.")
 PY
 if test "${1-}" = "--audit-only"; then exit 0; fi
+echo 'Exporting the named theorems and their dependencies.'
 lake env "$bin/leanexport" Adaptive -- $(cat "$work/names") > "$work/proof.ndjson"
-"$bin/leanchecker" --from-export "$work/proof.ndjson" > "$work/kernel.log" 2>&1 || { tail -60 "$work/kernel.log"; exit 1; }
-grep -F 'Lean default kernel accepts the solution' "$work/kernel.log"
 cat > "$work/strict.json" <<'JSON'
 {"use_stdin":true,"permitted_axioms":["propext","Classical.choice","Quot.sound"],
  "unpermitted_axiom_hard_error":true,"nat_extension":true,"string_extension":true,
  "pp_to_stdout":true,"print_success_message":true}
 JSON
+echo 'Checking the full export with Nanoda.'
 "$bin/nanoda_bin" "$work/strict.json" < "$work/proof.ndjson" > "$work/nanoda.log" 2>&1 || { tail -60 "$work/nanoda.log"; exit 1; }
 grep -E '^Checked [1-9][0-9]* declarations with no errors' "$work/nanoda.log"
+if test "${1-}" = "--nanoda"; then exit 0; fi
+echo 'Replaying the same export with Lean from an empty environment. This step can take substantially longer.'
+"$bin/leanchecker" --from-export "$work/proof.ndjson" > "$work/kernel.log" 2>&1 || { tail -60 "$work/kernel.log"; exit 1; }
+grep -F 'Lean default kernel accepts the solution' "$work/kernel.log"
