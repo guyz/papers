@@ -1,20 +1,27 @@
-# Reducing the Prime Bit Length from $n^2\log n$ to $n\log n$ for Actively Secure CRT-Based MPC with Abort
+# Linear Communication for Actively Secure MPC with Abort — From $n^2\log n$-Bit to $n\log n$-Bit Prime Fields via CRT
 
 Guy Zyskind · University of Miami
 
 [Paper](Active_CRT.pdf) · [LaTeX](Active_CRT.tex) · [Lean](Lean/) · [Verification guide](Verification.md) · [Mathworks policy](Policy.md)
 
-We reduce the party-dependent term in the prime bit length sufficient for an $n$-party CRT sharing to occupy $O(\log p)$ bits in total. The parameters of [Bienstock, Escudero and Polychroniadou](https://eprint.iacr.org/2026/1270) include an $n^2\log n$ term for active MPC with abort. **Here $n\log n$ suffices.** We clear the interpolation denominators with $(n-1)!$ and use one public seed to check a layer. [Hegde, Pham and Wang](https://eprint.iacr.org/2026/2891) obtained this prime length for adaptive passive security.
+We study how many bits a prime field element needs for $n$ parties to evaluate an arithmetic circuit $C$ with active security, abort and communication linear in the number of gates, measured in field elements. **The sufficient prime length falls from $n^2\log n$ to $n\log n$ bits.** Both protocols evaluate ordinary additions and multiplications over $\mathbb F_p$. They use the Chinese remainder theorem (CRT) to share the wires.
 
-Our theorem gives statistical stand-alone security with common abort against $t<(1/2-\varepsilon)n$ adaptive active corruptions for fixed $\varepsilon>0$. It covers one synchronous execution with fixed inputs, public outputs and no erasures. The earlier security theorem gives universal composability in a hybrid model.
+### What linear communication counts
 
-For a prime of $b\ge c(n\log n+\lambda+\log N)$ bits, the total communication including preprocessing is
+[Bienstock, Escudero and Polychroniadou](https://eprint.iacr.org/2026/1270) state their bound as $O(|C|b)$ bits for $b=\lceil\log|\mathbb F|\rceil=\Omega(n^2\log n)$, suppressing security-parameter and logarithmic factors. With polynomial-size circuits, a linear number of multiplications and $1\le\lambda\le n$, their sharing occupies $\Theta_\varepsilon(b+n^2\log n)$ bits across all parties. The field size absorbs the second term. Our sharing takes $\Theta_\varepsilon(b+n\log n)$ bits by using $(n-1)!$ to clear the interpolation denominators. [Hegde, Pham and Wang](https://eprint.iacr.org/2026/2891) obtained the latter scale for adaptive passive security.
 
-$$O_\varepsilon\big((N+(D+1)(n+\lambda+\log N)+no)b\big).$$
+### Costs for general arithmetic circuits
 
-Here $N$ is one plus the number of inputs, gates and outputs, $D$ is the depth, $o$ counts public outputs and the statistical error is at most $2^{-\lambda}$. The depth term can dominate on narrow circuits.
+Let $C$ have polynomially many binary gates in $n$, $I$ inputs, $o\ge1$ public outputs and depth $D$. Assume $I+no=O(|C|)$, $1\le\lambda\le n$ and $b=\lceil\log p\rceil\ge c\,n\log n$ with $c$ sufficiently large. Corollary 1.2 bounds total communication including preprocessing.
 
-**Comparison at the same prime.** Consider a complete execution with a fixed corrupt set. Take $N$ polynomial in $n$, $\Theta(N)$ multiplication gates, $n(D+1)+no=O(N)$ and $\lambda=\Theta(n)$. For $b=\Theta(n\log n)$ with a sufficiently large constant, Corollary 1.2 gives $O_\varepsilon(Nn\log n)$ bits in total. With the fixed-length residues in the earlier parameter choice, opening masked products alone costs $\Theta_\varepsilon(Nn^2\log n)$ bits. This compares two protocols and gives no lower bound for MPC in general.
+- With static active corruption, the protocol uses $O_\varepsilon((\lambda+1)|C|b)$ bits at any depth.
+- With adaptive active corruption, it uses $O_\varepsilon((|C|+nD)b)$ bits. If $nD=O(|C|)$, this is $O_\varepsilon(|C|)$ field elements.
+
+Both bounds give quasilinear total bit work in the corresponding quantities. Theorem 1.1 gives the general bounds with all depth and output costs.
+
+**Comparison at the same prime.** Fix the corrupt set and consider a full execution with $b=\Theta(n\log n)$, $\Theta(|C|)$ multiplication gates and $nD=O(|C|)$. Our adaptive protocol uses $O_\varepsilon(|C|n\log n)$ bits in total. With the earlier fixed-length residues, opening the masked products alone costs $\Theta_\varepsilon(|C|n^2\log n)$ bits. At $b=\Omega(n^2\log n)$ both protocols already share a wire in $O_\varepsilon(b)$ bits.
+
+The theorem gives statistical stand-alone security with common abort against $t<(1/2-\varepsilon)n$ corruptions for fixed $\varepsilon>0$ and error at most $2^{-\lambda}$. The model covers one synchronous execution with fixed inputs, public outputs and no erasures. The earlier theorem gives universal composability in a hybrid model.
 
 ## Verification
 

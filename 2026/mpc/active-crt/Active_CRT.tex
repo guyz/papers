@@ -4,7 +4,7 @@
 \usepackage[T1]{fontenc}
 \usepackage{lmodern,amsmath,amssymb,amsthm,microtype,booktabs}
 \usepackage[hidelinks]{hyperref}
-\hypersetup{pdftitle={Reducing the Prime Bit Length from n squared log n to n log n for Actively Secure CRT-Based MPC with Abort},pdfauthor={Guy Zyskind}}
+\hypersetup{pdftitle={Linear Communication for Actively Secure MPC with Abort -- From n squared log n-Bit to n log n-Bit Prime Fields via CRT},pdfauthor={Guy Zyskind}}
 \newtheorem{theorem}{Theorem}[section]
 \newtheorem{lemma}[theorem]{Lemma}
 \newtheorem{corollary}[theorem]{Corollary}
@@ -26,9 +26,9 @@
 \widowpenalty=9000
 \raggedbottom
 \numberwithin{equation}{section}
-\title{\bfseries\fontsize{16}{19}\selectfont
-Reducing the Prime Bit Length from $n^2\log n$ to $n\log n$\\[2pt]
-for Actively Secure CRT-Based MPC with Abort}
+\title{\bfseries\fontsize{14.4}{17}\selectfont
+Linear Communication for Actively Secure MPC with Abort\\[4pt]
+{\large From $n^2\log n$-Bit to $n\log n$-Bit Prime Fields via CRT}}
 \author{Guy Zyskind\\[-1pt]\normalsize University of Miami\\[-1pt]
 \normalsize\href{mailto:guyzyskind@miami.edu}{\texttt{guyzyskind@miami.edu}}}
 \date{}
@@ -37,47 +37,51 @@ for Actively Secure CRT-Based MPC with Abort}
 \maketitle
 \thispagestyle{plain}
 \begin{abstract}
-We give an $n$-party protocol for actively secure multiparty
-computation (MPC) with abort over a prime field $\mathbb{F}_p$.
-Each wire has its own Chinese remainder theorem (CRT) sharing.
-To keep the total length of the $n$ residues within $O(\log p)$
-bits, the parameters of Bienstock, Escudero and Polychroniadou
-include an $n^2\log n$ term in the sufficient prime bit length.
-We reduce this term to $n\log n$ by clearing the interpolation
-denominators with $(n-1)!$. Hegde, Pham and Wang obtained the
-same scale for passive security.
+We reduce by a factor of $n$ the prime bit length sufficient for
+linear communication in actively secure multiparty computation
+(MPC) with abort. For $n$ parties, Bienstock, Escudero and
+Polychroniadou achieve $O(|C|)$ communication in field elements
+when each element has $\Omega(n^2\log n)$ bits, suppressing
+security-parameter and logarithmic factors. We obtain this
+overhead with $\Theta(n\log n)$ bits per element under the
+conditions below. Both protocols evaluate general arithmetic
+circuits and use the Chinese remainder theorem (CRT) to share
+wire values.
 
-We prove statistical stand-alone security with error at most
-$2^{-\lambda}$ against $t<(1/2-\eps)n$ adaptive active corruptions,
-for fixed $\eps>0$. We assume synchronous private channels and
-broadcast, fixed inputs and public outputs. Let $N$ be one plus
-the total number of inputs, gates and outputs, $D$ the depth and
-$o$ the number of outputs. For primes of
-$b\ge c(n\log n+\lambda+\log N)$ bits, total communication including
-preprocessing is $O_\eps((N+(D+1)(n+\lambda+\log N)+no)b)$ bits.
-Total bit work is within a polylogarithmic factor of this bound.
+Let $C$ be any arithmetic circuit over $\mathbb{F}_p$ with
+$|C|$ binary gates, $I$ inputs, $o\ge1$ public outputs and depth $D$.
+Suppose $|C|$ is polynomial in $n$, $I+no=O(|C|)$ and the statistical
+security parameter satisfies $1\le\lambda\le n$. For
+$b=\lceil\log p\rceil\ge c\,n\log n$ with $c$ sufficiently large,
+our protocol communicates
+$O_\eps((\lambda+1)|C|b)$ bits at arbitrary depth against static
+active corruptions. Against adaptive active corruptions the bound
+is $O_\eps((|C|+nD)b)$ bits. Both bounds include preprocessing.
+Total bit work is quasilinear in the corresponding bit bounds.
 
-For a direct comparison, fix the corrupt set and the prime.
-Suppose $N$ is polynomial in $n$, the circuit has $\Theta(N)$
-multiplication gates, $n(D+1)+no=O(N)$ and $\lambda=\Theta(n)$.
-With $b=\Theta(n\log n)$ and a sufficiently large leading constant,
-we communicate $O_\eps(Nn\log n)$ bits in total. With the residue
-lengths of Bienstock et al., opening the masked products alone
-costs $\Theta_\eps(Nn^2\log n)$ bits, a factor of $\Omega_\eps(n)$
-more. Their theorem gives universal composability in a hybrid
-model. Our guarantee covers one stand-alone execution.
+For fixed $\eps>0$ we prove stand-alone security with statistical
+error at most $2^{-\lambda}$ against $t<(1/2-\eps)n$ corruptions.
+We assume fixed inputs, synchronous private channels and broadcast. The earlier theorem
+gives universal composability in a hybrid model.
+
+To compare at the same prime, take $b=\Theta(n\log n)$, a fixed corrupt set,
+$\Theta(|C|)$ multiplication gates and $nD=O(|C|)$. Our adaptive
+protocol communicates $O_\eps(|C|n\log n)$ bits in total.
+With the earlier residue lengths, opening the masked products
+alone costs $\Theta_\eps(|C|n^2\log n)$ bits. The saving comes
+from using $(n-1)!$ to clear the interpolation denominators and
+checking a whole layer with one random seed.
 \end{abstract}
 
 \clearpage
 \section*{Statement on AI Use}
 \pdfbookmark[1]{Statement on AI Use}{ai-use}
 Guy Zyskind chose the active MPC protocol of Bienstock, Escudero
-and Polychroniadou as the benchmark and asked for an asymptotic
-improvement. He called for an explicit comparison of the models
-and bounds, independent reviews and a Lean formalization of the
-adaptive security proof. OpenAI's Codex (GPT-6) proposed reducing
-the bit length of the prime while retaining a separate sharing for
-each wire.
+and Polychroniadou as the benchmark. He asked for an asymptotic
+improvement, independent reviews and a Lean formalization. OpenAI's
+Codex (GPT-6) proposed reducing the prime bit length. Zyskind
+emphasized that the comparison should express the cost of evaluating
+general arithmetic circuits in the same units as the earlier work.
 
 Codex developed the common denominator argument, the overlapping
 range test and the adaptive simulation, and wrote the proofs and
@@ -89,34 +93,30 @@ developed the Lean proofs described in the appendix.
 \pagenumbering{arabic}
 \section{Introduction}
 
-How small a prime $p$ suffices for $n$ parties to evaluate an
-arithmetic circuit of size $N$ with $O(N\log p)$ bits of
-communication and quasilinear work in $N\log p$? We study active security with
-abort when each wire has its own Chinese remainder theorem (CRT)
-sharing. We reduce the term depending on the number of parties in
-the sufficient prime bit length from $n^2\log n$ to $n\log n$.
-For adaptive corruption this gives the stated costs when the
-depth and output terms in Theorem~\ref{thm} are linear in the
-circuit size. We also give an arbitrary-depth bound for static
-corruption.
+How small a prime $p$ lets $n$ parties evaluate a general arithmetic
+circuit $C$ over $\F_p$ with active security, abort and communication
+linear in $|C|$ field elements? Bienstock, Escudero and
+Polychroniadou~\cite[Theorem~1]{BEP} achieve this for primes of
+$\Omega(n^2\log n)$ bits. We reduce the sufficient length to
+$\Theta(n\log n)$ bits. Corollary~\ref{cor:fixed} makes the
+security-parameter and depth dependence explicit.
 
-Garg, Jain, Mukherjee and Wang~\cite{GJMW} introduced the relevant
-unpacked protocol. Each party holds a different small residue of a
-single integer. Multiplication is local until the resulting integer
-must be reduced. A designated party, called the king, reconstructs a
-masked product and returns its reduction. Bienstock et al.\ add
-bounds on shared integers and check products by sacrificing random
-triples. Hegde, Pham and Wang~\cite[Theorem~1]{HPW} obtain the
-$n\log n$ term for adaptive semi-honest corruption using a random
-Toeplitz extractor that also works for composite secret moduli.
-Our result concerns prime fields and active corruption. We use
-deterministic Vandermonde extraction. The random matrix in our range
-test serves a different purpose.
+The Chinese remainder theorem (CRT) determines how parties share
+each wire of $C$. In the protocol of Garg, Jain, Mukherjee and
+Wang~\cite{GJMW}, each party holds one residue. After a local
+multiplication, a designated party, called the king, reconstructs
+a masked product and returns its reduction. Bienstock et al.\
+check integer bounds and verify products by sacrificing triples.
+Hegde, Pham and Wang~\cite[Theorem~1]{HPW} obtain the $n\log n$
+term for adaptive passive security via a random Toeplitz extractor
+that also handles composite secret moduli. We use deterministic
+Vandermonde extraction over the integers for active security over
+prime fields.
 
 \pa{Model}
-We consider one evaluation of a public, bounded-fan-in arithmetic
-circuit over $\F_p$ with fixed inputs and common outputs. The $n\ge2$ parties have synchronous private authenticated channels
-and reliable broadcast charged once per recipient. An unbounded rushing
+We evaluate a public circuit once with fixed inputs and common
+outputs. The $n\ge2$ parties have synchronous private authenticated
+channels and reliable broadcast charged once per recipient. An unbounded rushing
 adversary can corrupt parties permanently, see their state without
 erasures, and control their subsequent actions. In each sending step all then-honest
 senders irrevocably fix their entire outgoing vectors before the
@@ -143,7 +143,7 @@ We make no claim of guaranteed output delivery or general concurrent
 composition.
 
 \pa{Parameters}
-There are $I$ input elements, $G$ binary arithmetic gates, $o$ public
+There are $I$ input elements, $G=|C|$ binary gates, $o$ public
 output elements and depth $D$ counting all gates. Constants are public.
 Use binary logarithms and set
 \[
@@ -169,66 +169,76 @@ With static active corruption one can instead take
 \]
 \end{theorem}
 
-\pa{Which bound improves}
-In the prime-field case of Bienstock, Escudero and
-Polychroniadou~\cite[Theorem~1 and Section~7.1]{BEP}, the total
-bit length of the CRT residues for one sharing contains an
-$n^2\log n$ term. Their choice makes that total $O(b)$ by taking
-$b$ at least on this scale. Our corresponding term is $n\log n$.
-Thus $b\ge c(n\log n+\lambda+\log N)$, for a sufficiently large
-constant $c$, gives $B=\Theta(b)$. This improves a sufficient
-parameter bound for the construction. It gives no lower bound for
-MPC in general.
-
-\begin{corollary}[Communication at a fixed prime]\label{cor:fixed}
-Suppose $N=n^{O(1)}$, $\lambda=\Theta(n)$ and
-$n(D+1)+no=O(N)$. For $b=\Theta(n\log n)$ with sufficiently large
-leading constant, the adaptive protocol communicates
-$O_\eps(Nn\log n)$ bits and uses $\soft_\eps(Nn\log n)$ bit
-operations in total.
+\begin{corollary}[Communication in field elements]\label{cor:fixed}
+Let $C$ have $|C|=n^{O(1)}$ gates, $o\ge1$ and $I+no=O(|C|)$.
+Suppose $1\le\lambda\le n$ and $b\ge c\,n\log n$ for a sufficiently
+large constant $c$. Dividing total communication in bits by $b$
+gives the bounds
+\[
+ \begin{array}{ll}
+ O_\eps((\lambda+1)|C|) & \text{static corruption, any depth},\\
+ O_\eps(|C|+nD) & \text{adaptive corruption}.
+ \end{array}
+\]
+The total bit work is quasilinear in the corresponding bit bounds.
 \end{corollary}
 \begin{proof}
-Here $s=\Theta(n)$, so $K=O(N)$ in~\eqref{eq:cost}.
-Apply Theorem~\ref{thm} with $B=\Theta(n\log n)$.
+Since $n\le no=O(|C|)$, we have $N=\Theta(|C|)$ and $s=\Theta(n)$.
+Thus $B=\Theta(b)$ and $p>2^s$. In Theorem~\ref{thm}, the static
+choice gives $K=O((\lambda+1)|C|)$ and the adaptive choice gives
+$K=O(|C|+nD)$.
 \end{proof}
 
-\pa{Comparison on the same circuit}
-Consider a complete execution with a fixed corrupt set, fixed
-inputs and public outputs. These restrictions let us compare the traffic of the two
-protocols on the same task. The formal security theorem
-of~\cite[Theorem~2]{BEP} gives universal composability in a hybrid
-model with ideal coin, bound and zero checks. Our theorem gives
-stand-alone security and includes the communication of these checks.
-The comparison below counts only the earlier protocol's masked
-product openings, even if its checks are free.
-
-Let $M=\Theta(N)$ gates be multiplications. Write $q_i^{\rm old}$
-for the residue moduli in~\cite[Section~7.1]{BEP}. Under the
-conditions of Corollary~\ref{cor:fixed}, their comparable-length
-moduli give
+\pa{What the linear bound counts}
+The $O(|C|)$ bound of~\cite[Theorem~1 and footnote~4]{BEP} is
+$O(|C|b)$ in bits, suppressing factors in $\lambda$, $\log n$
+and $\log b$. To see where the field size enters, let $W$ be the
+total bit length of a single sharing, summed over the $n$ parties.
+For polynomial-size circuits with $\Theta(|C|)$ multiplications
+and $1\le\lambda\le n$, the residue lengths in~\cite[Section~7.1]{BEP}
+and in Section~\ref{sec:residues} below give, respectively,
 \[
-  \sum_i\ceil{\log q_i^{\rm old}}
-  =\Theta_\eps(b+\lambda+n^2\log n+\log N)
-  =\Theta_\eps(n^2\log n).
+ \frac{W_{\rm old}}{b}=\Theta_\eps\!\left(1+\frac{n^2\log n}{b}\right),
+ \qquad
+ \frac{W_{\rm new}}{b}=\Theta_\eps\!\left(1+\frac{n\log n}{b}\right).
 \]
-In Step~2 of~\cite[Procedure~9]{BEP} each holder except the
-reconstructing party sends one such residue per multiplication.
-Omitting that party's own coordinate leaves the same order of
-growth. With the prescribed parameters and fixed-length residues,
-these messages alone cost $\Theta_\eps(Nn^2\log n)$ bits.
-Their cost divided by our total communication is $\Omega_\eps(n)$.
-For instance, $n$ layers of $n$ multiplications on $n$ inputs,
-followed by a binary tree of additions to one output, give
-$O_\eps(n^3\log n)$ bits in place of $\Theta_\eps(n^4\log n)$
-bits for those openings. Both counts use the same prime.
+Indeed, the earlier parameters give total length of order
+$b+\lambda+n^2\log n+\log |C|$. The determinant estimate
+$n^{n^2}$ in~\cite[Sections~3.2 and~6]{BEP} contributes the
+$n^2\log n$ term. Lemma~\ref{lem:den} replaces that estimate by
+a common denominator $(n-1)!$ of bit length $\Theta(n\log n)$.
+Our total length is of order $B$.
+For $b=\Omega(n^2\log n)$ both ratios are bounded. At
+$b=\Theta(n\log n)$ the earlier sharing takes the space of
+$\Theta_\eps(n)$ field elements and ours takes $O_\eps(1)$.
+This compares sufficient parameter choices for two protocols.
+It gives no lower bound for MPC in general.
+
+\pa{Communication at the same prime}
+Assume the hypotheses of Corollary~\ref{cor:fixed} with
+$b=\Theta(n\log n)$ and $\Theta(|C|)$ multiplication gates.
+Compare a complete execution with a fixed corrupt set, fixed
+inputs and public outputs. Theorem~2 of~\cite{BEP} gives universal
+composability with ideal coin, bound and zero checks. We prove
+stand-alone security and count the communication for these checks.
+
+In Step~2 of~\cite[Procedure~9]{BEP}, every holder except the
+reconstructing party sends one fixed-length residue per
+multiplication. The moduli have comparable bit lengths, so removing
+one coordinate leaves $\Theta_\eps(W_{\rm old})$ bits. These
+messages alone cost $\Theta_\eps(|C|n^2\log n)$ bits.
+If $nD=O(|C|)$, our adaptive protocol uses $O_\eps(|C|n\log n)$
+bits in total, a saving by a factor of $\Omega_\eps(n)$.
+For example, $n$ layers of $n$ multiplications on $n$ inputs
+followed by a binary tree of additions to one output cost us
+$O_\eps(n^3\log n)$ bits in total. The earlier openings cost
+$\Theta_\eps(n^4\log n)$ bits on that circuit.
 
 \pa{Depth dependence}
-For static corruption and $\lambda=\log^{O(1)}n$, polynomial-size
-circuits with $no=O(N)$ have $\soft_\eps(Nb)$ communication and
-bit work at arbitrary depth for the stated sufficient $b$.
-This comparison retains the security-parameter factors suppressed
-in~\cite[footnote~4]{BEP}. For adaptive corruption the term $Ds$
-can dominate on a long chain.
+On a long chain the $nD$ term can dominate. At arbitrary depth the
+static protocol retains a factor of $\lambda+1$. For
+$\lambda=\log^{O(1)}n$ it gives $\soft_\eps(|C|b)$ communication
+and work, including all checks.
 Electing a small committee to compute
 everything is a familiar alternative under static corruption
 \cite[Remark~1]{HPW}. It gives no protection if the adversary can
@@ -313,7 +323,7 @@ Our protocol instead arranges divisibility of the \emph{changes}
 in the proof. Those changes can depend on the execution, so the
 fixed-translation estimate alone would not suffice.
 
-\section{Checking bounded integers}
+\section{Checking bounded integers}\label{sec:residues}
 
 \pa{Residues and openings}
 Set $L=2^B$. Choose $n$ distinct odd primes $\beta_i>n$ different
@@ -1063,13 +1073,12 @@ cannot justify the same argument for adaptive corruption.
 
 \clearpage
 \section{Conclusion and Open Questions}
-For active CRT-based MPC with abort, we have reduced the
-party-dependent term in the sufficient prime bit length from
-$n^2\log n$ to $n\log n$. For the circuit families in
-Corollary~\ref{cor:fixed} with $\Theta(N)$ multiplication gates,
-the earlier CRT parameters require $\Omega_\eps(n)$ times as many
-bits for product openings alone as our protocol communicates in
-total at the same prime.
+For general arithmetic circuits over prime fields, we reduce
+the sufficient prime length for linear communication from
+$n^2\log n$ to $n\log n$ bits under the conditions of
+Corollary~\ref{cor:fixed}. The static bound allows arbitrary depth
+and includes a factor of $\lambda+1$. The adaptive protocol
+communicates $O_\eps(|C|)$ field elements when $nD=O(|C|)$.
 
 Can the adaptive protocol dispense with the additive $Ds$ term while
 retaining linear communication and quasilinear bit work? Can one
