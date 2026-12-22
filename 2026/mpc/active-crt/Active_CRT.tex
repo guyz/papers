@@ -1,0 +1,1132 @@
+% Compile with Tectonic, or with pdfLaTeX twice.
+\documentclass[11pt,letterpaper]{article}
+\usepackage[letterpaper,margin=1.02in,top=.93in,bottom=.97in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,amsthm,microtype,booktabs}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Active CRT-Based MPC over Prime Fields of n log n Bits},pdfauthor={Guy Zyskind}}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newcommand{\pa}[1]{\par\medskip\noindent\textbf{#1.}\enspace}
+\newcommand{\F}{\mathbb F}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\ceil}[1]{\left\lceil #1\right\rceil}
+\newcommand{\lift}{\operatorname{lift}}
+\newcommand{\size}{\mathcal B}
+\newcommand{\soft}{\widetilde O}
+\newcommand{\calH}{\mathcal H}
+\newcommand{\CRT}{\operatorname{CRT}}
+\newcommand{\boxx}[1]{\mathcal I(#1)}
+\newcommand{\res}[1]{[#1]_p}
+\newcommand{\st}{\mathsf{st}}
+\setlength{\emergencystretch}{2em}
+\clubpenalty=9000
+\widowpenalty=9000
+\raggedbottom
+\numberwithin{equation}{section}
+\title{\bfseries\fontsize{17}{20}\selectfont Active CRT-Based MPC over Prime Fields\\[2pt] of $O(n\log n)$ Bits}
+\author{Guy Zyskind\\[-1pt]\normalsize University of Miami\\[-1pt]
+\normalsize\href{mailto:guyzyskind@miami.edu}{\texttt{guyzyskind@miami.edu}}}
+\date{}
+\begin{document}
+\pagenumbering{roman}
+\maketitle
+\thispagestyle{plain}
+\begin{abstract}
+How large must a prime field be to share each wire of a circuit
+separately among $n$ parties while keeping the total cost per gate
+comparable to one field operation? For active security with abort,
+Bienstock, Escudero and Polychroniadou obtain this cost with a field
+length containing an $n^2\log n$ term. We give a construction with an
+$n\log n$ term. Hegde, Pham and Wang reached this field length for
+adaptive passive security.
+
+For fixed $\eps>0$, the protocol tolerates $t<(1/2-\eps)n$ active
+corruptions. Write $N$ for circuit size including inputs and outputs,
+$D$ for depth, $o$ for the number of public outputs and $\lambda$ for
+the statistical security parameter. For a prime of
+$b\ge c(n\log n+\lambda+\log N)$ bits, the adaptive protocol communicates
+$O_\eps((N+(D+1)(n+\lambda+\log N)+no)b)$ bits, including preprocessing.
+Total bit work is within a polylogarithmic factor of this bound.
+A static variant replaces the depth cost by a security-parameter factor
+on the gates.
+
+The main observation is that $(n-1)!$ clears the inverse of every
+square Vandermonde matrix on a subset of the party indices. We use
+this factor only when changing the random tapes in the proof. A
+second ingredient is a range test that uses overlapping windows of
+one random string. The test lets the recipients check an entire layer
+with one convolution per block per party.
+\end{abstract}
+
+\clearpage
+\section*{Statement on AI Use}
+\pdfbookmark[1]{Statement on AI Use}{ai-use}
+Guy Zyskind selected the active protocol of Bienstock, Escudero and
+Polychroniadou and asked for an asymptotic improvement. He directed
+the comparison toward protocols with the same security guarantees
+and requested independent reviews and a Lean formalization of the
+adaptive security proof. OpenAI's Codex (GPT-6) proposed reducing
+the bit length of the prime while retaining a separate sharing for
+each wire.
+
+Codex developed the common denominator argument, the overlapping
+range test and the adaptive simulation, and wrote the proofs and
+manuscript. Three independent Codex instances reviewed the proof.
+Their reviews led to more precise conditions on public challenges,
+output corrections and failed rechecks. Codex and the reviewers
+developed the Lean proofs described in the appendix.
+\clearpage
+\pagenumbering{arabic}
+\section{Introduction}
+
+Can an actively secure computation use one Chinese remainder theorem
+(CRT) sharing per wire over a prime field of $\Theta(n\log n)$ bits?
+We give a protocol in which the number of parties can grow almost
+linearly with the bit length of the field while preserving arbitrary
+circuit wiring. The active construction of Bienstock, Escudero and
+Polychroniadou~\cite[Theorem~1 and Section~7.1]{BEP} requires an
+$n^2\log n$ term in that length. We reduce the term to $n\log n$ and
+make the cost of checking narrow layers explicit.
+
+Garg, Jain, Mukherjee and Wang~\cite{GJMW} introduced the relevant
+unpacked protocol. Each party holds a different small residue of a
+single integer. Multiplication is local until the resulting integer
+must be reduced. A designated party, called the king, reconstructs a
+masked product and returns its reduction. Bienstock et al.\ add
+bounds on shared integers and check products by sacrificing random
+triples. Hegde, Pham and Wang~\cite[Theorem~1]{HPW} obtain the
+$n\log n$ term for adaptive semi-honest corruption using a random
+Toeplitz extractor that also works for composite secret moduli.
+Our result concerns prime fields and active corruption. We use
+deterministic Vandermonde extraction. The random matrix in our range
+test serves a different purpose.
+
+\pa{Model}
+We consider one evaluation of a public, bounded-fan-in arithmetic
+circuit over $\F_p$ with fixed inputs and common outputs. There are
+$n\ge 2$ parties, synchronous private authenticated channels and
+reliable broadcast charged once per recipient. An unbounded rushing
+adversary can corrupt parties permanently, see their state without
+erasures, and control their subsequent actions. In each sending step all then-honest
+senders irrevocably fix their entire outgoing vectors before the
+adversary sees any deliveries and chooses its replies. A corruption
+during delivery reveals the fixed vector and cannot change it.
+
+We count the prescribed traffic and total honest bit operations on
+a hardwired circuit. Local descriptions include routing, slots with
+fixed length limits and public residue constants. Unsolicited traffic
+is discarded. If every party must also read $\log N$-bit wire
+addresses, allow another $O(nN\log N)$ bit operations.
+
+We use statistical stand-alone simulation with common abort. On
+corruption the simulator learns that party's original input. The input
+phase closes upon acceptance of its range check. At that deadline
+the simulator supplies the effective inputs of the parties then
+corrupted. Later corruptions cannot change any input. The adversary
+may abort before output, or learn the
+public result and then withhold it from all honest parties. We compare
+the joint adversary view and honest outputs in statistical distance.
+The simulator runs in polynomial time apart from running the adversary.
+We make no claim of guaranteed output delivery or general concurrent
+composition.
+
+\pa{Parameters}
+There are $I$ input elements, $G$ binary arithmetic gates, $o$ public
+output elements and depth $D$ counting all gates. Constants are public.
+Use binary logarithms and set
+\[
+ N=1+I+G+o,\quad s=\lambda+2n+2\ceil{\log(N+2)}+40,\qquad
+ b=\ceil{\log p},\qquad B=b+s+n\ceil{\log(n+1)}.
+\]
+For simplicity $\lambda\ge1$ and $p>2^s$. Implicit constants can
+depend on $\eps$. The notation $\soft$ below hides only powers of
+$\log(2B)$.
+
+\begin{theorem}\label{thm}
+Fix $\eps>0$ and $t<(1/2-\eps)n$. There is a protocol with statistical
+error at most $2^{-\lambda}$ against adaptive active corruption of
+at most $t$ parties. It uses $O(D+1)$ rounds. Its total communication
+in bits and total bit work are respectively $O_\eps(KB)$ and
+$\soft_\eps(KB)$, where
+\begin{equation}\label{eq:cost}
+ K=N+(D+1)s+no.
+\end{equation}
+With static active corruption one can instead take
+\[
+ K=N+s+no+(G+o)\min(n,\lambda+1).
+\]
+Both bounds include the generation and verification of all masks,
+triples and challenges.
+\end{theorem}
+
+\pa{When the improvement applies}
+For $b\ge c(n\log n+\lambda+\log N)$ with a sufficiently large constant
+$c$, we have $B=\Theta(b)$. For example, take $N$ polynomial in $n$,
+$\lambda=\Theta(n)$, $o=1$, and $N\ge (D+1)n$. Then the adaptive
+bound is $O_\eps(Nb)$ bits and $\soft_\eps(Nb)$ bit work, including
+the cost of checking additions. This family allows arbitrary wiring.
+Equivalently, at a fixed growing bit budget $b$, the sufficient
+party scale grows from order $\sqrt{b/\log b}$ to order $b/\log b$
+under these conditions.
+At $b=\Theta(n\log n)$ the $n^2\log n$ term alone in the parameter
+count of~\cite[Section~7.1]{BEP} costs a factor of order $n$.
+The comparison is to that sufficient parameter choice.
+It does not imply a lower bound on other protocols.
+
+For a long chain the term $Ds$ can dominate. The static bound works
+at arbitrary depth with the security-parameter overhead suppressed
+in~\cite[footnote~4]{BEP}. Electing a small committee to compute
+everything is a familiar alternative under static corruption
+\cite[Remark~1]{HPW}. It gives no protection if the adversary can
+subsequently corrupt the committee. The adaptive protocol uses all
+$n$ parties. Even its range checks allow the adversary to choose
+the corrupted recipients. Our field length also matches the order
+of the minimum total bit length of $n$ pairwise coprime nontrivial
+integer moduli, since their distinct prime divisors have product at
+least $(n+1)!$. This observation is specific to one CRT residue per
+party.
+
+\pa{Proof idea}
+Changing a secret by one field element need not change its integer
+representative by one. We choose the difference to vanish at the
+corrupted moduli and to be divisible by $(n-1)!$. This makes it
+possible to compensate for the change by modifying honest dealers'
+randomness. The same method preserves the entire integer that is
+opened when checking a multiplication. Preserving only its field
+residue could reveal information even in a run that aborts.
+
+\section{Integer interpolation}
+
+Number the parties from $0$ to $n-1$. Put $h=n-t$, $F=(n-1)!$ and
+$E_{ri}=i^r$ for $0\le r<h$, $0\le i<n$, with $0^0=1$.
+For $J$ of size $h$, $E_J$ denotes the restriction to its columns.
+
+\begin{lemma}[Common denominator]\label{lem:den}
+$M_J=F E_J^{-1}$ has integer entries for every $J$, and
+$\|M_J\|_\infty\le h F n^{h-1}$ in the maximum row-sum norm.
+In particular, for $P\ge1$ and $v\in(FP\Z)^h$,
+$E_J^{-1}v\in(P\Z)^h$. If $v$ is also zero modulo a prime $p>n$,
+the solution vanishes modulo $p$.
+\end{lemma}
+\begin{proof}
+Row $i$ of the inverse is the coefficient vector, in ascending
+order, of the polynomial
+\[
+ \prod_{j\in J\setminus\{i\}}\frac{X-j}{i-j}.
+\]
+Indeed, evaluating this polynomial at the nodes gives the $i$th unit
+vector. The absolute denominator divides $i!(n-1-i)!$, which divides
+$F$ by the binomial coefficient identity. The sum of the absolute
+numerator coefficients is at most $\prod_{j\ne i,\ j\in J}(1+j)
+\le n^{h-1}$. This proves even the row bound without the factor $h$.
+The last assertion follows since the determinant of $E_J$ is nonzero
+modulo $p$.
+\end{proof}
+
+The determinant used in the general masking lemma
+of~\cite[Sections~3.3--3.4]{BEP} contains differences for every pair
+of nodes. Each interpolation denominator involves only differences
+from one node. This distinction removes a factor of $n$ from the
+bit estimate.
+
+\begin{corollary}[Conditional masking]\label{cor:mask}
+Let $M,P$ be positive integers with $2M>P$. Let $U_r$ be uniform
+on $[-M,M)^h\cap(r+P\Z^h)$ for an integer vector $r$. If
+$\eta\in F\Z^h$ and $u=E_J^{-1}\eta$, then
+\[
+ \operatorname{SD}(E_JU_r+\eta,\ E_JU_{r+u})
+ \ \le\ \sum_{i=1}^h\frac{|u_i|+P}{2M-P}.
+\]
+\end{corollary}
+\begin{proof}
+By Lemma~\ref{lem:den}, $u$ is integral. Compare $U_r+u$ to
+$U_{r+u}$ coordinatewise. In one coordinate the two progressions
+lie in the same residue class, each has at least $\lfloor 2M/P\rfloor$
+points, and the larger loses at most $\ceil{|u_i|/P}$ points outside
+the intersection. Divide by its size, sum over the coordinates and
+apply $E_J$.
+\end{proof}
+
+This gives the corresponding version of~\cite[Lemma~3]{BEP} for
+the matrices used there. For nodes $1,\ldots,n$ the same argument
+uses $(i-1)!(n-i)!$ and the numerator bound $(n+1)^{h-1}$.
+If a field-preserving multiplier is wanted,
+$F\res{F^{-1}}$ is one modulo $p$ and forces divisibility by $F$.
+Our protocol instead arranges divisibility of the \emph{changes}
+in the proof. Those changes can depend on the execution, so the
+fixed-translation estimate alone would not suffice.
+
+\section{Checking bounded integers}
+
+\pa{Residues and openings}
+Set $L=2^B$. Choose $n$ distinct odd primes $\beta_i>n$ different
+from $p$, taking the first available ones. Write
+$c_0=\ceil{\log(1+\max_i\beta_i)}=O(\log(n+1))$ and take
+\[
+ w=\ceil{(256 B/n+c_0)/\eps},\qquad R=2^{tw}.
+\]
+Let $q_i$ be the largest power of $\beta_i$ at most $2^w$.
+For $A\subseteq[n]$ put $Q_A=\prod_{i\in A}q_i$ and $Q=Q_{[n]}$,
+where $[n]=\{0,\ldots,n-1\}$. For any $T$ of size at most $t$ and
+$H=[n]\setminus T$ we have
+\begin{equation}\label{eq:gap}
+ P:=Q_T\le R,\qquad Q_H>R L^{128},\qquad Q>R^2 L^{128}.
+\end{equation}
+Indeed $\log q_i>w-c_0$ and $n-2t>2\eps n$.
+All these integers have $O_\eps(B)$ bits, and a residue costs
+$O_\eps(B/n)$ bits.
+
+To distribute an integer $X$, send $X\bmod q_i$ privately to party
+$i$. The parties perform local arithmetic modulo their respective
+$q_i$. For arbitrary messages, define $X$ at $H$ to be the centered
+CRT representative of the residues at $H$. A receiver collecting all
+$n$ residues reconstructs the centered integer modulo $Q$. If this
+integer has absolute value at most $U<Q_H/2$, it is the unique
+such integer consistent with $H$. In particular, the receiver can
+check a bound without knowing $H$.
+
+At each checking step, parties broadcast one veto bit per party,
+aggregated over the whole step. A veto or missing vote means common
+abort before proceeding. A designated receiver uses the prescribed
+bound test and vetoes on failure. Use zero for an absent or malformed
+private message, including a field evaluation. An absent or malformed
+broadcast causes common abort. This also specifies behavior on
+malformed private channels prior to an abort. Honest senders store
+their own coordinates locally.
+
+\pa{Public challenges}
+The following implementation gives $k$ public bits with abort in
+constant rounds. Its useful guarantee applies to the joint event of
+acceptance and an unfavorable challenge. Put
+$\ell=\ceil{\log(n+1)}$ and work over $\F_{2^\ell}$. In parallel
+blocks each party sends the evaluations of an independent uniform
+polynomial of degree $<h$ at $n$ distinct nonzero points, one evaluation
+per recipient. Fix all private deliveries, including defaults, before
+any sum is broadcast. Each recipient then broadcasts the sum of its
+received evaluations. Reject unless each vector is an evaluation word of
+degree $<h$. Concatenate the first $h-t$ coefficients of the decoded
+polynomials in a fixed binary basis and truncate to $k$ bits. Use
+$\ceil{k/((h-t)\ell)}$ blocks.
+
+Fix $T$ with $|T|\le t$ in advance and stop at any attempted corruption outside $T$.
+Choose one dealer in $H$. Fix all tapes except this dealer's fresh
+polynomials for the call. This fixes the preceding history, including
+the data and pads being tested. Also fix the evaluations of the fresh
+polynomials at the points in $T$, adding distinct nonzero points
+to bring the count to $t$. This information fixes every other
+contribution at $h$ chosen recipients in $H$ up to the first sum
+broadcast. In particular even a recipient in $T$ corrupted during
+private delivery can reveal only a fixed evaluation. A request
+outside $T$ before that broadcast can end the trial.
+
+The first $h-t$ coefficients in each block remain independent and
+uniform. For any choice of them the last $t$ coefficients are
+uniquely determined by the fixed evaluations, since their matrix is
+a Vandermonde matrix times an invertible diagonal on nonzero points.
+Interpolating the aggregate at the chosen $h$ recipients thus gives
+these low coefficients plus a fixed offset. We have left the private
+evaluations at the other points unfixed. Concatenation and truncation
+give a uniform candidate. Any accepted broadcast must give this
+candidate. A rushing veto can bias the conditional distribution on
+acceptance, but cannot increase the probability of acceptance with
+a candidate in a prescribed set. For efficiency, if the binary field is not
+supplied, enumerate monic binary polynomials of degree $\ell$ and
+use the usual Frobenius irreducibility test.
+
+\pa{Checking an entire vector}
+A dealer can distribute arbitrary residues. To bound their common
+integer on $H$ we test linear combinations after the data and any
+pads have been distributed. Each block contains $m=s$ integers
+$X_j$, padded with zeros. Put $r=4s$. Draw $m+r-1$ public bits
+$c_0',\ldots,c_{m+r-2}'$ and use the same bits for every block in
+this call. The check for row $i\in[r]$ is an opening to party
+$i\bmod n$ of
+\begin{equation}\label{eq:windows}
+ Y_i=Z_i+\sum_{j=0}^{m-1} c'_{i+m-1-j}X_j .
+\end{equation}
+Here the $Z_i$ are pads fixed before the challenge, possibly zero.
+The receiver requires $|Y_i|\le U$ with $U<Q_H/2$.
+At least $h\lfloor r/n\rfloor\ge s$ rows have receivers in $H$.
+
+\begin{lemma}[Overlapping tests]\label{lem:window}
+Fix the residues of a block and its pads on $H$. If some centered
+$X_j$ at $H$ satisfies $|X_j|>2^{m+1}U$, the probability that all
+the checks by $H$ pass is at most $2^{-a}$, where $a$ is the number
+of rows assigned to $H$. This holds for arbitrary fixed pads.
+\end{lemma}
+\begin{proof}
+Choose $j$ with $|X_j|>2U+\sum_{k<j}|X_k|$. If no such index
+exists, the quantity $2U+\sum_{k<j}|X_k|$ can at most double at
+each step, contrary to the hypothesis. For an honest row $i$, fix all
+seed bits preceding position $i+m-1-j$. Among successful completions
+the bit in that position is forced. Otherwise subtract two accepted
+openings. Terms $k>j$ cancel and the pads cancel. Modulo $Q_H$, this
+expresses $\pm X_j$ as the difference of two numbers of magnitude at
+most $U$, plus terms of total magnitude at most $\sum_{k<j}|X_k|$.
+This contradicts the minimal absolute value of the centered lift.
+The $a$ forced positions are distinct. Deleting them is injective on
+successful seeds, by taking the first position where two seeds differ.
+\end{proof}
+
+If several blocks are bad, apply the lemma to the first fixed bad
+block. Thus sharing the seed across blocks is harmless. The row
+sums are coefficients of a convolution over each local ring.
+
+\pa{Distributed randomness}
+Write $\boxx M=[-M,M)\cap\Z$. To generate $h$ shared masks at
+scale $M$, each party $j$ samples $u_j$ uniformly from $\boxx M$
+and distributes it. At every holder apply $E$ to the $n$ received
+coordinates. Denote the resulting vector by $Eu$. This notation
+specifies local operations even when a corrupt dealer sends
+inconsistent values. Repeat in independent groups of $h$, discarding
+unused entries. As $\|E\|_\infty\le L$, honest generation has
+magnitude at most $LM$.
+
+We use two versions of the range check.
+\begin{itemize}
+\item For private data of honest magnitude at most $R L^a$, use
+fresh pads $Z$ generated as above at scale $R L^{a+4}$, one per row
+and block. Use threshold $U=R L^{a+6}$. On a successful sound check,
+each integer is bounded by $R L^{a+8}$. The pads themselves need no
+check. They are used only in~\eqref{eq:windows}, and soundness allows
+arbitrary pads.
+\item For the king's reductions use zero pads and $U=L^2$. An honest
+reduction has magnitude $<p$. The resulting bound is $L^4$.
+These reductions will be identical across the executions compared
+in the privacy proof.
+\end{itemize}
+Both thresholds ensure perfect completeness since $m\le L$.
+The private check is applied to the \emph{outputs} of $E$.
+This permits batching across dealers and will allow us to shift
+every check pad by a prescribed multiple of $FP$.
+
+\pa{Checking field zeros}
+For $h$ bounded shared integers $W$, compute $E^\top W$ locally, pad
+the last input group with zeros, and open coordinate $i$ to party
+$i$. The receiver requires magnitude at most $R L^{40}$ and residue
+zero modulo $p$. We use this check only for $|W_j|\le R L^{35}$, so
+honest sums fit. If accepted, any $h$ honest evaluations vanish in
+$\F_p$. They determine the polynomial, so $W=0\bmod p$ componentwise.
+This check reveals integers to its recipients. We prove privacy
+specifically for the two ways we use it.
+
+\section{The protocol}
+
+Use one designated king throughout. A gate has two factors $X,Y$.
+For multiplication use the two incoming wires. For addition or
+subtraction use their local sum or difference and the public constant
+$1$. A scalar multiplication uses the scalar as a factor. Append
+one copy gate $X\cdot1$ for \emph{each} output, with no further uses.
+Thus there are $g=G+o$ gates to verify. This normalization bounds
+integer growth even along a long chain of doublings. We pay for the
+linear gates. There is no transformation of the wiring into parallel
+copies of a smaller circuit.
+
+\pa{Preprocessing}
+For each gate prepare one pair $(U,V)$ of shared masks. In groups
+of $h$, dealers distribute
+\[
+ u_j\ \leftarrow\ \boxx{R L^5},\qquad
+ v_j=u_j+p w_j,\qquad w_j\ \leftarrow\ \boxx{R^2 L^{64}},
+ \qquad (U,V)=(Eu,Ev).
+\]
+All draws are independent unless a dependency is shown. Only $u_j,v_j$
+are distributed. For each gate also prepare two independent shared
+integers $A,B'$ by the mask generation procedure at scale $R L^{14}$,
+and a second pair $(U_*,V_*)$ for multiplying these two integers.
+The second pair uses scale $R L^{14}$ for $u_j$ and the same scale
+as before for $w_j$. All groups are independent.
+
+Privately range-check $U$ with $a=7$ and $A,B',U_*$ with $a=16$.
+Large components $V,V_*$ are never used as bounded data. Their
+only use is in the next operation.
+
+\pa{Reduction}
+For factors $X,Y$ and a pair $(U,V)$, each holder sends its residue
+of $XY+V$ to the king. The king takes the centered CRT modulo $Q$,
+reduces it modulo $p$ to a centered integer $d_0$, and sends
+$d_0\bmod q_i$ to holder $i$. Check the returned coordinates with
+the unpadded range test. If it passes, set
+\begin{equation}\label{eq:reduce}
+ Z=d_0-U.
+\end{equation}
+Here and below an equation on shared values specifies operations
+on local residues. On an adversarial execution $d_0$ refers to the
+integer determined by the honest holders. It need not equal the
+intended reduction.
+
+Apply this operation offline to $A,B'$ with $(U_*,V_*)$, obtaining
+$C_*$. Finish all triples $(A,B',C_*)$ before drawing the verification
+challenge. Range-check the returned reductions in a single call.
+
+\pa{Inputs and circuit evaluation}
+A party with input $x$ distributes $\res x+p\xi$ with
+$\xi\leftarrow\boxx{R L^5}$, where $\res x$ is the centered
+representative. Check all inputs together with the private test at
+$a=7$. Acceptance closes the input phase. Evaluate each layer by
+reduction, using a fresh pair per gate.
+Complete the unpadded check for the entire layer before using any
+returned values as inputs to later gates.
+
+\pa{Verification}
+After the last layer, draw one public $s$-bit challenge $\alpha$
+and regard it as an integer in $[0,2^s)$. For every gate compute
+\begin{equation}\label{eq:de}
+ S_x=\alpha X-A,\qquad S_y=Y-B'.
+\end{equation}
+Send residues of both integers to the king, who reconstructs and
+redistributes their centered reductions $d,e$ modulo $p$ as in the
+reduction step. Test $d,e$ together for range. Then use the field-zero
+check on all $S_x-d,S_y-e$. Complete the veto step before proceeding.
+Finally apply the field-zero check to all
+\begin{equation}\label{eq:sac}
+ W=de+dB'+eA+C_*-\alpha Z.
+\end{equation}
+In particular no one opens a check involving $W$ until the returned
+$d,e$ have passed both checks. The preliminary differences and $W$
+will each be preserved as integers in the simulation.
+
+\pa{Output}
+Each holder broadcasts its residue of each terminal wire. Reconstruct
+every centered CRT integer, abort on any malformed broadcast or
+magnitude above $R L^{18}$, and return its reduction modulo $p$.
+Broadcast makes the decision common. The distinct terminal gates
+allow the simulator to adjust each released integer separately.
+
+\begin{lemma}[Bounds and correctness]\label{lem:corr}
+All honest executions return the specified result. For fixed $T$
+and its complement $H$, except with probability at most
+$(D+10)2^{-s}$ before corruption outside $T$, all accepted range
+checks give their stated bounds on $H$, and reaching release implies
+that every circuit gate is correct modulo $p$ on $H$.
+\end{lemma}
+\begin{proof}
+At each range test apply Lemma~\ref{lem:window} to the first bad
+block fixed before the fresh seed. The private checks in preprocessing
+can be batched by scale. The total number of calls is at most $D+8$.
+On a sound prefix the following are upper bounds on absolute values
+at $H$. All follow by substitution, using $p,2^s,n\le L$.
+\begin{center}
+\begin{tabular}{@{}lc@{}}
+\toprule
+Integer & Upper bound\\
+\midrule
+Input and $U$ & $R L^{15}$\\
+$A,B',U_*$ & $R L^{24}$\\
+$d_0,d,e$ and the reduction for $C_*$ & $L^4$\\
+$Z$, including terminal wires & $R L^{16}$\\
+$X,Y$ after a possible local addition & $R L^{18}$\\
+$C_*,S_x,S_y$ & $R L^{25}$\\
+$S_x-d,S_y-e,W$ & $R L^{31}$\\
+\bottomrule
+\end{tabular}
+\end{center}
+These bounds justify ordinary integer arithmetic on the small values
+by~\eqref{eq:gap}. When all parties follow the protocol, the large
+components have magnitude at most $R^2 L^{67}$ and the products
+at most $R^2 L^{48}$. Their sums fit modulo $Q$. Then
+$U=V\bmod p$ and likewise for the auxiliary pair, so every reduction
+is correct. The threshold choices ensure that no honest check rejects.
+
+For malicious behavior, the zero checks on the differences imply
+$d=\alpha X-A$ and $e=Y-B'$ in the field. Substitution yields
+\begin{equation}\label{eq:err}
+ W=(C_*-AB')-\alpha(Z-XY)\pmod p.
+\end{equation}
+Both errors are fixed before the challenge, even if the large
+components were arbitrary or a reconstruction wrapped. For the first
+incorrect gate there is at most one passing challenge, with probability
+at most $2^{-s}$. If the checks pass and the gates are correct, the
+broadcast bound and~\eqref{eq:gap} force any accepted output to agree
+with the terminal wires on $H$.
+\end{proof}
+
+\section{Privacy by translating random tapes}
+
+We first give a deterministic change of variables for an execution
+prefix. It permits changes to earlier randomness using information
+available at the \emph{end} of the prefix. The actual parties never
+make such changes. The simulator uses them to explain past messages
+without rewinding the adversary.
+
+\pa{Which data must be preserved}
+Fix $T$ of size at most $t$ containing all parties corrupted so far. Write $H=[n]\setminus
+T$, $P=Q_T$, and choose the first $h$ indices $J$ of $H$.
+For a field difference $a$ define
+\begin{equation}\label{eq:lift}
+ \ell_T(a)=FP\,\res{(FP)^{-1}a}.
+\end{equation}
+The inverse is in $\F_p$. This is an odd function, congruent to $a$
+modulo $p$, zero modulo $P$, and of magnitude at most $RL/2$ since $Fp\le L$.
+Write $\Delta$ for the new integer minus the old one. We change
+inputs only outside $T$. All messages incident to $T$, all public
+messages and the complete states at $T$ must be preserved. Thus we
+also preserve the observations of an adversary who corrupts only
+a subset of $T$ during the prefix.
+
+\pa{Programmed output}
+An auxiliary execution may have dummy inputs outside $T$. At
+release let $y_0$ be the result of clear evaluation on these inputs
+with the replacements recorded at the input deadline. Here soundness includes the accepted input
+bound on the set of recipients still honest at the input deadline.
+On such a prefix each recorded replacement has the same small lift
+on $H$, so after successful verification $y_0$ is the vector
+computed modulo $p$ on $H$. Let $y$ be
+the desired public result on the original inputs with these same
+replacements. For the release vector only, simulated senders add
+\[
+ \rho=\ell_S(y-y_0)
+\]
+to the terminal wires, where $T\subseteq S$ and $|S|\le t$.
+Each simulated recipient uses the resulting broadcast vector,
+including its own entry. At the current set use $S=T$, and after a
+disclosure use the new set. In the real execution $y_0=y$ and
+$\rho=0$. Each correction for either execution is therefore
+divisible by $FP$, has magnitude at most $RL/2$ and has residue
+$y-y_0$ for the corresponding $y_0$. In particular the difference
+of the two corrections has magnitude at most $RL$.
+
+\begin{lemma}[Change of inputs]\label{lem:translate}
+Consider a prefix with the conclusions of Lemma~\ref{lem:corr} for
+completed checks, including the input bound on the then-honest
+set if the input phase closed. Require correctness of the circuit
+only if verification has passed. For fixed old and new inputs and the
+specified output corrections, there is an injective change of the
+honest random tapes outside $T$ preserving the stated observations.
+The change is defined whenever the modified draws remain in their
+sampling intervals. Each displacement is at most $L^{-1}$ times
+the radius of its interval. The construction and its inverse take
+polynomial time.
+\end{lemma}
+\begin{proof}
+We give the changes first on shared integers, then on the dealers'
+coins. Whenever a shared vector $Eu$ is to change by a multiple
+$\eta$ of $FP$ coordinatewise, change its dealer inputs on $J$ by
+$E_J^{-1}\eta$ and leave all other dealer inputs fixed. This changes
+the required residues on $H$ and preserves every residue sent to $T$,
+by Lemma~\ref{lem:den}. Use zero changes on unused coordinates.
+The row norms of $E$ and $E_J^{-1}$ are bounded by $L$ and $L^2$
+respectively.
+
+\pa{Circuit wires}
+Change an honest input representative by $\ell_T(x'-x)$. The change
+to $\xi$ is the difference between this shift and the change to the
+centered input, divided by $p$. All input submissions by $T$ remain
+fixed. Proceed in topological order. For every gate whose masked
+product has been sent, keep the king's view and reply fixed by
+requesting
+\begin{equation}\label{eq:shift}
+ \Delta V=-\Delta(XY),\qquad
+ \Delta Z=\ell_T\bigl(\Delta(XY)\bmod p\bigr),\qquad
+ \Delta U=-\Delta Z .
+\end{equation}
+The prescription for $Z$ is the change that will occur if the reply
+is used. It does not require knowing that reply. When release has
+begun, replace $\Delta Z$ at each terminal gate by $\rho-\rho'$.
+This has the same field residue by gate correctness and the common
+target $y$. It preserves the broadcast integer exactly. No other
+gate uses this terminal wire.
+
+Every wire difference is a multiple of $FP$ by induction. Indeed,
+the input differences have this property, local additions preserve
+it, and the two prescriptions for $\Delta Z$ both enforce it. In
+particular, $\Delta(XY)$ is too. On $H$ the masked product
+residues remain exactly fixed. Hence the same messages from $T$
+lead to the same reply by an honest king, even when the reconstructed
+integer is unrelated to the true product. A corrupt king sees the
+same messages and sends the same replies. This argument applies
+also if the reply later fails its range check.
+
+
+\pa{Auxiliary products}
+If the challenge has been delivered, set
+\[
+ \Delta A=\alpha\Delta X,\qquad \Delta B'=\Delta Y .
+\]
+These changes preserve both integers in~\eqref{eq:de}. In particular
+$d,e$ are unchanged, as are the first field-zero tests, even in an
+aborting run. If those tests pass, take
+\begin{equation}\label{eq:shiftc}
+ \Delta C_*=\alpha\Delta Z-d\Delta B'-e\Delta A.
+\end{equation}
+This makes the change of~\eqref{eq:sac} exactly zero over the
+integers. The change also satisfies
+\[
+ \Delta C_*\equiv \Delta(AB')\pmod p.
+\]
+Indeed, substituting $d=\alpha X-A$ and $e=Y-B'$ in the field
+leaves $A\Delta Y+B'\alpha\Delta X+\alpha\Delta X\Delta Y$.
+Here~\eqref{eq:shift} ensures $\Delta Z\equiv\Delta(XY)$ even
+when the original gate was wrong. If the first zero tests have
+yet to pass, choose $\Delta C_*=\ell_T(\Delta(AB')\bmod p)$.
+Before delivery of $\alpha$ set all auxiliary shifts to zero.
+In all cases take
+\[
+ \Delta V_*=-\Delta(AB'),\qquad \Delta U_*=-\Delta C_*.
+\]
+Thus the earlier reconstruction of the auxiliary product is unchanged.
+Choosing~\eqref{eq:shiftc} is important. Simply using a small lift
+of the field difference at this step could change the integer seen
+by a recipient of the last test.
+
+\pa{Implementing the changes}
+For either type of pair, use the rows of $E_J^{-1}$ to solve for
+$\Delta u$ and $\Delta v$ from $\Delta U,\Delta V$. All requested
+vectors are multiples of $FP$, and $\Delta V-\Delta U$ vanishes
+modulo $p$. Lemma~\ref{lem:den} makes
+$\Delta w=(\Delta v-\Delta u)/p$ an integer. In particular both
+distributions to the parties in $T$ are unchanged. The same linear
+solve realizes the shifts of $A,B'$.
+
+For every private range test that has reached its opening step,
+let $C$ denote the matrix in~\eqref{eq:windows} and $X^{\rm test}$
+the vector tested. Request $\Delta Z^{\rm pad}=-C\Delta X^{\rm test}$
+for its fresh pads. These are multiples of $FP$, so the solve
+applies again. This keeps the actual row residues fixed even if a
+corrupt dealer chose an arbitrary pad. Every unpadded test has
+unchanged data. All votes, including failures, therefore have
+the same causes. For an unfinished prefix, unused positions in
+a batch receive zero requested changes. A pad not yet opened needs
+no change. Once a simultaneous sending step begins, apply its rule
+to the entire fixed vector. Nothing requires any later challenge
+or any later adversarial message.
+
+\pa{Size and reversibility}
+We have $Fp\le L$, so $|\ell_T|\le RL/2$. All wire changes are
+bounded by $RL$, and both factor changes by $2RL$. The auxiliary
+factor changes are bounded by $R L^3$. Equation~\eqref{eq:shiftc}
+has magnitude at most $R L^9$. The preceding bounds and the row norms
+give the following loose estimates, including the last, possibly
+partial, group in each solve.
+\begin{center}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Draw & Radius & Maximum displacement\\
+\midrule
+Input $\xi$ and ordinary $u_j$ & $R L^5$ & $R L^3$\\
+Dealers for $A,B'$ and auxiliary $u_j$ & $R L^{14}$ & $R L^{11}$\\
+Either $w_j$ & $R^2 L^{64}$ & $R^2 L^{54}$\\
+Private test pad dealer at level $a$ & $R L^{a+4}$ & $R L^{a+3}$\\
+\bottomrule
+\end{tabular}
+\end{center}
+For example, both products before and after translation have magnitude
+at most $R^2 L^{50}$. A test changes each data coordinate by at most
+$R L^a$, the convolution adds at most $s$ terms and the inverse
+contributes at most $L^2$. The gaps in~\eqref{eq:gap} ensure that
+the small representatives plus their changes remain centered whenever
+they are used as integers. Large values and unchecked test pads need
+only satisfy residue identities.
+
+To invert the map, exchange the inputs and corrections, keeping
+the same $T,J$ and prefix endpoint. The wire shifts reverse by
+induction because $\ell_T$ is odd and the king replies are fixed.
+The auxiliary shifts reverse with the same $\alpha,d,e$ and the
+same branch of~\eqref{eq:shiftc}. Every remaining change is a linear
+solve or an integer difference, hence reverses too. This proves
+injectivity even though the translation can depend on the coins
+it changes. Only the forward execution needs the original bounds
+for this inverse argument. The inverse uses the same centered lifts
+and the recorded branch, without testing a second size hypothesis.
+\end{proof}
+
+\section{Simulation and statistical error}\label{sec:sim}
+
+\pa{A fixed corrupt set}
+Run the protocol with the true inputs at corrupted parties and zero
+inputs elsewhere. Abort if an input check fails. On acceptance, use
+the messages from each corrupt input dealer to the honest parties
+to extract its centered integer and reduce modulo $p$. Submit these
+effective inputs to the ideal computation. After verification succeeds and before fixing the first
+release vector, obtain the public result from the ideal computation.
+Use the latest set of corruptions at commitment to compute the
+programmed output above. Corrupt broadcasts at release can
+still cause an abort. A successful broadcast must give the programmed
+answer, since the shifted honest integer fits~\eqref{eq:gap} and the
+release threshold. When verification has a false acceptance we
+charge the entire event as an error.
+
+\pa{Adding a corruption}
+We give details because a fixed-set privacy statement alone need
+not give an efficient adaptive simulator. Presample independent
+tapes for all roles, retaining unused entries. The simulator
+maintains an execution with the actual original inputs of parties
+already corrupted, zero elsewhere, and the actual adversarial
+deliveries. It extracts replacements precisely when the input range
+check passes, using the recipients still honest at that time. This
+timing matters. Before acceptance, a malformed submission can have
+a different centered lift on a smaller set of recipients. After
+acceptance the extracted lift is small and remains unique on every
+later honest set. If a dealer sent honestly before being corrupted,
+extraction gives that dealer's actual input.
+
+On a request for party $j\notin T$, obtain its original input,
+set $T'=T\cup\{j\}$, and change that one dummy input to its actual
+value. Apply Lemma~\ref{lem:translate} to the prefix ending just
+before answering the request, using the \emph{old} $T$. In particular
+$j$ is still an honest participant in this change of tapes.
+Recompute the affected honest states from the private messages
+and the recorded actions of the adversary. Give $j$'s new state to
+the adversary and continue with $T'$. This uses only the history
+already available. A request before the input round can be handled
+by simply changing the pending input.
+
+After release starts, use $\rho=\ell_T(y-y_0)$ for the old execution
+and $\rho'=\ell_{T'}(y-y_0')$ for the new one. Compute $y_0'$ by
+evaluating the circuit on the new dummy assignment and the same
+recorded replacements. A replacement for a corrupt dealer is unchanged
+because its messages are fixed. On an accepted sound prefix the small
+integer determined at input acceptance remains the same on any remaining
+honest subset of size at least $h$, by~\eqref{eq:gap}. Both
+corrections are multiples of $FQ_T$. The old broadcasts are therefore
+preserved, and the correction at the newly exposed party vanishes
+modulo $q_j$. This covers requests after output, including a release
+veto. During a sending step already fixed at the time of corruption,
+the simulator preserves public sends and every send incident to
+the old set, including sends in transit. It recomputes the new
+party's whole state, including its own fixed sends. After commitment
+of the release vector every entry of that vector stays fixed.
+
+\pa{Counting argument}
+Fix the adversary's coins and the original input vector. For each
+$T$ of size at most $t$ define a reference experiment by running from the beginning with
+the true inputs on $T$, zeros off $T$, and stopping at a request
+outside $T$. The adversary makes its usual online choices. A party in
+$T$ acts honestly until its corruption. At the input deadline use
+the actual set of corruptions so far to record replacements. At
+release use the correction
+for $T$, with the actual ideal answer determined by the original
+inputs and the recorded replacements. The correction is computed
+only after the last check. Consequently Lemma~\ref{lem:corr} applies
+to each reference experiment. In particular its probability statement
+does not condition on $T$ being the set selected by the adversary.
+
+\pa{Records used for replay}
+For the proof, retain an enlarged record. In addition to the
+adversary's view, retain the vectors of residues used for openings to
+the king or a check recipient, the king's replies, the public
+broadcasts and the ideal result once obtained. On the real side
+append the same clear evaluation at this point for the comparison.
+Private mask distributions to honest holders stay hidden even when
+a holder is also the king. At disclosure include that
+party's complete presampled tape, even its unused entries.
+The enlarged record excludes the hidden
+dealers' coins and unreduced private arithmetic. Project it to the actual view and
+honest outputs at the end.
+
+Here is how the record fixes the arithmetic for one change. Use the
+old $H$ as the set of dealers for the moment calculation. For each
+small mask row write its value as the contribution from $H$ plus
+an offset. The offset is the centered CRT lift on $H$ of the
+\emph{aggregate} contribution from $T$. The latter residues are
+known even for a party that acted honestly before disclosure.
+For a checked row the total and the contribution from $H$ have
+magnitude at most $RL^{24}$ and $RL^{15}$, respectively. Their
+difference lies inside the centered interval on $H$, proving
+the decomposition over $\Z$. The same offset works after the
+change by the displacement bounds. Large masks and pads require
+only congruences. For a replaced input subtract its unchanged
+nominal input sharing, including its unused quotient coin, from
+the recorded lift to obtain the fixed offset. These choices allow
+both passes to use the same schedule, even if the king is honest
+and its private replies are invisible to the adversary. When
+verification passes, a terminal product agrees in the field with
+the corresponding clear output. The correction can thus use that
+product in place of the clear output. The change preserves gate
+correctness by induction, so this holds in both passes.
+
+\pa{Injection at a cut}
+At any prefix of the simulation after successful changes, the
+maintained tapes and history agree with the reference experiment
+for the current $T$ up to that point. For fixed $T$ and a specified
+checkpoint, the map from initial tapes reaching it to those reference
+tapes is injective. Replay the reference execution to recover the
+corruption order and the prefixes immediately before each disclosure.
+Undo the last change on its prefix with the old set, then repeat in
+reverse order. The original inputs and adversary coins are fixed in
+this counting argument. Later changes preserved every disclosure
+already made. Unused tape entries were retained, so this recovers
+the entire initial tape. At the instant of a new disclosure,
+the adjusted prefix is the reference prefix for $T'$ because
+the new input was changed from the start, the previous observations
+were preserved and the newly disclosed state was recomputed.
+The same inversion applies at a first bad checkpoint, before
+making any change that needs its validity.
+
+The simulator checks the bound after each accepted range call
+and the gate equations at successful verification. Immediately
+after a change it rechecks all completed conclusions on the new
+honest set, before answering the request. The argument up to this
+point uses the bounds on the \emph{old} set. Indeed every small
+value needed to replay an accepted step, plus its displacement,
+has magnitude below $RL^{40}<Q_{H'}/2$ for the new honest set
+$H'$. Its residues there determine exactly the translated integer,
+even when it exceeds the nominal bound that is about to be
+rechecked. Opened rows and verification messages agree by their
+residue equations. No smallness claim about a large mask or
+unchecked pad is needed. Thus inversion works through the change
+entering a first failed recheck.
+
+A failed recheck or an out-of-interval change is internal to the
+simulator. In that case use zero for outstanding replacements if
+necessary, take the available abort option and answer further
+disclosures with fixed records of the prescribed format. Retain
+any output already delivered. This makes the experiment total
+without exposing a special failure signal.
+
+Group observations into segments ending just before each disclosure,
+with a final segment for completion and empty segments as needed.
+For counting, charge a tape at the start of a segment if the reference
+experiment for its current $T$ has any false acceptance on $H$
+before leaving $T$. This may charge a future event. The simulator
+itself uses only completed checks. An accepted check or a recheck
+that first fails within this segment is covered by the charge.
+At each of at most $t+1$ cuts the earlier injection applies to
+all tapes uncharged until then. For fixed $T$ the union of the
+bad trials has probability at most $(D+10)2^{-s}$ by
+Lemma~\ref{lem:corr}. Taking the union over sets and cuts gives
+the convenient upper bound
+\begin{equation}\label{eq:bad}
+ 2^n(n+1)(D+10)^2\,2^{-s}.
+\end{equation}
+In particular, an uncharged run satisfied the input bound on the
+actual honest set at the deadline. Later changes preserve the
+submitted residues of every dealer already corrupt at that time.
+Thus uniqueness on smaller sets continues to apply to the recorded
+replacements. No conditioning on the corruption pattern is involved.
+
+At the same cuts charge any tape with a draw among the first
+or last $M/L$ integers of its sampling interval of radius $M$. One change
+then fits on every uncharged tape. There are at most
+$2^{12}(N+s)^2$ integer draws. Indeed the four private lists
+(inputs, ordinary masks, auxiliary factors and auxiliary low masks)
+have at most $I+4g$ entries in all, and use at most
+$4(I+4g+4s)$ pads. A vector of length $u$ needs at most $2u+n$
+dealer draws per component type. Counting input coins, four
+components of double masks, two auxiliary factors and the pads
+gives at most $44(N+s)$ draws. Since $L$ divides each $M$, the
+two ends have combined mass $1/L$. Apply the same injection
+and $2^n(t+1)\le 2^{2n}$ to bound the boundary charge by
+\[
+ 2^{13}(N+s)^2(n+2)\,2^{-(B-2n)}.
+\]
+Here $B-2n\ge 2s$. Using $D+10\le4(N+2)$,
+$n+2\le2^n$, and $(N+s)^2\le4\cdot2^s$ gives a sum with
+\eqref{eq:bad} at most $2^{-\lambda-1}$.
+
+Finally, on a good simulated run, change all remaining dummy inputs
+to their true values using the final $T$, and replace the output
+correction by zero. If release was never reached no correction is
+needed. This gives an actual real execution with the same view and
+honest outputs. Its tape determines the final $T$ and the adversary's
+actions. Undo this last change and then the earlier ones as above.
+We have an injection from good simulator tapes into real tapes
+of the same probability, since every draw is uniform on a fixed
+finite set. Matching that mass proves the statistical distance
+claim for fixed adversary coins. Project the enlarged record to
+the joint view and honest outputs and average over the coins to
+obtain the same bound. This argument neither rewinds the adversary
+nor samples from a distribution conditioned on a successful run.
+
+
+\section{Cost and the static variant}
+
+\pa{Communication}
+One dealer distribution costs at most $nw=O_\eps(B)$ bits in total.
+An opening to one party costs the same, as does a reply sent as
+one residue per holder. In particular, for each reduction the
+traffic towards the king and the traffic away from it are each
+$O_\eps(B)$. The auxiliary product costs one more reduction, and
+verification uses two more reconstructions and replies. Each
+field-zero check has $n$ openings per $h$ entries. Each vector of
+distributed masks uses $n$ distributions per $h$ entries, with
+constant multiplicity for double masks. The input phase costs one
+distribution per input in addition to its checks.
+
+For a list of $u$ entries the range test has $4s\ceil{u/s}$ openings
+and at most this many pads. There is one seed per call. A public
+challenge of $k=O(s)$ bits takes
+\[
+ O\left(n^2\ell\ceil{\frac{k}{(n-2t)\ell}}\right)
+ =O_\eps(n^2\log(n+1)+nk)=O_\eps(sB)
+\]
+bits, counting both private sends and public deliveries.
+Vetoes cost $O(n^2)$ bits per stage. There are constantly many
+calls outside evaluation and one per layer inside. Preprocessing
+therefore uses $O_\eps((g+s)B)$ bits. The inputs, circuit and
+verification together use $O_\eps((I+g+(D+1)s)B)$ more, and
+release uses $O_\eps(noB)$. The checks have constant round count
+per stage, proving the communication and round bounds.
+
+\pa{Bit work}
+Products, reductions and CRT conversion by product and remainder
+trees have quasilinear bit cost in their total length. Each holder
+can compute the range test by polynomial multiplication. For $E$
+the required moments are the first $h$ coefficients of
+\[
+ \sum_{j=0}^{n-1}\frac{u_j}{1-jz}.
+\]
+Use a balanced tree to add the fractions, then invert the denominator
+as a truncated series. Its constant term is one. For $E^\top$
+use multipoint evaluation with monic divisors. Both algorithms
+work over $\Z/q_i\Z$. One can multiply length-$k$ polynomials
+by integer multiplication with $O(w+\log(k+1))$ bits per coefficient
+before reduction. Thus a length-$k$ block at a holder costs
+$\soft(k w)$ bit operations for $k=O(s+n)$. The $n$ holders together
+pay $\soft_\eps(kB)$. The same accounting, with fast polynomial
+interpolation over the binary field, covers producing and checking
+coins. One-time public parameters can be built by sieving up to the
+first $n$ available primes, powering, and building CRT trees.
+Even rebuilding the public parameters at every party fits the
+$\soft_\eps(sB)$ setup budget. Public field constants can be
+compiled to residue vectors in $\soft_\eps(B)$ work per constant.
+This proves the work bound in~\eqref{eq:cost}.
+
+\pa{Static corruption and arbitrary depth}
+For a fixed corrupt set, replace only the per-layer unpadded checks
+of the king's online replies by the following check. Before evaluation
+draw a public list of $a=4(\lambda+4)$ reviewers, or use every party
+if $a\ge n$. Each draw reduces a fresh uniform $\ceil{\log(4n)}$-bit
+integer modulo $n$. The chance of a corrupt reviewer is at most
+$t(1/n+1/(4n))\le5/8$. The cost of drawing the list once is
+$O_\eps(sB)$ since $a\log(4n)=O(n\log(n+1))$ when sampled.
+The probability of reaching evaluation with no honest reviewer is
+at most $(5/8)^a<2^{-\lambda-1}$.
+
+For each reply each holder sends the received coordinate to every
+listed reviewer. Each reviewer reconstructs the full CRT and
+requires magnitude $<p$. Only the listed reviewers need broadcast
+a veto bit for these checks, once per layer. With an honest reviewer
+the check enforces a stronger bound than the unpadded test. All
+these messages are preserved because the original replies are
+unchanged. The price is $O_\eps(\min(n,\lambda+1)B)$ per gate,
+with no $sB$ charge per layer. Empty layers are removed. This
+establishes the second bound of Theorem~\ref{thm}. A public list
+cannot justify the same argument for adaptive corruption.
+
+\section{Conclusion and Open Questions}
+The interpolation denominators allow an active CRT protocol to use
+prime fields on the same bit scale as the adaptive passive construction
+of Hegde, Pham and Wang. The range test and the translation of the
+auxiliary product make the integer openings compatible with this
+saving.
+
+Can the adaptive protocol dispense with the additive $Ds$ term while
+retaining linear communication and quasilinear bit work? Can one
+handle small prime factors of a composite secret modulus, for which
+the lift in~\eqref{eq:lift} need not exist?
+
+\begin{thebibliography}{9}
+\bibitem{BEP}
+A.~Bienstock, D.~Escudero and A.~Polychroniadou.
+\emph{Actively Secure MPC with $O(|C|)$ Computation and Communication
+via CRT}. CRYPTO 2026.
+\href{https://eprint.iacr.org/2026/1270}{IACR ePrint 2026/1270}.
+\bibitem{GJMW}
+S.~Garg, A.~Jain, P.~Mukherjee and M.~Wang.
+\emph{Scalable Multiparty Computation from Non-linear Secret Sharing}.
+CRYPTO 2024, pp.~384--417.
+\href{https://doi.org/10.1007/978-3-031-68397-8_12}{Springer}.
+\bibitem{HPW}
+A.~Hegde, P.~V.~L.~Pham and M.~Wang.
+\emph{Multiparty Computation with Minimal Overhead without Circuit
+Transformation}. CRYPTO 2026.
+\href{https://eprint.iacr.org/2026/2891}{IACR ePrint 2026/2891}.
+\end{thebibliography}
+
+\clearpage
+\appendix
+\section{Formal verification}\label{sec:lean}
+\small\raggedright
+Lean 4.36.0 and Mathlib \texttt{fc4f59e577fe} check the results
+below. All names omit the prefix \texttt{CRTActive}. The main
+theorem is \texttt{Protocol.Experiment.security}.
+
+\pa{Arithmetic}
+For $S\subseteq\{0,\ldots,m\}$ and $k<|S|$, theorems
+\texttt{clears}, \texttt{scaledInverse}, \texttt{coefficientBound}
+and \texttt{liftVector} prove the factorial denominator, the integer
+inverse identity and its entry bounds. Under $\gcd(p,Pm!)=1$,
+\texttt{pairLift} gives the coupled shifts. The proof uses
+\texttt{Nat.\allowbreak factorial\_mul\_factorial\_dvd\_factorial} and
+\texttt{Polynomial.\allowbreak eq\_of\_degrees\_lt\_of\_eval\_index\_eq}.
+For the given prime bases, width and threshold gap,
+\texttt{Parameters.crtGap} proves~\eqref{eq:gap}.
+\texttt{Parameters.\allowbreak growthTable}, \texttt{Parameters.\allowbreak fixedOffsetReplay}
+and \texttt{Checks.\allowbreak deadlineBinding} give the size estimates, preservation
+of the exposed dealers' aggregate contribution, and uniqueness of a
+small submitted lift after the honest set shrinks.
+
+\pa{Challenges and soundness}
+Given distinct nonzero evaluation points, a uniform fresh dealer,
+a binary encoding and offsets depending on the other tapes and leaked
+evaluations, \texttt{Coin.challengeSplit} gives a bijection with one
+uniform bit string and side information. \texttt{Coin.acceptedBits}
+identifies every accepted word with its candidate. The proof uses
+\texttt{GaloisField.card} for the field size and
+\texttt{Matrix.\allowbreak det\_vandermonde\_ne\_zero\_iff} for injectivity.
+\texttt{windowSoundness} bounds the passing seeds for a fixed
+oversized block and fixed pads. With the CRT and range hypotheses
+in Section~3, \texttt{Checks.rangeTrial}, \texttt{Checks.zeroCheck}
+and \texttt{Checks.sacrificeTrial} prove the raw opening bounds.
+\texttt{Challenge.Call.traceBound} combines the trials for a fixed
+set when successful votes on an earlier sound prefix supply the
+prescribed polynomial broadcasts and opening coordinates.
+\texttt{Checks.acceptedCircuit} relates the verified list of gates
+to clear evaluation given matching inputs and list layout.
+
+\pa{Change of variables}
+For fixed replies, checked differences when applicable, and nested
+correction moduli, \texttt{Circuit.solvable} and
+\texttt{Circuit.openingsEq} treat an arbitrary topologically ordered
+list of gates. \texttt{Branch.publicEq}, \texttt{Branch.recover}
+and \texttt{Branch.displacement} lift the result to individual
+input coins, six draws per dealer group and private test pads.
+They use distinct row assignments, the subset and coprimality
+conditions of Section~5 and, for displacement, the range and norm
+bounds. \texttt{Protocol.Cut.invert} implements the inverse on the
+finite sampling intervals. \texttt{Protocol.Cut.releaseTarget}
+propagates field correctness after commitment, using only the
+source checks. The target need not have passed a recheck.
+
+\pa{Adaptive experiment}
+A finite decision tree reads messages and issues requests. Fix
+the original inputs and adversary coins. Under the message rules
+below, \texttt{Replay.Tree.replay} and
+\texttt{Protocol.Experiment.\allowbreak singleStep} give equality through a
+disclosure and inversion using the recovered prefix.
+\texttt{Replay.System.posInj} gives the injection up to the first
+failure. \texttt{Replay.System.recover} includes the last comparison
+with the real tape. The counting argument uses
+\texttt{Finset.card\_le\_card\_of\_injOn} and
+\texttt{Equiv.piSplitAt}. With $2t<n$, the stated $s,B$, the
+group counts of Section~6 and $D\le N$, the main theorem bounds
+every test on a projection of the joint record by $2^{-\lambda}$.
+The internal alarm can use completed checks. The bound holds for
+any completion on a failed tape. \texttt{Replay.System.randomized}
+proves the corresponding probability bound for any finite mixture of
+adversary coins with nonnegative real weights summing to one.
+
+\pa{Ideal inputs and outputs}
+\texttt{Ideal.learn} handles a disclosure. For bounded submissions
+and~\eqref{eq:gap}, \texttt{Ideal.initial} identifies the inputs
+modulo $p$. Given correct gates and honest release coordinates,
+\texttt{Ideal.delivery} identifies any accepted output with clear
+evaluation using the recorded replacements.
+\texttt{Ideal.finalPatch} gives zero correction on real inputs.
+
+\pa{Scope}
+The formal interface \texttt{Protocol.Experiment.Messages} specifies
+the votes, tested entries, preliminary openings, release gate list
+and message formulas on each fixed prefix. Its
+\texttt{Protocol.Reports} condition requires a common expression
+for each query from the designated slots for both assignments.
+The theorem also requires that the simulator marks only completed
+checks. The arguments that the channel protocol yields these
+records for every adversary and that the online process is a legal
+ideal execution remain on paper, as do the cost analysis and the
+static variant.
+\end{document}
