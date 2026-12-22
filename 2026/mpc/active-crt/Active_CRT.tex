@@ -68,27 +68,28 @@ values. Interpolating one row at a time lets us clear all
 denominators with $(n-1)!$. At $b=\Theta(n\log n)$ and with $\Theta(|C|)$ multiplications,
 the earlier parameters use the space of $\Theta(n)$ field elements
 per sharing.
-Ours use $O(1)$. We also give a protocol using private channels
-and reliable broadcast whose adaptive cost depends on depth.
+Ours use $O(1)$. We formalize the adaptive security proof for the
+three-service hybrid in Lean. We also give a protocol using private
+channels and reliable broadcast whose adaptive cost depends on depth.
 \end{abstract}
 
 \clearpage
 \section*{Statement on AI Use}
 \pdfbookmark[1]{Statement on AI Use}{ai-use}
-Guy Zyskind chose the result of Bienstock, Escudero and
-Polychroniadou as the benchmark. He asked for an asymptotic
-improvement, insisted on comparing both communication and
-computation under universal composability, and requested
-independent review and formal verification. OpenAI's Codex (GPT-6)
-proposed reducing the prime length.
+Guy Zyskind asked whether the linear communication and computation
+bounds of Bienstock, Escudero and Polychroniadou could hold under
+weaker asymptotic requirements. He asked for a comparison in the
+same hybrid, adaptive universal composability and a machine-checked
+security proof. OpenAI's Codex (GPT-6) proposed reducing the required
+prime length.
 
-Codex developed the factorial denominator argument, the protocol
-variants and the adaptive simulation, and wrote the manuscript.
-Three independent Codex reviewers checked the proofs. Their
-suggestions included checking individual dealer contributions
-before interpolation and specifying which parties are honest when
-an ideal call begins. Codex and the reviewers formalized parts of
-the argument in Lean, as detailed in the appendix.
+Codex developed the factorial denominator argument, the protocols
+and the adaptive simulation, wrote the manuscript and formalized
+the three-service security proof in Lean. Three Codex agents
+independently reviewed the arguments and contributed proofs. Their
+reviews led to explicit checks of frozen submissions, retained
+messages, progress after successful calls and the exact time of
+the ideal output preview.
 \clearpage
 \pagenumbering{arabic}
 \section{Introduction}
@@ -190,6 +191,10 @@ in field units.
 \end{corollary}
 \begin{proof}
 Since $n\le no=O(|C|)$, we have $N=\Theta(|C|)$ and $s=\Theta(n)$.
+For example, if $N+2\le(n+1)^k$, the explicit condition
+$b\ge(24+2k)n\ceil{\log(n+1)}$ implies
+$s+n\ceil{\log(n+1)}\le b$. Indeed
+$\ceil{\log(N+2)}\le k\ceil{\log(n+1)}$ and $40\le20n$.
 Thus $B=\Theta(b)$, $p>2^s$ and $K_{\rm hybrid}=\Theta(|C|)$.
 The remaining logarithms in the work bound are powers of $\log b$.
 \end{proof}
@@ -366,7 +371,10 @@ service memory is inaccessible to callers. A corruption discloses
 the party's own retained inputs and outputs. After the indicated
 leakage, a failed test forces common abort. On success the adversary
 may still force common abort. A missing decision means abort.
-Successful tests report continuation to all parties.
+Each successful test reports continuation to all parties. For
+parallel calls of one step the adversary receives all offers
+before deciding. The parties use only the conjunction of the
+decisions. The adversary can keep its individual responses.
 
 \begin{itemize}
 \item $\fc$ samples $\lambda$ fresh uniform bits, shows them to the
@@ -533,8 +541,12 @@ $1$. A scalar multiplication uses the scalar as a factor. Append
 one copy gate $X\cdot1$ for \emph{each} output, with no further uses.
 Thus there are $g=G+o$ gates to verify. This normalization bounds
 integer growth even along a long chain of doublings. We pay for the
-linear gates. There is no transformation of the wiring into parallel
-copies of a smaller circuit.
+linear gates. List gates in nondecreasing order of depth, followed by the
+output copies. Starting at the first unevaluated gate, take the
+longest consecutive block whose factors use only earlier blocks
+and inputs. This contains the rest of the current depth level,
+so there are at most $D+1$ blocks. All sends in a block precede
+every reply for that block. We call these blocks layers.
 
 \pa{Preprocessing}
 For each gate prepare one pair $(U,V)$ of shared masks. In groups
@@ -1014,6 +1026,29 @@ sends, even after an abort or delivery. A global corruption
 notifies all affected sessions before returning their state as
 one answer. Every affected session must respect its threshold.
 
+\pa{Representing a sending step}
+A private vector has two records. The first contains the honest
+sends and marks the remaining positions pending. The second fills
+those positions with the adversary's actual submissions. A zero in
+a pending position is a placeholder. The sending roster and the
+completion event distinguish it from a delivered zero. When a
+dealer is corrupted between sending and enrollment, its earlier
+send still counts, while the check uses the new roster. Service
+offers retain all their submitted values through a veto or a
+further disclosure.
+
+For each holder keep its input and mask packets, its ordered
+sends to the king and the king's replies. The king keeps the
+full received arrays. At release each recipient keeps the two
+arrays of output packets and the vote packets. Its own entries
+include the residues it sent. Together with the public schedule,
+the coins and the service responses, these records determine all
+local computations. In particular a later disclosure uses the
+actual packet of a dealer already corrupted at send time, even
+if it differed from the dealer's nominal sharing. A disclosure
+can be repeated to read the current record of a party already
+under adversarial control.
+
 \pa{The ideal functionality $\fmpc$}
 Each activation has the same public session and party identifiers
 in both worlds. Honest ideal parties relay private inputs and
@@ -1043,8 +1078,11 @@ fix the same answer or abort for all honest recipients before
 any external read. A missing decision causes abort.
 \end{enumerate}
 An early abort ends the computation with a common abort at the
-corresponding tick. Publicly scheduled reads and later disclosures
-cannot change a decision. This functionality promises neither
+corresponding tick. The round service holds the sole public
+decision register. After abort it never advances the private
+computation again, even if a preview is waiting for a decision.
+The service still answers disclosure requests. Later reads and
+disclosures cannot change the public decision. This functionality promises neither
 fairness nor guaranteed output delivery.
 
 \pa{Security criterion}
@@ -1083,6 +1121,11 @@ the messages from each corrupt input dealer to the honest parties
 to extract its centered integer and reduce modulo $p$. Submit these
 effective inputs to the ideal computation. After verification succeeds and before fixing the first
 release vector, obtain the public result from the ideal computation.
+At this tick the relay stores the result privately, even if the
+local simulation has fallen behind on an exceptional tape. When
+the simulation consumes the result it reads that buffer. The
+input deadline is immutable, so deferring this read cannot change
+the result or a later disclosure.
 Use the latest set of corruptions at commitment to compute the
 programmed output above. Corrupt messages at release can
 still cause an abort. An accepted release must give the programmed
@@ -1094,8 +1137,9 @@ charge the entire event as an error.
 We give details because a fixed-set privacy statement alone need
 not give an efficient adaptive simulator. Presample independent
 tapes for all roles, retaining unused entries. The simulator
-initializes $T$ to the set $T_0$ of participants already corrupted
-at start. It maintains an execution with the actual original inputs
+processes the initial corruptions $T_0$ before the first protocol
+send. One can notify them successively starting with $T=\varnothing$,
+without returning control between notifications. It maintains an execution with the actual original inputs
 of parties already corrupted, zero elsewhere, and the actual
 adversarial deliveries. Corruptions confined to other participants
 are outside events. It extracts replacements precisely when the input range
@@ -1114,8 +1158,9 @@ $j$ is still an honest participant in this change of tapes.
 Recompute the affected honest states from the private messages
 and the recorded actions of the adversary. Give $j$'s new state to
 the adversary and continue with $T'$. This uses only the history
-already available. A request before the input round can be handled
-by simply changing the pending input.
+already available. Before the input round the simulator can use
+the same change on the presampled tape. No input packet has yet
+been fixed.
 
 After release starts, use $\rho=\ell_T(y-y_0)$ for the old execution
 and $\rho'=\ell_{T'}(y-y_0')$ for the new one. Compute $y_0'$ by
@@ -1185,15 +1230,23 @@ For the proof, retain an enlarged record. In addition to the
 adversary's view, retain the vectors of residues used for openings to
 the king or a check recipient, the king's replies, all visible
 service offers, frozen rosters, public broadcasts, delivery marks,
-external messages and the ideal result once obtained. Exclude
-hidden inputs to a bounds call by an honest owner. On the real side
-append the same clear evaluation at this point for the comparison.
-Private mask distributions to honest holders stay hidden even when
-a holder is also the king. At disclosure include that
-party's complete presampled tape, even its unused entries.
-The enlarged record excludes the hidden
-dealers' coins and unreduced private arithmetic. Project it to the actual view and
-honest outputs at the end.
+external messages and the public result at delivery. Private mask
+distributions to honest holders stay hidden even when a holder is
+also the king. At disclosure include that party's entire presampled
+tape, including its unused entries. The record excludes the private
+coins of all remaining honest dealers.
+
+For the three-service proof we may additionally retain the integers
+whose residues give the masked products, the two verification lists
+and the terminal openings. For a large unchecked component use the
+fixed lift of the submitted residues in the arithmetic record.
+This gives a convenient description of the opening to the king
+even if some senders replace their coordinates. The channel
+controller projects each integer to the required positions, inserts
+the actual corrupt sends and returns only the prescribed messages
+and service offers. This projection is causal. It obtains no extra
+leakage from a bounds call by an honest owner. In particular
+the enlarged record need not be stored by any party.
 
 Here is how the record fixes the arithmetic for one change. Use the
 old $H$ as the set of dealers for the moment calculation. For each
@@ -1234,8 +1287,9 @@ were preserved and the newly disclosed state was recomputed.
 The same inversion applies at a first bad checkpoint, before
 making any change that needs its validity.
 
-The simulator checks the bound after each accepted range call
-and the gate equations at successful verification. Immediately
+In the broadcast protocol the simulator checks the bound after
+each accepted range call and the gate equations at successful
+verification. Immediately
 after a change it rechecks all completed conclusions on the new
 honest set, before answering the request. The argument up to this
 point uses the bounds on the \emph{old} set. Indeed every small
@@ -1256,6 +1310,24 @@ and answers later disclosures using those records. It preserves
 every decision already fixed, including pending deliveries and
 aborts. This makes the experiment total
 without exposing a special failure signal.
+
+In the three-service hybrid we instead continue the simulation
+on every tape. For a translated draw $z$ of radius $M$, store the
+integer
+\[
+   \bigl(\max(0,z+M)\bmod 2M\bigr)-M .
+\]
+This is the identity on the sampling interval. A failed internal
+recheck after a corruption can leave the arithmetic state at its
+previous phase.
+Use zero vectors of the scheduled lengths for missing residual
+or terminal arrays. The public controller keeps the deadline and
+decision rules above. A successful public result must come from
+the one ideal preview. If there is no such decision, it reports
+abort. After the release tick any request for the result is
+answered from the buffer. The proof below charges the first
+failure, so it does not require agreement of transcripts after
+that failure.
 
 Group observations into segments ending just before each disclosure,
 with a final segment for completion and empty segments as needed.
@@ -1320,7 +1392,9 @@ We give the replacement argument explicitly to track the error.
 For a bound of $m$ started sessions, order starts by the external
 schedule, breaking ties by the public identifier. World $j$ uses
 the ideal computation with the above emulation for the first $j$
-starts and the real protocol thereafter. All emulations share one
+starts and the real protocol thereafter. A dormant registration
+uses no protocol randomness. Allocate a fresh tape at the first
+successful start for its identifier. All emulations share one
 copy of the adversary. A single corruption event collects all
 local states before returning control, so the adversary sees the
 same affected identifiers and disclosure order. An environment
@@ -1515,138 +1589,133 @@ Transformation}. CRYPTO 2026.
 \appendix
 \section{Formal verification}\label{sec:lean}
 \small\raggedright
-Lean 4.36.0 and Mathlib \texttt{fc4f59e577fe} check the results
-below. All names omit the prefix \texttt{CRTActive}. The main
-one-session theorem is \texttt{Ideal.Machine.adaptive}. The
-concurrent bound is \texttt{Composition.Concurrent.composition}.
+The
+\href{https://github.com/guyz/papers/tree/main/2026/mpc/active-crt}{source
+and verification guide} use Lean 4.36.0 and Mathlib
+\texttt{fc4f59e577fe}. Names below omit \texttt{CRTActive}.
+Write \texttt{W} for \texttt{Hybrid.Wire}.
 
-\pa{Arithmetic}
-For $S\subseteq\{0,\ldots,m\}$ and $k<|S|$, theorems
+\pa{Main theorem}
+\texttt{W.Source.statisticalUC} in \texttt{Adaptive/Theorem.lean}
+bounds the difference in acceptance probabilities of every test by
+$m2^{-\lambda}$. The real side executes the round controller.
+The ideal side uses the registered computation and a fixed simulator
+with a private buffer at release. The parameters are a finite menu
+of ordinary arithmetic programs, assignments of parties to global
+identities injective in each session, a start limit $m$, a common
+$\lambda>0$, a finite lottery independent of the session tapes,
+and an arbitrary terminating outside driver for each lottery
+outcome. The driver can branch on every reply, interleave sessions
+and stop at any prefix. The theorem requires no transcript,
+soundness, simulation or isolation hypothesis.
+
+\pa{Programs and parameters}
+\texttt{W.Source.Program} takes the public parameters of
+Theorem~\ref{thm}, including $p>2^s$, $n$ distinct prime bases
+other than $p$ with a supplied bit cap, a king and an input owner
+map. Wires are indexed from the most recently computed value,
+followed by input slots. Out-of-range initial slots are zero.
+The compiler handles addition, subtraction, multiplication, scalar
+multiplication and constants, and appends a copy for each listed
+output. \texttt{W.Source.nodup} proves the group and row allocation
+injective. \texttt{W.Source.Program.evaluation} proves that selecting
+the published positions gives the ordinary field outputs.
+\texttt{W.Design.holders} and \texttt{W.Honest.full} derive the
+surviving-set and full-set CRT inequalities from
+\texttt{Parameters.crtGap}. \texttt{W.Source.Program.allHonest}
+runs the actual machine for every input and tape on the public
+schedule without corruptions or vetoes and obtains these outputs.
+
+\pa{Arithmetic and translation}
 \texttt{clears}, \texttt{scaledInverse}, \texttt{coefficientBound}
-and \texttt{liftVector} prove the factorial denominator, the integer
-inverse identity and its entry bounds. Under $\gcd(p,Pm!)=1$,
-\texttt{pairLift} gives the coupled shifts. The proof uses
-\texttt{Nat.\allowbreak factorial\_mul\_factorial\_dvd\_factorial} and
-\texttt{Polynomial.\allowbreak eq\_of\_degrees\_lt\_of\_eval\_index\_eq}.
-For the given prime bases, width and threshold gap,
-\texttt{Parameters.crtGap} proves~\eqref{eq:gap}.
-\texttt{Parameters.\allowbreak growthTable}, \texttt{Parameters.\allowbreak fixedOffsetReplay}
-and \texttt{Checks.\allowbreak deadlineBinding} give the size estimates, preservation
-of the exposed dealers' aggregate contribution, and uniqueness of a
-small submitted lift after the honest set shrinks.
+and \texttt{liftVector} give the factorial denominator, inverse
+identity and entry bounds on every subset.
+\texttt{pairLift} couples the shifts under $\gcd(p,Pm!)=1$.
+These results use
+\texttt{Nat.factorial\_mul\_factorial\_dvd\_factorial} and
+\texttt{Polynomial.eq\_of\_degrees\_lt\_of\_eval\_index\_eq}.
+\texttt{Circuit.solvable}, \texttt{Circuit.openingsEq},
+\texttt{Branch.recover} and \texttt{Branch.displacement}
+treat nested correction moduli, the specified interpolation rows
+and the prescribed bounds on the source assignment.
+\texttt{Hybrid.Spec.change} instantiates the shift, proves equality
+of the retained observations and supplies an inverse from the new
+endpoint. It uses the actual finite boxes and the old set of
+corruptions, including when a release is already committed.
 
-\pa{Challenges and soundness}
-Given distinct nonzero evaluation points, a uniform fresh dealer,
-a binary encoding and offsets depending on the other tapes and leaked
-evaluations, \texttt{Coin.challengeSplit} gives a bijection with one
-uniform bit string and side information. \texttt{Coin.acceptedBits}
-identifies every accepted word with its candidate. The proof uses
-\texttt{GaloisField.card} for the field size and
-\texttt{Matrix.\allowbreak det\_vandermonde\_ne\_zero\_iff} for injectivity.
-\texttt{windowSoundness} bounds the passing seeds for a fixed
-oversized block and fixed pads. With the CRT and range hypotheses
-in Section~3, \texttt{Checks.rangeTrial}, \texttt{Checks.zeroCheck}
-and \texttt{Checks.sacrificeTrial} prove the raw opening bounds.
-\texttt{Challenge.Call.traceBound} combines the trials for a fixed
-set when successful votes on an earlier sound prefix supply the
-prescribed polynomial broadcasts and opening coordinates.
-\texttt{Checks.acceptedCircuit} relates the verified list of gates
-to clear evaluation given matching inputs and list layout.
-
-\pa{Change of variables}
-For fixed replies, checked differences when applicable, and nested
-correction moduli, \texttt{Circuit.solvable} and
-\texttt{Circuit.openingsEq} treat an arbitrary topologically ordered
-list of gates. \texttt{Branch.publicEq}, \texttt{Branch.recover}
-and \texttt{Branch.displacement} lift the result to individual
-input coins, six draws per dealer group and private test pads.
-They use distinct row assignments, the subset and coprimality
-conditions of Section~5 and, for displacement, the range and norm
-bounds. \texttt{Protocol.Cut.invert} implements the inverse on the
-finite sampling intervals. \texttt{Protocol.Cut.releaseTarget}
-propagates field correctness after commitment, using only the
-source checks. The target need not have passed a recheck.
-
-\pa{Adaptive experiment}
-Fix the inputs and adversary coins.
-\texttt{Protocol.Experiment.singleStep} proves equality through a
-disclosure and inversion using the recovered prefix.
-\texttt{Replay.System.posInj} gives the injection up to the first
-failure and \texttt{Replay.System.recover} includes the final change.
-The count uses \texttt{Finset.card\_le\_card\_of\_injOn} and
-\texttt{Equiv.piSplitAt}. \texttt{Replay.Game.noRewind} proves
-that a forward walk of the decision tree can continue from the saved
-state. Given $2t<n$, the stated $s,B$, group counts and $D\le N$,
-\texttt{Protocol.Experiment.security} bounds every projected test.
-\texttt{Ideal.Machine.adaptive} fixes one procedure per adversary
-coin before quantifying over inputs and bounds the difference in
-acceptance probabilities by $2^{-\lambda}$ for finite mixtures.
-
-\pa{Ideal inputs and outputs}
-\texttt{Ideal.Script} permits one submission, one grant and delivery
-or abort. \texttt{Ideal.Machine.update} uses only the newly disclosed
-input. For bounded submissions and~\eqref{eq:gap},
-\texttt{Ideal.initial} identifies the inputs modulo $p$. Given
-correct gates and honest release coordinates, \texttt{Ideal.delivery}
-identifies any accepted output with the granted value.
+\pa{Adaptive security}
+\texttt{Interaction.Freeze.independent} fixes the gate list before
+the challenge. \texttt{Signals.identities} and
+\texttt{Hybrid.Spec.sacrifice} use the resulting field equation
+and \texttt{Checks.sacrificeTrial} to control false acceptance.
+\texttt{Replay.System.posInj} handles the first failure and
+\texttt{Replay.System.recover} includes the final change of
+assignment. \texttt{Interaction.Kernel.secure} and
+\texttt{Hybrid.Spec.single} use these injections and the box count
+to bound every test of the interactive arithmetic process.
 
 \clearpage
-\pa{Hybrid calls}
-For the roster and submitted residues of an ideal invocation,
-\texttt{HybridCalls.boundsHonest} and
-\texttt{HybridCalls.boundsCorrupt} prove the leakage and decision
-equalities for the two owner cases. They use the modulus gap,
-agreement on exposed coordinates for bounded honest draws, or the
-fixed submissions of a corrupt dealer. \texttt{HybridCalls.zeroTranscript}
-covers full disclosure of the recovered sharings.
-\texttt{HybridCalls.vetoBatch} and \texttt{HybridCalls.commonOutput}
-use valid honest veto coordinates and the CRT margins to prove
-agreement of successful private releases.
-For recorded service responses and the row and factor bounds,
-\texttt{HybridCost.serviceGrowth}, \texttt{HybridCost.serviceAuth}
-and \texttt{HybridCost.serviceResidual} give the size and field
-identities. \texttt{HybridChallenge.Coins.prefix\_eq} identifies
-the prefix of independent ideal strings. For a gate in the list
-fixed before that prefix, \texttt{HybridChallenge.identity} derives
-the same sacrifice equation from a \texttt{Receipt}. This record
-supplies actual accepted calls, coordinates and agreement with the
-pre-challenge gate. Both ways of obtaining the equation enter
-\texttt{Challenge.Call.accepts}.
+\pa{Ideal access and decision}
+\texttt{Hybrid.Spec.simulator} can request only the operations
+of the ideal interface. A successful disclosure returns the newly
+exposed owner's entries. The functionality chooses the replacement
+roster from its own state. \texttt{Hybrid.Spec.persistentRun}
+proves that enrollment, the grant and any delivery are immutable.
+\texttt{Hybrid.Spec.realMachine\_eq} and
+\texttt{Hybrid.Spec.idealMachine\_eq} identify the two interactive
+machines with the comparison processes on each tape.
+\texttt{W.Authority.noEarlyPreview} excludes early access.
+\texttt{W.Cache.atRelease} fills the buffer at the public release
+boundary and \texttt{W.Cache.sameRun} proves equality for every
+continuation. \texttt{W.Cache.residualSlots} and
+\texttt{W.Cache.releaseSlots} prove the public lengths even
+on exceptional paths.
+\texttt{W.Source.Program.idealOutput} identifies each ideal success
+with clear evaluation at the frozen deadline.
+\texttt{W.irrevocable} proves that a public decision and the
+delivered mail remain fixed after any further commands.
 
-\pa{Composition}
-\texttt{Ideal.Tail.onlyMessages} restricts queries after the last
-decision to ordinary messages, allowing further disclosures.
-\texttt{Composition.Session.deterministic} applies the one-session
-theorem given the message record.
-\texttt{Composition.Replacement.context} averages over the history
-and outside coins. \texttt{Composition.Chain.byStarts} charges
-only started targets given factorizations of adjacent worlds.
-For independent per-start tapes and weighted external choices,
-\texttt{Composition.Concurrent.composition} proves the
-$m2^{-\lambda}$ bound for all tests. It uses
-\texttt{Equiv.piSplitAt} and a pointwise equality
-\texttt{Concurrent.response} identifying the outside observation
-when one session is isolated.
+\pa{Channel actions}
+The formal unit of interaction is a synchronous event of
+Section~\ref{sec:sim}. Each event handles a vector, including the
+parallel offers of one service step. Public positions and the two
+sending cuts encode delivery marks. \texttt{W.everyCut},
+\texttt{W.heldColumn} and \texttt{W.heldInput} account for the
+retained arrays and the actual packets submitted by corrupt senders.
+\texttt{W.Residues.adaptive} proves clock alignment, local operand
+consistency, the next physical sends and service offers, and
+agreement with each remaining honest recipient's terminal mailbox
+on every adaptive prefix. It uses the honest-subset gap for each
+legal roster. \texttt{W.challengePrefix} and
+\texttt{Network.extendSecure} include the unused bits of the
+parallel coin calls. \texttt{W.Alignment.delivery} proves agreement
+even on an exceptional challenge. The statistical argument is
+needed to compare that common answer with the ideal output.
 
-\pa{Communication}
-\texttt{HybridCost.allOutputs} bounds the specified finite
-traffic count for the hybrid assuming
-$c_0\le\kappa\lceil\log(n+1)\rceil$. With $o\ge1$,
-$I+no\le dG$ and $s+n\lceil\log(n+1)\rceil\le\mu b$,
-\texttt{HybridCost.fieldUnits} bounds it by
-$94(1+2d)(257+\kappa)(1+\mu)Gb/\eps$.
+\pa{Concurrency}
+\texttt{W.Population.executionExtends} fixes registrations and
+started inputs. \texttt{W.Population.synchronizedWorlds} and
+\texttt{W.Population.jointDisclosure} check the global corruption
+rule. \texttt{Network.Bank.response} isolates one session after
+fixing the other tapes. \texttt{Network.choose} covers a description
+selected from prior observations, using \texttt{Equiv.piSplitAt}
+to isolate its fresh randomness.
+\texttt{W.Population.Allocation.execute\_eq} justifies assigning
+tapes in start order. Registrations can outnumber the available
+starts. The bound does not scale with the size of the menu.
 
-\pa{Scope}
-The hypothesis \texttt{Protocol.Experiment.Messages} specifies
-votes, tested entries, preliminary openings, release gates and
-message formulas on each prefix. \texttt{Protocol.Reports}
-requires one expression for each query from the designated slots
-for both assignments. Constructing these records from arbitrary
-network executions and identifying their ideal and real projections
-with the stated UC machines remain mathematical arguments. This
-includes verifying the isolation equation for those machines and
-the behavior of the simulator on every failure path. Lean checks
-the finite traffic expression. Deriving it from the protocol,
-estimating prime sizes and bit work, comparing with prior work
-and justifying the static reviewer variant remain on paper.
+\pa{Cost and scope}
+For $c_0\le\kappa\ceil{\log(n+1)}$,
+\texttt{W.Source.Program.accounting} bounds the specified traffic
+expression. \texttt{W.Source.sufficient} and
+\texttt{W.Source.Program.linear} give the explicit prime length
+in Corollary~\ref{cor:fixed} and linear communication when
+$I+no\le dG$. The conversion from scheduled actions to traffic,
+prime availability, bit-operation estimates, simulator running time
+and the extension to varying security parameters are paper arguments.
+The formalization uses authenticated synchronous events directly.
+It does not implement a network stack. For the separate broadcast
+protocol, \texttt{Protocol.Experiment.security} uses hypotheses on
+messages and challenge records. The broadcast protocol and the static
+variant have no corresponding end-to-end machine theorem here.
 \end{document}

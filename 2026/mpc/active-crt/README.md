@@ -24,7 +24,9 @@ The hybrid uses the public coin, bound and zero services in Functionalities 1–
 
 ## Verification
 
-Lean checks the finite statistical argument, ideal-call lemmas, the hybrid communication count and a concurrent replacement theorem. Instantiating the message and isolation hypotheses for the complete UC machines remains a mathematical argument. See the [verification guide](Verification.md) for the exact scope.
+[The main Lean theorem](Lean/Adaptive/Theorem.lean) proves statistical UC emulation in the synchronous three-service model for a finite menu of ordinary arithmetic programs, a common security parameter and up to $m$ starts. The experiment covers registration, adversarial channel choices, simultaneous corruption across sessions, adaptive scheduling and subsequent disclosures after a decision. Separate theorems check successful completion without corruptions, physical residue messages, the fixed ideal preview and the stated traffic formula.
+
+The [verification guide](Verification.md) separates those results from the paper's bit-operation analysis, the expected bound for varying security parameters and the additional broadcast protocols.
 
 With Elan and Python 3.10 or later, run the following commands from this directory.
 

@@ -1,53 +1,49 @@
 # Verification guide
 
-The paper gives a statistical UC argument for a synchronous hybrid protocol and a separate protocol with private channels and broadcast. The formalization proves conditional finite-execution theorems.
+The main theorem is [`CRTActive.Hybrid.Wire.Source.statisticalUC`](Lean/Adaptive/Theorem.lean). For every test of the outside computation it proves
 
-* [Ideal.Machine.adaptive](Lean/Adaptive/Service.lean) proves a one-session comparison for finite mixtures under the message and schedule hypotheses. The machine receives newly disclosed inputs and a single granted answer from a typed service.
-* [Composition.Concurrent.composition](Lean/Adaptive/Composition.lean) proves the statistical bound $m2^{-\lambda}$ for $m$ possible starts. It requires the pointwise equation `Concurrent.response` for isolating each target and a message record for each resulting session. The theorem derives the probability comparison from those data. It does not take an assumed per-session statistical distance.
-* The complete network execution, honest activation order and external UC wrapper are described in Sections 3–6. Constructing the message records and proving the isolation equation for those machines, including exceptional tapes, remains a proof on paper.
+$$
+\left|\Pr[\mathsf{Real}=1]-\Pr[\mathsf{Ideal}=1]\right|\le m\,2^{-\lambda}.
+$$
 
-## Reading the theorem
+The result concerns the synchronous private-channel protocol with ideal public coins, singleton bounds and batched zero checks. One simulator works for all inputs and all interactive outside drivers. There is no hypothesis providing a transcript, an accepted execution, a probabilistic success bound or an equation isolating a session.
 
-All names begin with `CRTActive`. Start with `Ideal.Machine.adaptive` in [Service.lean](Lean/Adaptive/Service.lean). The finite experiment is described in [Messages.lean](Lean/Adaptive/Messages.lean). Fix the original inputs and the adversary's coins. Let Ω be the uniform space of all role tapes, including unused entries. For every test of the projected record, let a and b count accepting simulator and real tapes. The conclusion is
+## How to read the statement
 
-$$2^\lambda |a-b| \le |\Omega|.$$
+Start with [Program.lean](Lean/Adaptive/Program.lean). A public description supplies the party count, threshold, positive gap from one half, prime, input slots and owners, a king and distinct prime bases different from the field prime with a supplied bit cap. The common integer security parameter is positive. For $N=1+I+G+o$ the prime must exceed $2^s$, where $s=\lambda+2n+2\lceil\log_2(N+2)\rceil+40$.
 
-[Mixture.lean](Lean/Adaptive/Mixture.lean) converts counts to probabilities and averages over any finite distribution of adversary coins. The per-branch bound assumes the same coin fixing on both sides. In particular, the proof never conditions on the final corruption set or on acceptance of a public challenge.
-
-The theorem takes $2t<n$, $n\ge2$, $D\le N$, $I+g\le N$, the stated group counts and choices of $s$ and $B$, and $p>2^s$. The stricter gap with $\varepsilon$ in the paper gives the CRT and cost estimates. The challenge fields, moduli, bounds, pre-broadcast offsets and exposure sets are explicit data of each call. To use one public parameter choice throughout, those data must be the corresponding protocol parameters.
-
-## What the interface requires
-
-1. **Broadcast checks.** [Challenge.Call.Run](Lean/Adaptive/Challenge.lean) requires a matching public polynomial and the relevant raw openings for each passing call when earlier conclusions hold. A source supplies the decomposition of the random tape into one fresh honest dealer's polynomials and the rest. The tested list is fixed by that rest. Aggregate offsets may also use the fixed evaluations at the exposed points. The probability estimate is derived from these data.
-2. **A record at a disclosure.** [Cut.LayoutOK](Lean/Adaptive/Evidence.lean) records the old dealer set, divisibility, widths, distinct rows, tested entries and applicable preliminary openings. A certificate of a size estimate can use a known absolute inequality or be built from checked entries and earlier local arithmetic. [Cut.releaseRecord](Lean/Adaptive/Release.lean) identifies committed terminal operations with the list that passed sacrifice. These requirements are on the source. The proof does not assume a successful check on the target.
-3. **Messages.** [Reports and Packet](Lean/Adaptive/Messages.lean) require formulas for each queried answer on both assignments, with the same selected slots and postprocessing. The slots cover private distributions to the exposed set, retained coins, private rows and gate openings. A query may record earlier replies. The formulas apply with the fixed coins held constant, assuming gate correctness only after commitment. This is a substantive correspondence obligation. An arbitrary additional leakage channel would not automatically satisfy it.
-4. **Online execution.** [Online.lean](Lean/Adaptive/Online.lean) tests only the indicated checks. A marked check must have completed. The experiment supplies the prefix plan, the projection to the joint record and the completion on failure. The larger bad event used in the count may depend on future checks. [Stream.lean](Lean/Adaptive/Stream.lean) proves the same bound for a forward execution, which keeps the rest of the decision tree after each request.
-
-5. **Ideal service.** [Service.lean](Lean/Adaptive/Service.lean) allows at most one submission of replacements for parties then exposed, one grant on those replacements and delivery of the answer or abort. `Ideal.Tail.onlyMessages` rules out another input, grant or decision after the outcome. The client chooses a plan using the old and newly disclosed inputs and the log. Its total continuation on exceptional tapes may use the finite encoding's default values. The theorem bounds every projection of this record. To conclude security under the intended functionality, the choices of service, message procedures, output projection and evidence must describe the actual protocol and simulator.
+- **Circuits.** Gate arguments use the stack of previously computed values, most recent first, followed by the input slots. Unused initial slots are zero. The source operations are addition, subtraction, multiplication, scalar multiplication and constants. The list of output indices is read on the final stack. The compiler assigns every instruction a distinct row and appends a separate copy for each requested output. Use depth order for the round bound.
+- **Environment.** The outside computation combines an adversary and an environment. It may use any finite independent lottery and branch on every answer, choose programs and inputs adaptively, suspend sessions, stop at a prefix and apply any test. A finite menu of source programs and injective local-to-global identity maps fix the available public descriptions. The number of registered identifiers can exceed the allowed number $m$ of actual starts.
+- **Corruption.** Global corruptions are permanent and must respect every participating session's bound. Registration is a trusted owner event. A read returns the available original entries for each dormant session. Active sessions are notified together before a single joint answer returns their retained states. Each active session has an independent fresh tape.
+- **Timing.** An honest sending step commits a complete vector. The adversary sees the prescribed projections before filling its coordinates. Each parallel service step freezes all submissions before exposing its offers, then collects a common continuation. Missing answers at the deadline force abort. The decision register belongs to the round service and subsequent reads cannot change it. The simulator gets the frozen computation's result privately at the release boundary and may still abort.
 
 ## Proof map
 
-| Part | Checked results |
+Names omit `CRTActive`. In this table `W` abbreviates `Hybrid.Wire`.
+
+| Claim | Where Lean checks it |
 |---|---|
-| [Core](Lean/Core.lean), [Masks](Lean/Adaptive/Masks.lean) | Factorial denominators, moment inversion, paired shifts, centered input lifts, output corrections and padded windows. |
-| [Coins](Lean/Adaptive/Coins.lean), [Ranges](Lean/Adaptive/Ranges.lean), [Checks](Lean/Adaptive/Checks.lean) | Vandermonde leakage, uniform candidate bits, CRT binding, pivot counting, field-zero tests, one passing challenge for a wrong product and first erroneous acceptance. |
-| [Circuit](Lean/Adaptive/Circuit.lean), [Layout](Lean/Adaptive/Layout.lean) | Topological change, exact opening equalities, recovery by exchanging assignments, distinct batch rows and request bounds. |
-| [Distribution](Lean/Adaptive/Distribution.lean), [Branch](Lean/Adaptive/Branch.lean), [Cut](Lean/Adaptive/Cut.lean) | Dealer-level replay, private rows, finite tape encoding and reversal at one disclosure. |
-| [Parameters](Lean/Adaptive/Parameters.lean), [Budget](Lean/Adaptive/Budget.lean), [Slots](Lean/Adaptive/Slots.lean) | CRT gaps, growth, fixed offsets, replay before a failed recheck, draw counts and statistical budget. |
-| [Tree](Lean/Adaptive/Tree.lean), [Replay](Lean/Adaptive/Replay.lean), [Count](Lean/Adaptive/Count.lean) | Adaptive choices, recovery from prefixes, injection up to the first failure and comparison for all tests. |
-| [Ideal](Lean/Adaptive/Ideal.lean) | Disclosure of one owner's inputs, fixed replacements at the input deadline, the real zero correction and correctness of an accepted programmed output. |
+| Compiled value and full honest completion | [`W.Source.Program.evaluation` and `allHonest`](Lean/Adaptive/Program.lean) use [`W.Honest.designLive`](Lean/Adaptive/Live.lean). For every input and tape the approving public schedule with no corruptions returns the clear circuit evaluation. |
+| Public CRT parameters | [`W.Design.holders`](Lean/Adaptive/Design.lean) and [`W.Honest.full`](Lean/Adaptive/Honest.lean) derive the honest-subset and the larger full-product gaps. [Core.lean](Lean/Core.lean) proves the factorial denominator and the coupled lift. |
+| Adaptive change of variables | [`Hybrid.Spec.change` and `single`](Lean/Adaptive/Endpoint.lean) instantiate [`Interaction.Kernel.secure`](Lean/Adaptive/Causal.lean). The inverse recovers each earlier cut, including the cut before a first failure and the final change to real inputs. |
+| Verifier soundness | [`Interaction.Freeze.independent`](Lean/Adaptive/Freeze.lean) fixes the gate list before the challenge. [`Hybrid.Spec.sacrifice`](Lean/Adaptive/Progress.lean) uses the actual gate equations and the common exception set. [Padding.lean](Lean/Adaptive/Padding.lean) includes every bit of the parallel coin calls. |
+| Interactive ideal access | [Relay.lean](Lean/Adaptive/Relay.lean) separates the private vault and the simulator's memory. The six computations of interest are `reveal`, `service`, `propose`, `learn`, `realStep` and `idealStep` in `Hybrid.Spec`. The two machine equalities hold for every tape. [`W.Authority.noEarlyPreview`](Lean/Adaptive/Authority.lean) rules out early access. [`W.Cache.sameRun`](Lean/Adaptive/Cache.lean) proves that the private buffer implements the fixed release time without changing any outside observation. |
+| Retained records and local arithmetic | [`W.everyCut`, `heldColumn` and `heldInput`](Lean/Adaptive/Mail.lean) track the sending roster and actual submitted packets. [`W.Residues.adaptive`](Lean/Adaptive/Residues.lean) connects each reachable ready state to the sends and service offers computed on local residues. [`W.Cache.residualSlots` and `releaseSlots`](Lean/Adaptive/Cache.lean) fix public widths even on a failed internal recheck. |
+| Progress and common output | [`W.Alignment.everyPrefix` and `delivery`](Lean/Adaptive/Alignment.lean) prove clock alignment and the terminal mailbox receipt. [`W.commonRelease`](Lean/Adaptive/Veto.lean) checks the padded votes. [`W.irrevocable`](Lean/Adaptive/Latch.lean) latches the public decision. [`W.Source.Program.idealOutput`](Lean/Adaptive/Program.lean) identifies a successful ideal result with the source program on the frozen assignment. |
+| Concurrent composition | [`Network.Bank.response`](Lean/Adaptive/Network.lean) proves isolation of a live session. [`Network.choose`](Lean/Adaptive/Starts.lean) handles adaptive selection of its description. [`W.Population`](Lean/Adaptive/Population.lean) proves registration persistence, joint disclosure and allocation in start order. [Theorem.lean](Lean/Adaptive/Theorem.lean) instantiates the comparison with the buffered simulator. |
+| Communication and sufficient prime length | [`W.Source.sufficient`, `Program.accounting` and `Program.linear`](Lean/Adaptive/Scale.lean) instantiate the finite traffic formulas of [HybridCost.lean](Lean/Adaptive/HybridCost.lean). For $N+2\le(n+1)^k$ and $\lambda\le n$, $b\ge(24+2k)n\lceil\log_2(n+1)\rceil$ suffices. The linear bound assumes the prime-base cap and the input and output ratio from the paper. |
 
-| [HybridCalls](Lean/Adaptive/HybridCalls.lean) | Frozen rosters, the two leakage steps in a singleton bound check, zero-check transcripts, veto batches and common output agreement. |
-| [HybridCost](Lean/Adaptive/HybridCost.lean) | Checked dealer rows, small lifts after a membership change, authentication, service residuals and an explicit traffic count. |
-| [HybridChallenge](Lean/Adaptive/HybridChallenge.lean), [Challenge](Lean/Adaptive/Challenge.lean) | Truncation of independent ideal coin strings. Accepted verification receipts on the fixed gate list imply the same field identity as the broadcast checks. |
-| [Service](Lean/Adaptive/Service.lean), [Composition](Lean/Adaptive/Composition.lean) | After a decision, the script can still answer disclosures. The comparison theorem supports weighted contexts, skipped sessions and independent session tapes, including unused padding. |
+## What remains a paper argument
 
-## Hybrid checks and resource bounds
-
-In the service branch of `Challenge.Call.received`, the session tape must split into the remaining data and a batch of independent uniform strings. The first component determines the list of gates. For each verified gate, a `HybridChallenge.Receipt` supplies the actual successful singleton and zero checks, factor bounds, honest-roster margins and links to the gate values. `HybridChallenge.identity` derives the field equation used in the counting proof. Later abort choices may depend on the strings.
-
-`HybridCost.allOutputs` and `HybridCost.fieldUnits` bound the specified finite traffic expression with explicit assumptions on residue widths, input and output sizes, and the security parameter. Converting the network activity to that expression, the prime-density estimate, the quasilinear algorithms, the static variant and comparisons with prior work are outside Lean.
+The event model assumes authenticated synchronous channels and the three specified services. Its records represent public positions, batched calls, retained sends and local computations. It does not supply a byte parser, an asynchronous transport implementation or a general-purpose UC execution engine. The bit-operation estimates, prime-density argument, translation from protocol operations to the traffic expression, polynomial overhead of simulation and expected-error formula for adaptively varying security parameters are analytical. For the separate broadcast protocol, [`Protocol.Experiment.security`](Lean/Adaptive/Messages.lean) uses hypotheses on messages and challenge records. The source theorem for the three-service protocol does not use those hypotheses. The static reviewer variant remains a paper result.
 
 ## Reproducing the checks
 
-The project pins Lean 4.36.0 and Mathlib commit `fc4f59e577feb1a4956671bc04ac18aaaf8cd842`. The [audit](Lean/Audit.lean) lists the public theorem names and [Axioms.txt](Lean/Axioms.txt) records each result. `check.sh` compares the list with the source and permits only `propext`, `Classical.choice` and `Quot.sound`. It then exports the named theorems and dependencies for checks by Lean's default kernel and Nanoda. These checks test the formal statements with their hypotheses. The audit cannot test that the hypotheses capture every behavior of a physical channel.
+The project pins Lean 4.36.0 and Mathlib commit `fc4f59e577feb1a4956671bc04ac18aaaf8cd842`. From this directory run
+
+~~~sh
+(cd Lean && lake exe cache get)
+sh check.sh
+~~~
+
+The [audit](Lean/Audit.lean) lists the named theorems. [Axioms.txt](Lean/Axioms.txt) records their dependencies. The script checks the audit against the source, allows only `propext`, `Classical.choice` and `Quot.sound`, then checks the exported declarations with Lean's default kernel and Nanoda. The command `sh check.sh --audit-only` skips the export and replay.

@@ -4,7 +4,7 @@ The following five papers each contain an independent Lean project with pinned d
 
 | Paper | Proof guide |
 |---|---|
-| [Actively Secure MPC with Linear Communication and Quasilinear Computation in the UC Hybrid Model — From $n^2\log n$-Bit to $n\log n$-Bit Prime Fields via CRT](active-crt/) | [Hybrid communication and conditional statistical composition](active-crt/Verification.md) |
+| [Actively Secure MPC with Linear Communication and Quasilinear Computation in the UC Hybrid Model — From $n^2\log n$-Bit to $n\log n$-Bit Prime Fields via CRT](active-crt/) | [Adaptive statistical UC for concurrent three-service sessions, circuit compilation, honest completion and the traffic bound](active-crt/Verification.md) |
 | [Depth-Succinct Distributed Garbling for Arbitrary Boolean Circuits](depth-succinct-garbling/) | [Authentication, routing, packed arithmetic and adaptive checks](depth-succinct-garbling/Verification.md) |
 | [Simultaneous Chosen-Input VOLE and Outer Products from Ring-LWE](ring-vole/) | [Coordinate reading, exact conversion error, packing and table identities](ring-vole/Verification.md) |
 | [Deciding Statistical Security in Bounded-Round Two-Party Computation](statistical-rounds/) | [Compression, optimal error, simulation and the polynomial encoding](statistical-rounds/Verification.md) |
