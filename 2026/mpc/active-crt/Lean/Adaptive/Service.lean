@@ -5,7 +5,8 @@ public import Adaptive.Stream
 # Single-execution ideal service
 
 A script can request disclosures, submit replacements once, obtain
-one public answer and then deliver it or abort. The service, the
+one public answer and then deliver it or abort. A final log may
+contain further disclosures but no new decision. The service, the
 circuit and the slot owners are fixed before the interaction.
 Programs are independent of the hidden inputs. The analysis data
 are separate and are never read by a forward step.
@@ -33,12 +34,60 @@ inductive Reply (A Y : Type)
 | grant (y : Y)
 | ack
 
+/-- After the public decision, disclosures and traffic on the
+retained state remain possible. The continuation cannot submit
+inputs, ask for a second grant or change the decision. -/
+inductive Tail (n t : ℕ) (Q A : Type) : SetOf n → Type
+| stop {T} : Tail n t Q A T
+| send {T} (q : Q) (next : A → Tail n t Q A T) : Tail n t Q A T
+| expose {T} (j : Fin n) (fresh : j ∉ T) (room : T.card < t)
+    (next : Tail n t Q A (insert j T)) : Tail n t Q A T
+
+def Tail.tree {T : SetOf n} :
+    Tail n t Q A T → Tree n (Command n Q Y) (Reply A Y)
+| .stop => .stop
+| .send q next => .query (.message q) fun
+  | .ordinary a => (next a).tree
+  | _ => .stop
+| .expose j _ _ next => .request j next.tree
+
+theorem Tail.onlyMessages {T : SetOf n} (u : Tail n t Q A T)
+    (reply : Command n Q Y → Reply A Y) (k : ℕ)
+    (cmd : Command n Q Y) (a : Reply A Y)
+    (occ : (cmd,a) ∈ (Tree.play reply u.tree k).record) :
+    ∃ q, cmd = .message q := by
+  induction u generalizing k with
+  | stop => cases k <;> simp [tree, Tree.play] at occ
+  | expose j fresh room next ih =>
+    cases k with
+    | zero => simp [tree, Tree.play] at occ
+    | succ i => exact ih i occ
+  | send q next ih =>
+    cases k with
+    | zero =>
+      rw [tree, Tree.play] at occ
+      rcases List.mem_cons.mp occ with e | tail
+      · exact ⟨q, congrArg Prod.fst e⟩
+      · cases e : reply (.message q) with
+        | ordinary v => rw [e] at tail; exact ih v 0 tail
+        | grant y => simp [e, Tree.play] at tail
+        | ack => simp [e, Tree.play] at tail
+    | succ i =>
+      rw [tree, Tree.play] at occ
+      cases e : reply (.message q) with
+      | ordinary v => rw [e] at occ; exact ih v (i+1) occ
+      | grant y => simp [e, Tree.play] at occ
+      | ack => simp [e, Tree.play] at occ
+
 /-- The script includes the adversary's decision tree and the
 simulator's control flow. A state depending on an honest secret
 can enter the script only as a reply. Actions after a disclosure
 continue in the same phase. -/
 inductive Script (owner : ℕ → Fin n) (t : ℕ) (Q A Y : Type) :
     SetOf n → Phase n Y → Type
+| stop {T phase} : Script owner t Q A Y T phase
+| afterAbort {T phase} (u : Tail n t Q A T) : Script owner t Q A Y T phase
+| afterDelivery {T y} (u : Tail n t Q A T) : Script owner t Q A Y T (.released y)
 | abort {T phase} : Script owner t Q A Y T phase
 | deliver {T y} : Script owner t Q A Y T (.released y)
 | send {T phase} (q : Q) (next : A → Script owner t Q A Y T phase) :
@@ -54,6 +103,10 @@ inductive Script (owner : ℕ → Fin n) (t : ℕ) (Q A Y : Type) :
 
 def Script.tree {owner : ℕ → Fin n} {T : SetOf n} {phase : Phase n Y} :
     Script owner t Q A Y T phase → Tree n (Command n Q Y) (Reply A Y)
+| .stop => .stop
+| .afterAbort u => .query (.finish none) (fun _ => u.tree)
+| @Script.afterDelivery _ _ _ _ _ _ _ y u =>
+    .query (.finish (some y)) (fun _ => u.tree)
 | .abort => .query (.finish none) (fun _ => .stop)
 | @Script.deliver _ _ _ _ _ _ _ y => .query (.finish (some y)) (fun _ => .stop)
 | .send q next => .query (.message q) fun

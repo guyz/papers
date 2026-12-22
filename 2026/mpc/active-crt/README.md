@@ -1,31 +1,30 @@
-# Linear Communication for Actively Secure MPC with Abort — From $n^2\log n$-Bit to $n\log n$-Bit Prime Fields via CRT
+# Actively Secure MPC with Linear Communication and Quasilinear Computation in the UC Hybrid Model — From $n^2\log n$-Bit to $n\log n$-Bit Prime Fields via CRT
 
 Guy Zyskind · University of Miami
 
 [Paper](Active_CRT.pdf) · [LaTeX](Active_CRT.tex) · [Lean](Lean/) · [Verification guide](Verification.md) · [Mathworks policy](Policy.md)
 
-We study how many bits a prime field element needs for $n$ parties to evaluate an arithmetic circuit $C$ with active security, abort and communication linear in the number of gates, measured in field elements. **The sufficient prime length falls from $n^2\log n$ to $n\log n$ bits.** Both protocols evaluate ordinary additions and multiplications over $\mathbb F_p$. They use the Chinese remainder theorem (CRT) to share the wires.
+For $n$ parties computing an ordinary arithmetic circuit $C$ with active security and abort, we reduce the sufficient prime length from $n^2\log n$ to $n\log n$ bits. **Both the communication and the computation bounds hold at arbitrary depth in the three-service hybrid.** The Chinese remainder theorem (CRT) is used internally to share the wire values.
 
-### What linear communication counts
+## What the bounds count
 
-[Bienstock, Escudero and Polychroniadou](https://eprint.iacr.org/2026/1270) state their bound as $O(|C|b)$ bits for $b=\lceil\log|\mathbb F|\rceil=\Omega(n^2\log n)$, suppressing security-parameter and logarithmic factors. With polynomial-size circuits, a linear number of multiplications and $1\le\lambda\le n$, their sharing occupies $\Theta_\varepsilon(b+n^2\log n)$ bits across all parties. The field size absorbs the second term. Our sharing takes $\Theta_\varepsilon(b+n\log n)$ bits by using $(n-1)!$ to clear the interpolation denominators. [Hegde, Pham and Wang](https://eprint.iacr.org/2026/2891) obtained the latter scale for adaptive passive security.
+Write $b=\lceil\log p\rceil$. For a polynomial-size circuit over $\mathbb F_p$ with $I$ inputs, $|C|$ binary gates and $o\ge1$ common outputs, assume $I+no=O(|C|)$, $1\le\lambda\le n$ and $b\ge c\,n\log n$ for a sufficiently large constant. For fixed $\varepsilon>0$, the hybrid protocol uses
 
-### Costs for general arithmetic circuits
+- $O_\varepsilon(|C|b)$ bits of total communication
+- $\widetilde O_\varepsilon(|C|b)$ total bit operations
+- $O(D+1)$ rounds for depth $D$.
 
-Let $C$ have polynomially many binary gates in $n$, $I$ inputs, $o\ge1$ public outputs and depth $D$. Assume $I+no=O(|C|)$, $1\le\lambda\le n$ and $b=\lceil\log p\rceil\ge c\,n\log n$ with $c$ sufficiently large. Corollary 1.2 bounds total communication including preprocessing.
+The work bound hides powers of $\log b$. With the convention of [Bienstock, Escudero and Polychroniadou, Theorem 1 and footnote 4](https://eprint.iacr.org/2026/1270), both costs are $O(|C|)$ in field units. Their CRT parameters allocate $\Theta_\varepsilon(b+n^2\log n)$ bits per sharing in the comparison regime. We use $(n-1)!$ to clear the interpolation denominators and allocate $\Theta_\varepsilon(b+n\log n)$ bits. With $\Theta(|C|)$ multiplication gates at the same $b=\Theta(n\log n)$, their masked product openings alone cost $\Theta_\varepsilon(|C|n^2\log n)$ bits. [Hegde, Pham and Wang](https://eprint.iacr.org/2026/2891) obtained the smaller field scale for adaptive passive security.
 
-- With static active corruption, the protocol uses $O_\varepsilon((\lambda+1)|C|b)$ bits at any depth.
-- With adaptive active corruption, it uses $O_\varepsilon((|C|+nD)b)$ bits. If $nD=O(|C|)$, this is $O_\varepsilon(|C|)$ field elements.
+## Security and resources
 
-Both bounds give quasilinear total bit work in the corresponding quantities. Theorem 1.1 gives the general bounds with all depth and output costs.
+The manuscript proves statistical UC security with common abort against $t<(1/2-\varepsilon)n$ adaptive active corruptions without erasures. Each session registers its inputs before sending protocol messages. Effective corrupt inputs become fixed when the input check accepts. The ideal adversary may see the result before deciding whether to abort. Section 6 specifies the synchronous delivery, session and corruption interfaces. The error is at most $2^{-\lambda}$ per session and $m2^{-\lambda}$ for $m$ starts with fresh tapes.
 
-**Comparison at the same prime.** Fix the corrupt set and consider a full execution with $b=\Theta(n\log n)$, $\Theta(|C|)$ multiplication gates and $nD=O(|C|)$. Our adaptive protocol uses $O_\varepsilon(|C|n\log n)$ bits in total. With the earlier fixed-length residues, opening the masked products alone costs $\Theta_\varepsilon(|C|n^2\log n)$ bits. At $b=\Omega(n^2\log n)$ both protocols already share a wire in $O_\varepsilon(b)$ bits.
-
-The theorem gives statistical stand-alone security with common abort against $t<(1/2-\varepsilon)n$ corruptions for fixed $\varepsilon>0$ and error at most $2^{-\lambda}$. The model covers one synchronous execution with fixed inputs, public outputs and no erasures. The earlier theorem gives universal composability in a hybrid model.
+The hybrid uses the public coin, bound and zero services in Functionalities 1–3 of the earlier paper. We freeze the honest roster at each call and charge preprocessing, service traffic, leakage and centralized ideal computation. The bound does not pay for implementing those services over a network. In a separate protocol with private authenticated channels and reliable broadcast, the adaptive bit costs use $|C|+nD$ in place of $|C|$. For static corruption they use $(\lambda+1)|C|$ at any depth.
 
 ## Verification
 
-Lean proves the statistical distance bound for a forward execution with a typed ideal service under explicit message and schedule conditions. The [verification guide](Verification.md) explains the assumptions and the application to the channel protocol that remains on paper.
+Lean checks the finite statistical argument, ideal-call lemmas, the hybrid communication count and a concurrent replacement theorem. Instantiating the message and isolation hypotheses for the complete UC machines remains a mathematical argument. See the [verification guide](Verification.md) for the exact scope.
 
 With Elan and Python 3.10 or later, run the following commands from this directory.
 

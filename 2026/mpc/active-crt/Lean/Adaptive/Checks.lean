@@ -309,17 +309,21 @@ theorem verifiedResidual [Fact p.Prime] (v : Parameters q H n h p s R L)
 def Incorrect (p : ℕ) (g : Gate) : Prop :=
   (g.z : ZMod p) ≠ (g.x : ZMod p) * (g.y : ZMod p)
 
+/-- Both channel openings and direct zero-service invocations imply
+this same equation. The counting argument uses only this consequence. -/
+def IdentityAt (p : ℕ) (g : Gate) (u : ℕ) : Prop :=
+  check ((u : ZMod p)*g.x-g.a) (g.y-g.b) g.a g.b g.c g.z (u : ZMod p) = 0
+
 theorem sacrificeCount [Fact p.Prime] (v : Parameters q H n h p s R L)
     {g : Gate} (bad : Incorrect p g) (hits : Finset ℕ)
     (seeds : ∀ u ∈ hits, u < 2^s)
-    (accept : ∀ u ∈ hits, Verified q H n h p R L g u) :
+    (accept : ∀ u ∈ hits, IdentityAt p g u) :
     2^s * hits.card ≤ (range (2^s)).card := by
   have one : hits.card ≤ 1 := by
     apply card_le_one.mpr
     intro a ha b hb
     have eq := uniqueChallenge _ _ _ _ _ _ _ _ bad
-      (verifiedResidual v (seeds a ha) (accept a ha))
-      (verifiedResidual v (seeds b hb) (accept b hb))
+      (accept a ha) (accept b hb)
     exact ((ZMod.natCast_eq_natCast_iff _ _ _).mp eq).eq_of_lt_of_lt
       ((seeds a ha).trans_le v.challenges) ((seeds b hb).trans_le v.challenges)
   rw [card_range]
@@ -333,7 +337,7 @@ theorem sacrificeTrial {Ω I : Type*} [Fintype Ω] [Fintype I] [DecidableEq I]
     (split : Ω ≃ I × (Fin s → Bool)) (bad : Finset Ω)
     (fixed : ∀ w ∈ bad, ∃ g : Gate, Incorrect p g ∧
       ∀ x ∈ bad, (split x).1 = (split w).1 →
-        Verified q H n h p R L g (Nat.ofBits (split x).2)) :
+        IdentityAt p g (Nat.ofBits (split x).2)) :
     2^s * bad.card ≤ Fintype.card Ω := by
   apply equivCount split
   intro i
@@ -450,7 +454,7 @@ variable (c : SacrificeCall Ω s)
 
 def accepts (w : Ω) : Prop :=
   ∀ g ∈ c.gates (c.split w).1,
-    Verified c.q c.H c.n c.h c.p c.R c.L g (Nat.ofBits (c.split w).2)
+    IdentityAt c.p g (Nat.ofBits (c.split w).2)
 
 def correct (w : Ω) : Prop :=
   ∀ g ∈ c.gates (c.split w).1, (g.z : ZMod c.p) = (g.x : ZMod c.p) * (g.y : ZMod c.p)

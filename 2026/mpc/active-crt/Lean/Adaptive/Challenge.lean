@@ -2,14 +2,17 @@ module
 
 public import Adaptive.Checks
 public import Adaptive.Coins
+public import Adaptive.HybridChallenge
 
 /-!
 # Challenges on a fixed-set execution
 
-Each call exposes the fresh polynomials of one honest dealer as a
+The broadcast variant exposes the fresh polynomials of one honest dealer as a
 factor of the complete tape space. All data blocks and circuit gates
 are fixed by the other tapes. Contributions to the honest sums may
 also depend on this dealer's evaluations at the exposed points.
+The service variant uses direct uniform strings and accepted receipts
+from frozen bounds and zero calls on each gate.
 -/
 
 @[expose] public section
@@ -39,7 +42,7 @@ structure Source (Ω : Type) (k : ℕ) where
   encode : K ≃ Coin.Bits l
   enough : k ≤ r*(d*l)
 
-attribute [local instance] Source.field Source.finiteK Source.finiteR
+attribute [local instance] Source.field Source.finiteK Source.finiteR HybridChallenge.Coins.finite
 
 variable {Ω : Type} {k s D : ℕ}
 
@@ -102,6 +105,8 @@ inductive Call (Ω : Type) (s : ℕ) where
   | range (u : Source Ω (s+4*s-1)) (c : RangeData s) (blocks : u.R → List (Block × Block))
   | sacrifice (u : Source Ω s) (c : GateData s) (gates : u.R → List Gate)
 
+  | service (u : HybridChallenge.Coins Ω s) (c : GateData s) (gates : u.Rest → List Gate)
+
 namespace Call
 
 def raw : Call Ω s → RawCall Ω s
@@ -113,6 +118,10 @@ def raw : Call Ω s → RawCall Ω s
       ⟨u.Info, inferInstance, u.split, fun i => gates i.1.1, c.q, c.H, c.n, c.h, c.p, c.prime,
         c.R, c.L, c.params⟩
 
+  | .service u c gates => .sacrifice
+      ⟨u.Extra, inferInstance, u.split, fun i => gates i.1, c.q, c.H, c.n, c.h, c.p, c.prime,
+        c.R, c.L, c.params⟩
+
 /-- A passed call supplies an accepted challenge and the raw integer
 openings under its delivered bits. The choice to pass may depend on the bits. -/
 def received : Call Ω s → Ω → Prop
@@ -121,6 +130,10 @@ def received : Call Ω s → Ω → Prop
       ∀ b ∈ blocks (u.tape w).1, WindowAccept c.q c.n s c.H b.1 b.2 c.U (bitSet bits)
   | .sacrifice u c gates, w => ∃ bits, u.Delivered w bits ∧
       ∀ g ∈ gates (u.tape w).1, Verified c.q c.H c.n c.h c.p c.R c.L g (Nat.ofBits bits)
+
+  | .service u c gates, w =>
+      ∀ g ∈ gates (u.tape w).1,
+        Nonempty (HybridChallenge.Receipt c.params g (Nat.ofBits (u.prefixBits w)))
 
 theorem accepts {a : Call Ω s} {w : Ω} (h : a.received w) : a.raw.accepts w := by
   cases a with
@@ -132,7 +145,15 @@ theorem accepts {a : Call Ω s} {w : Ω} (h : a.received w) : a.raw.accepts w :=
   | sacrifice u c gates =>
     obtain ⟨bits,delivered,openings⟩ := h
     rw [u.delivered delivered, ← u.fixed] at openings
-    exact openings
+    have : Fact c.p.Prime := ⟨c.prime⟩
+    exact fun g hg => verifiedResidual c.params (Nat.ofBits_lt_two_pow _) (openings g hg)
+  | service u c gates =>
+    change ∀ g ∈ gates (u.tape w).1,
+      Nonempty (HybridChallenge.Receipt c.params g (Nat.ofBits (u.prefixBits w))) at h
+    rw [u.prefix_eq, ← u.rest_eq] at h
+    intro g hg
+    obtain ⟨r⟩ := h g hg
+    exact HybridChallenge.identity (Nat.ofBits_lt_two_pow _) r
 
 variable (calls : Fin (D+10) → Call Ω s) {passed : Fin (D+10) → Ω → Prop}
 

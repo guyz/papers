@@ -1,9 +1,10 @@
 # Verification guide
 
-The paper proves a protocol theorem in a synchronous channel model. The Lean project proves the statistical bound in a finite observation model. The following distinction matters when citing the result.
+The paper gives a statistical UC argument for a synchronous hybrid protocol and a separate protocol with private channels and broadcast. The formalization proves conditional finite-execution theorems.
 
-* [Ideal.Machine.adaptive](Lean/Adaptive/Service.lean) fixes a client for each adversary coin, then quantifies over inputs and tests. For a finite distribution of adversary coins it proves the distance bound under the message, parameter and schedule hypotheses. The client receives disclosed inputs and the granted answer through a typed service. Its forward execution has no access to the proof records.
-* The argument that each execution of the protocol in Sections 3–6 has this representation remains a mathematical proof. The typed service enforces the order of its actions. Matching the service and its output projection to the specific ideal interaction in the paper, including when a grant is taken and how the simulator handles failures, is also a mathematical argument. No theorem here establishes the entire channel-level security statement for arbitrary circuits and adversaries from channel semantics alone.
+* [Ideal.Machine.adaptive](Lean/Adaptive/Service.lean) proves a one-session comparison for finite mixtures under the message and schedule hypotheses. The machine receives newly disclosed inputs and a single granted answer from a typed service.
+* [Composition.Concurrent.composition](Lean/Adaptive/Composition.lean) proves the statistical bound $m2^{-\lambda}$ for $m$ possible starts. It requires the pointwise equation `Concurrent.response` for isolating each target and a message record for each resulting session. The theorem derives the probability comparison from those data. It does not take an assumed per-session statistical distance.
+* The complete network execution, honest activation order and external UC wrapper are described in Sections 3–6. Constructing the message records and proving the isolation equation for those machines, including exceptional tapes, remains a proof on paper.
 
 ## Reading the theorem
 
@@ -17,12 +18,12 @@ The theorem takes $2t<n$, $n\ge2$, $D\le N$, $I+g\le N$, the stated group counts
 
 ## What the interface requires
 
-1. **Votes.** [Challenge.Call.Run](Lean/Adaptive/Challenge.lean) requires a matching public polynomial and the relevant raw openings for each passing call when earlier conclusions hold. A source supplies the decomposition of the random tape into one fresh honest dealer's polynomials and the rest. The tested list is fixed by that rest. Aggregate offsets may also use the fixed evaluations at the exposed points. The probability estimate is derived from these data.
+1. **Broadcast checks.** [Challenge.Call.Run](Lean/Adaptive/Challenge.lean) requires a matching public polynomial and the relevant raw openings for each passing call when earlier conclusions hold. A source supplies the decomposition of the random tape into one fresh honest dealer's polynomials and the rest. The tested list is fixed by that rest. Aggregate offsets may also use the fixed evaluations at the exposed points. The probability estimate is derived from these data.
 2. **A record at a disclosure.** [Cut.LayoutOK](Lean/Adaptive/Evidence.lean) records the old dealer set, divisibility, widths, distinct rows, tested entries and applicable preliminary openings. A certificate of a size estimate can use a known absolute inequality or be built from checked entries and earlier local arithmetic. [Cut.releaseRecord](Lean/Adaptive/Release.lean) identifies committed terminal operations with the list that passed sacrifice. These requirements are on the source. The proof does not assume a successful check on the target.
 3. **Messages.** [Reports and Packet](Lean/Adaptive/Messages.lean) require formulas for each queried answer on both assignments, with the same selected slots and postprocessing. The slots cover private distributions to the exposed set, retained coins, private rows and gate openings. A query may record earlier replies. The formulas apply with the fixed coins held constant, assuming gate correctness only after commitment. This is a substantive correspondence obligation. An arbitrary additional leakage channel would not automatically satisfy it.
 4. **Online execution.** [Online.lean](Lean/Adaptive/Online.lean) tests only the indicated checks. A marked check must have completed. The experiment supplies the prefix plan, the projection to the joint record and the completion on failure. The larger bad event used in the count may depend on future checks. [Stream.lean](Lean/Adaptive/Stream.lean) proves the same bound for a forward execution, which keeps the rest of the decision tree after each request.
 
-5. **Ideal service.** [Service.lean](Lean/Adaptive/Service.lean) allows at most one submission of replacements for parties then exposed, one grant on those replacements and delivery of the answer or abort. The client chooses a plan using the old and newly disclosed inputs and the log. Its total continuation on exceptional tapes may use the finite encoding's default values. The theorem bounds every projection of this record. To conclude security under the intended functionality, the choices of service, message procedures, output projection and evidence must describe the actual protocol and simulator.
+5. **Ideal service.** [Service.lean](Lean/Adaptive/Service.lean) allows at most one submission of replacements for parties then exposed, one grant on those replacements and delivery of the answer or abort. `Ideal.Tail.onlyMessages` rules out another input, grant or decision after the outcome. The client chooses a plan using the old and newly disclosed inputs and the log. Its total continuation on exceptional tapes may use the finite encoding's default values. The theorem bounds every projection of this record. To conclude security under the intended functionality, the choices of service, message procedures, output projection and evidence must describe the actual protocol and simulator.
 
 ## Proof map
 
@@ -36,7 +37,16 @@ The theorem takes $2t<n$, $n\ge2$, $D\le N$, $I+g\le N$, the stated group counts
 | [Tree](Lean/Adaptive/Tree.lean), [Replay](Lean/Adaptive/Replay.lean), [Count](Lean/Adaptive/Count.lean) | Adaptive choices, recovery from prefixes, injection up to the first failure and comparison for all tests. |
 | [Ideal](Lean/Adaptive/Ideal.lean) | Disclosure of one owner's inputs, fixed replacements at the input deadline, the real zero correction and correctness of an accepted programmed output. |
 
-The cost and static-corruption arguments are in the paper. Prior-work comparisons and asymptotic bit-operation estimates are outside the Lean development.
+| [HybridCalls](Lean/Adaptive/HybridCalls.lean) | Frozen rosters, the two leakage steps in a singleton bound check, zero-check transcripts, veto batches and common output agreement. |
+| [HybridCost](Lean/Adaptive/HybridCost.lean) | Checked dealer rows, small lifts after a membership change, authentication, service residuals and an explicit traffic count. |
+| [HybridChallenge](Lean/Adaptive/HybridChallenge.lean), [Challenge](Lean/Adaptive/Challenge.lean) | Truncation of independent ideal coin strings. Accepted verification receipts on the fixed gate list imply the same field identity as the broadcast checks. |
+| [Service](Lean/Adaptive/Service.lean), [Composition](Lean/Adaptive/Composition.lean) | After a decision, the script can still answer disclosures. The comparison theorem supports weighted contexts, skipped sessions and independent session tapes, including unused padding. |
+
+## Hybrid checks and resource bounds
+
+In the service branch of `Challenge.Call.received`, the session tape must split into the remaining data and a batch of independent uniform strings. The first component determines the list of gates. For each verified gate, a `HybridChallenge.Receipt` supplies the actual successful singleton and zero checks, factor bounds, honest-roster margins and links to the gate values. `HybridChallenge.identity` derives the field equation used in the counting proof. Later abort choices may depend on the strings.
+
+`HybridCost.allOutputs` and `HybridCost.fieldUnits` bound the specified finite traffic expression with explicit assumptions on residue widths, input and output sizes, and the security parameter. Converting the network activity to that expression, the prime-density estimate, the quasilinear algorithms, the static variant and comparisons with prior work are outside Lean.
 
 ## Reproducing the checks
 
