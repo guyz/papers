@@ -1,9 +1,11 @@
 # Lean verification for the MPC collection
 
-The latest two papers each contain an independent Lean project with pinned dependencies and a script that replays the proofs and checks the exported declarations with Lean and Nanoda.
+The following four papers each contain an independent Lean project with pinned dependencies and a script that replays the proofs and checks the exported declarations with Lean and Nanoda.
 
 | Paper | Proof guide |
 |---|---|
+| [Depth-Succinct Distributed Garbling for Arbitrary Boolean Circuits](depth-succinct-garbling/) | [Authentication, routing, packed arithmetic and adaptive checks](depth-succinct-garbling/Verification.md) |
+| [Simultaneous Chosen-Input VOLE and Outer Products from Ring-LWE](ring-vole/) | [Coordinate reading, exact conversion error, packing and table identities](ring-vole/Verification.md) |
 | [Deciding Statistical Security in Bounded-Round Two-Party Computation](statistical-rounds/) | [Compression, optimal error, simulation and the polynomial encoding](statistical-rounds/Verification.md) |
 | [Rational Probabilities and the Communication Cost of Private Sampling](rational-private-sampling/) | [Exact cost, rank reduction, privacy and the bounded polynomial transformation](rational-private-sampling/Verification.md) |
 

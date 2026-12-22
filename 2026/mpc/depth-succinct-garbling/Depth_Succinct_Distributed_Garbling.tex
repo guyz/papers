@@ -1,0 +1,1400 @@
+% Self-contained pdfLaTeX source. Compile twice, then repeat if cross-references change.
+\documentclass[11pt,letterpaper]{article}
+\usepackage[letterpaper,margin=1.02in,top=.92in,bottom=.98in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,amsthm,microtype}
+\usepackage[hidelinks]{hyperref}
+\usepackage{booktabs}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}[theorem]{Proposition}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\ceil}[1]{\left\lceil #1\right\rceil}
+\newcommand{\floor}[1]{\left\lfloor #1\right\rfloor}
+\newcommand{\poly}{\operatorname{poly}}
+\newcommand{\soft}{\widetilde O}
+\newcommand{\negl}{\operatorname{negl}}
+\newcommand{\para}[1]{\par\medskip\noindent\textbf{#1.}\enspace}
+\newcommand{\ep}[1]{\href{https://eprint.iacr.org/#1}{Cryptology ePrint Archive, #1}}
+\newcommand{\code}[1]{{\small\texttt{#1}}}
+\setlength{\emergencystretch}{2em}
+\clubpenalty=9000
+\widowpenalty=9000
+\raggedbottom
+\numberwithin{equation}{section}
+\author{Guy Zyskind\\[-1pt]\normalsize University of Miami\\[-1pt]
+\normalsize\href{mailto:guyzyskind@miami.edu}{\texttt{guyzyskind@miami.edu}}}
+\date{}
+\IfFileExists{lmmi5.pfb}{}{\DeclareMathSizes{10}{10}{7}{6}\DeclareMathSizes{10.95}{10.95}{8}{6}\DeclareMathSizes{9}{9}{7}{6}}
+\DeclareMathSizes{17}{14}{10.95}{9}
+
+\hypersetup{pdftitle={Depth-Succinct Distributed Garbling for Arbitrary Boolean Circuits},pdfauthor={Guy Zyskind}}
+\title{\bfseries\fontsize{17}{20}\selectfont Depth-Succinct Distributed Garbling\\[2pt]for Arbitrary Boolean Circuits}
+\begin{document}
+\pagenumbering{roman}
+\maketitle
+\thispagestyle{plain}
+\begin{abstract}
+Can mutually distrustful parties prepare and open a garbling using communication proportional to circuit depth and the number of external bits, even when wires skip arbitrary levels?
+For a public Boolean circuit with $G$ binary gates, depth $D$ and $M$ external bits, we give a constant-round protocol in which each of $n$ garblers sends at most $(D+M+1)\operatorname{poly}(\lambda,n)$ bits, including one opening.
+The bit complexity of each garbler and of the evaluator is at most $\widetilde O(G\lambda)+(D+M+1)\operatorname{poly}(\lambda,n)$.
+The construction tolerates static malicious corruption of all but one garbler and possibly the evaluator, with selective abort. It uses small-secret Ring-LWE at a specified modulus, pseudorandom generators, private authenticated channels, broadcast and oblivious transfer.
+
+All work proportional to the gate count on the garbler side precedes input selection. After release a single evaluator computes locally and returns one token per output for its owner to verify.
+We authenticate the public computation on ciphertexts and garble only short private decoders by ordinary means. A public matrix per layer suffices to compute the secret corrections. A packed evaluator routes each wire occurrence through one separating interval and bounds the size and depth of the entire Boolean computation being authenticated.
+\end{abstract}
+\clearpage
+\section*{Statement on AI Use}
+\pdfbookmark[1]{Statement on AI Use}{ai-use}
+The author asked OpenAI's Codex to identify open problems in secure computation. He chose to revisit distributed garbling, a question from his earlier project on multiparty computation, and asked for a construction that would extend the earlier investigation to general circuits. He directed the work through review and publication.
+
+Codex proposed combining authentication of a public ciphertext computation with short private decoders. It developed the layer matrices, routing argument and proofs, wrote the manuscript and produced the Lean and Python checks. Separate Codex agents reviewed the security argument and the packed construction. The appendix describes the scope of formal verification.
+\clearpage
+\pagenumbering{arabic}
+\section{Introduction}
+
+Suppose a committee prepares a computation for clients who will choose their
+inputs later. The committee should be able to leave once it has delivered the
+garbling and one encoding of those inputs. One evaluator should then finish
+the computation, even if every other party is offline. Each output owner
+should be able to check its answer without trusting that evaluator. How
+much must each committee member send, including the cost of revealing
+the garbling?
+
+Write $G$ for the number of fan-in-two gates, including XOR, $D$ for the
+depth and $I,O$ for the numbers of input and output bits. Let $M=I+O$.
+Li, Lin and Lu~\cite{LLL} give a protocol with sublinear sharing cost on
+wide circuits, followed by a leading $(1+o(1))G$ bits per garbler to
+reveal the core. Lu, Cao, Wang and Ren~\cite[Theorem~1]{LCWR} reduce the
+leading communication for one evaluation to $(1/4+o(1))G$ on general
+circuits and $O(G/\log\log\lambda)$ when all gate edges cross one level.
+These bounds include an additional polynomial cost per level and external
+port. The assumptions differ. Both prior constructions use locally
+computable generators and their own Ring-LWE parameters. Here an
+ordinary polynomial-stretch generator suffices and we specify our
+Ring-LWE family in Section~\ref{sec:model}.
+
+We use a representation in which the evaluator computes a public
+Boolean circuit on ciphertexts. There is no need to send a masked truth
+table for each retained gate.
+
+\begin{theorem}\label{thm:main}
+Let $C$ be a public Boolean circuit with unrestricted fan-out and arbitrary
+forward wires. Let its dimensions and the number $n\ge2$ of garblers be
+polynomially bounded in the security parameter $\lambda$.
+Under the assumptions in Section~\ref{sec:model}, there is a constant-round
+protocol for one evaluation with selective abort, secure against a static
+malicious coalition of at most $n-1$ garblers and possibly the evaluator.
+For a fixed polynomial $P$, put $A=(D+M+1)P(\lambda,n)$. Each garbler
+sends at most $A$ bits for preparation and release together. Each garbler
+and the evaluator use at most
+\[
+             \soft(G\lambda)+A
+\]
+bit operations, enlarging $P$ if necessary. All garbler work except
+$A$ bit operations can take place before selection. Once delivery is
+complete, the evaluator works alone and returns one $\lambda$-bit token
+per output. Each owner verifies and decodes locally.
+\end{theorem}
+
+The communication is $o(G)$ when $A=o(G)$. For example, with a fixed
+number of garblers, $G=\lambda^k$ and $D+M=O(\lambda^a)$, it suffices
+that $k$ exceed $a$ plus the degree of the relevant polynomial in
+$\lambda$. The result is asymptotic. The polylogarithms and the
+polynomial overheads can be large. It provides no concrete crossover
+with symmetric garbling. Throughout, $\soft$ suppresses fixed powers of
+$\log(\lambda+G+D+I+O+2)$. Polynomial bounds multiplying depth or ports
+absorb these logarithms on polynomial-size families.
+
+\para{Why the timing matters}
+For the input-output task alone the garblers could all evaluate encrypted
+inputs and use a short malicious computation to check their results agree
+and decrypt them. This keeps the committee online through the long
+computation~\cite[Section~1.2]{LLL}. Alternatively, one could use secure
+computation offline to run a central garbler that already produces short
+outputs. To obtain the theorem that way one must also bound the encrypted
+computation of the central garbler, its randomness, its input and output
+keys and the cost of opening the result. Our construction uses secure
+computation only for short records. The long garbler computation is
+public and independent of all secret records.
+
+\para{Ingredients and contribution}
+Ishai, Li and Lin~\cite{ILL,Unified} discuss the use of public homomorphic
+evaluation followed by private decryption in succinct garbling.
+Li, Lin and Lu~\cite[Theorem~5.2]{Low} give a depth-succinct central
+privacy-free garbling. Their distributed construction~\cite{LLL} develops
+the use of linear garbler computations. In particular, Lu et
+al.~\cite[Sections~3 and~4.3]{LCWR} give the product and read operations
+we use below and express the garbler computation before rounding as a
+public linear map. The distinction here is which map the parties
+actually need to evaluate. In our representation it has just a short
+list of outputs per layer. They can agree on the matrix and carry out
+every rounding on the centralized value inside a short computation.
+The structural charge per retained gate in~\cite{LCWR} concerns a different
+release format.
+
+Two other details are essential. Authenticated output bits of the public
+computation must determine the input labels for private decryption without
+giving away the alternate labels. We give a direct interface for this
+step and a joint simulation for the delivered data. Also, the gate count
+being charged for authentication is the size of the \emph{Boolean circuit
+for encrypted evaluation}. We refine the packed evaluation analysis of
+Gentry, Halevi and Smart~\cite{GHS} to account jointly for skipped levels,
+public evaluation keys, depth and Boolean size. These bounds give the
+local work in Theorem~\ref{thm:main}.
+
+\section{Model and reduction}\label{sec:model}
+
+\para{Execution}
+The circuit, its wiring, a deterministic compiler, the owners of its
+ports and a fresh session identifier are common input. Sending a new
+circuit description is outside the bound. For definiteness take the owners
+to be parties among the $n$ garblers. A garbler may also evaluate, or
+the evaluator may be an additional recipient. A corrupted party is
+corrupted in every role it holds. We count broadcast once for each
+recipient and charge the evaluator separately if it is external. A
+garbler acting as evaluator pays both costs.
+
+The one-use functionality follows~\cite[Section~1]{LCWR}. Each owner
+provides one bit per input port. A missing input or early global abort
+terminates the execution with failure. Otherwise the functionality gives
+the adversary the corrupted output bits, then permits it to suppress any
+subset of the honest output ports. Each other honest port gets its true
+bit. Only client outputs are external. We require computational real/ideal
+indistinguishability with negligible correctness error. There is no
+fairness guarantee. Preparation may precede the input choice. Its public
+data and corrupted local shares can influence that choice. No one receives
+a reconstructed core before selection, and a session cannot be activated
+twice. Honest garblers keep their preparation records private and
+separate from the application choosing their inputs.
+
+\para{Assumptions}
+Let $N$ be the least power of two at least $\lambda$, let
+$u=\ceil{\log_2(\lambda+2)}$, $L=u^4$ and $q=2^L$. Write
+$R=\mathbb Z[X]/(X^N+1)$ and $R_a=R/aR$. Assume decisional Ring-LWE
+directly for this family. For a common small secret $s$ and independent
+small errors $e_i$, polynomially many pairs
+$(a_i,a_i s+e_i)$ with independent uniform $a_i\in R_q$ are
+computationally indistinguishable from independent uniform pairs.
+Use efficiently samplable secret and error distributions with coefficient
+bound $B=\lambda^{O(1)}$, or truncate with negligible loss. All invocations
+requiring independent secrets use fresh samples. A polynomial-stretch
+pseudorandom generator (PRG) suffices for short private garblings.
+We assume private authenticated channels, synchronous broadcast and
+oblivious transfer (OT). We use the constant-round computationally
+UC-secure OT-hybrid protocol of Ishai, Prabhakaran and
+Sahai~\cite[Theorem~3]{IPS} for parallel bounded calls. Its cost on
+circuits of size $\poly(\lambda,n)$ is absorbed in $P$.
+
+\para{Public computation on encrypted packets}
+We isolate the interface used by the construction. A deterministic
+public Boolean circuit $P_C$ with $T$ gates and depth $h$ evaluates $C$
+on encrypted inputs. All variable evaluation data are included in the
+inputs to $P_C$. The initial data occupy $J$ packets of $\poly(\lambda)$
+bits each, with prescribed public positions. A fixed packet has one
+value. For each client bit one packet has two possible values, only the
+selected one being delivered. We require the following properties.
+\begin{enumerate}
+\item For any prescribed selection, the selected ciphertexts together
+with all fixed evaluation data are indistinguishable from the analogous
+view with zero inputs. The selector may retain auxiliary information
+chosen together with the inputs independently of the packet sampler's
+coins. Only one selection is exposed.
+\item Each answer is recovered from the corresponding public result bits
+and a secret key by a fixed $\poly(\lambda)$-size circuit. The probability
+of any decryption error is negligible.
+\item Independent key records, both options at a selectable port and all
+fixed packets can be generated by $O(J+I+O+1)$ bounded calls in a
+constant number of batches. Each uses a bounded number of short records.
+All packet generation randomness is independent of the authentication
+randomness below.
+\end{enumerate}
+Include a packet for the constant one. A port may use a ciphertext also
+used at other output ports. In Section~\ref{sec:packed} we establish
+this interface with
+\begin{equation}\label{eq:trace}
+ T=\soft\bigl(G+\lambda(D+M+1)\bigr),\qquad
+ h=\soft(D+1),\qquad J=\soft(D+M+1).
+\end{equation}
+
+\begin{proposition}\label{prop:lift}
+Given this interface, let $S=1+h+J+I+O$. One use costs at most
+$S\poly(\lambda,n)$ bits per garbler, including release, with
+$\soft(T\lambda)+S\poly(\lambda,n)$ local bit work. The part depending
+on $T$ on the garbler side is public computation before input selection.
+\end{proposition}
+
+The next sections prove Proposition~\ref{prop:lift}. We first describe
+the central sampler of the core, the two labels per bit and the owner
+tokens. We then show how to simulate one selection and distribute the
+sampler.
+
+\section{Authenticating a public trace}\label{sec:trace}
+
+The evaluator sees the entire computation of $P_C$, including all its input
+bits. The secrets to protect at this stage are the means of authenticating
+a different result. The construction uses the algebra of
+\cite[Section~3]{LCWR}, with a binary tree and three independently keyed
+copies of the same digest. We give the details since the number of hints,
+their reuse and the order in which the keys disappear from the simulation
+are important.
+
+\subsection{The digest and the two kinds of labels}
+Pad the trace to $L2^\gamma$ positions, taking the least $\gamma\ge1$ that
+fits the initial packets and one position for each NAND gate after
+constant-factor Boolean compilation. Reserve a position for the constant
+one. In the vector $P$ of clear trace bits all positions for uncomputed
+gates and all padding are zero. Let $m=2L$. Put $g=(1,2,\ldots,2^{L-1})^t$
+where the entries are consecutive powers of two. Let $d(a)$ list the $L$
+binary digit polynomials of an element of $R_q$, using representatives
+in $[0,q)$ coefficientwise. Thus $d(a)^t g=a$. For a vector $a$ write
+$D(a)$ for the matrix with rows $d(a_i)^t$.
+
+Choose independent uniform public $a_i\in R_q$, $1\le i\le m$, and set
+$b_i=d(a_i)$. The hash of two adjacent length-$L$ lists, concatenated as
+$z$, is
+\[
+                  H_0(z)=\sum_{i=1}^m b_i z_i .
+\]
+Use this same map at every node for $\gamma$ levels to obtain $H(P)\in R^L$.
+We can work over the integers and reduce as needed. The column $H(e_j)$
+of a position uses only one path. The evaluator maintains the node values
+and updates one path per insertion. This storage lets it answer the reads
+below without scanning the trace again.
+
+Put $p=2^{u^3}$, $\Delta=q/p$. Write $[\,\cdot\,]_a$ for the canonical
+coefficient lift from $R_a$. An exact pair for $x\in R$ under $s$ consists
+of an offset $k$ uniform in $R_p$ and the label $l=k+sx\bmod p$.
+The garbler uses $k$ and the evaluator uses $l$. A lift is successful when
+$[l]_p-[k]_p=sx$ in $R$. A noisy pair $(A,E)$ has entries in $R_q^L$ and
+satisfies
+\[
+                     E-A=sxg+\eta\pmod q .
+\]
+Multiplying both lifts by $g$ gives a noisy pair with zero error on a
+successful lift. An error bound always refers to an integer representative.
+All keys and errors below are independent draws from the prescribed
+distributions unless a key is reused explicitly.
+
+\para{Initialization}
+Write $H_j(z_j)$ for the contribution of packet $j$ on its own positions.
+In each of three independent copies, with its own key $s$, choose
+independent uniform $r_1,\ldots,r_J\in R_p^L$ and set $r_0=0$.
+Attach to the clear packet the vector
+\begin{equation}\label{eq:init}
+                  r_j-r_{j-1}+s H_j(z_j)\pmod p .
+\end{equation}
+Use the same partial sums for the two possible values at a selectable
+position. Only one packet and its attached labels will be delivered there.
+Summing the delivered vectors gives the first digest label, with offset
+$r_J$. A fixed packet and all its labels belong to the core. The two
+selectable versions are kept separately. The offset differences are
+jointly uniform, by the inverse map of taking partial sums.
+
+\subsection{Three operations}
+
+\para{Key change}
+To change a noisy pair under $s$ to one under $t$, generate a uniform
+$a\in R_q^L$ and a hint $c=sa+e-tg$. The parties form
+\[
+             A'=D(a)A,\qquad E'=D(a)E-xc .
+\]
+The new error is $D(a)\eta-xe$. The evaluator knows $x$. The garbler
+uses just $D(a)$. For distinct target keys take independent bases and
+errors, and reuse a particular change for all values in its designated
+list.
+
+\para{Product}
+For exact pairs $(k,l),(k',l')$ for $x,y$ under independent keys $s,s'$,
+use the canonical lifts in all products. Take a new target key $w$ and
+a uniform $a\in R_q^L$. Generate
+\[
+ c_0=sa+e_0,\qquad c_1=s'a+e_1,\qquad c_2=s'c_0+e_2-wg .
+\]
+The resulting pair is
+\begin{equation}\label{eq:product}
+ A=-kk'a,\qquad E=xl'c_0+ylc_1-xyc_2-ll'a .
+\end{equation}
+Substitution of $l=k+sx$ and $l'=k'+s'y$ gives difference
+$wxyg+xk'e_0+yl e_1-xy e_2$. Use the same four vectors for all pairs
+of digest coordinates in one layer.
+
+\para{Reading a child}
+Suppose there are noisy pairs for all $L$ entries of $H_0(z)$ under $s$.
+We want pairs under a new key $t$ for a chosen half of $z$. For each
+$j\in\{1,\ldots,m\}$ sample a uniform $L$-by-$L$ matrix $U_j$ over $R_q$,
+a small error matrix $F_j$ and small error columns $e_{ji}$, and publish
+the bases and the columns
+\begin{equation}\label{eq:read}
+           C_{ji}=(sU_j+F_j)b_i+e_{ji}-{\bf1}_{i=j}tg
+                  \quad (1\le i,j\le m).
+\end{equation}
+Replace each entry of $U_j$ by its transposed digit vector to get
+$\overline U_j$ of size $L$ by $L^2$. Stack the $L$ input pairs to
+form columns $A,E$ of length $L^2$. The $j$-th output pair is
+\[
+        A'_j=\overline U_j A,\qquad
+        E'_j=\overline U_j E-\sum_i C_{ji} z_i .
+\]
+Indeed its error is
+$\overline U_j\eta-F_jH_0(z)-\sum_i e_{ji}z_i$ by digit reconstruction.
+The evaluator uses the stored preimage $z$ of this node.
+Use the same block for every node at a given distance from the root in
+one descent. Each level of the descent has a fresh target, which becomes
+the next source. In particular, $j$ addresses one coordinate of a pair
+of lists, independently of the position of the node in the tree.
+
+\subsection{An entire layer}
+
+At the start of a layer put $v=H(P)$. The three exact vectors for $v$
+have independent keys and offsets. Use one for the carry and the other
+two for left and right inputs. Choose three new keys for the following
+boundary. Lift the carry, multiply by $g$ and change to each new key.
+
+Apply~\eqref{eq:product} to obtain noisy pairs for $v\otimes v$.
+To compute a product $P_iP_j$, first read position $j$ in every row
+of the tensor. For row $a$, supply the node preimages on that path
+multiplied by $v_a$. The hash is linear, so these are exactly the
+preimages for a digest of $v_aP$. The result is a pair for $v_aP_j$.
+Stack these $L$ results and read position $i$, now weighting the
+preimages by $P_j$. This gives the required product pair. All requests
+in the layer use the same sequence of $2\gamma$ reader blocks. The
+garbler maps use neither the weights nor the clear wire values.
+
+Use a read with both addresses equal to the constant location to obtain
+one. For a NAND subtract the desired product from this pair. Change the
+result to each new digest key, using a common change per target. For
+gate position $b$ multiply each resulting pair by the public column
+$H(e_b)$ and add to the respective carried digest. Read the old tree
+throughout this layer. The evaluator updates it only after these reads
+are finished. The resulting three noisy vectors describe the new digest.
+
+\para{Refresh}
+For each coordinate separately choose a uniform $\alpha\in R_q$ and an
+independent uniform next offset $k^+\in R_p$. Let $*$ denote the
+coordinate at which $g_*=\Delta$. Put
+$R_\alpha(a)=\floor{[a+\alpha]_q/\Delta}\bmod p$ coefficientwise.
+The garbler sends the shift and correction, and the evaluator computes
+the new label by
+\begin{equation}\label{eq:refresh}
+        d^+=R_\alpha(A_*)-k^+\pmod p,\qquad
+        l^+=R_\alpha(E_*)-d^+\pmod p ,
+\end{equation}
+where only the first expression $d^+$ is sent and the second is computed
+by the evaluator. The intended next label is $k^++s x\bmod p$ for the
+new key $s$ and value $x$.
+
+\para{Terminal layer}
+One more product and two descents suffice for every requested result bit
+$z_i$ of $P_C$, using the bit and the constant one as addresses. For
+\emph{each occurrence} in a private decoder, change to a fresh target
+$t_i$ with independent fair binary coefficients, then refresh with its
+own independent offset $k_i$. These targets are never source keys.
+Repeated uses of the same result in different decoders have distinct
+targets, offsets and shifts. No new carry is needed.
+
+\subsection{The public matrix}\label{sec:matrix}
+
+For one ordinary layer with carry, left and right offsets $k^c,k^l,k^r$,
+form the list
+\[
+  X=\bigl( ([k^c_a]_p)_{a=1}^L,\
+     ([k^l_a]_p[k^r_b]_p)_{1\le a,b\le L}\bigr)\pmod q .
+\]
+The $3L$ garbler entries $A_*$ in~\eqref{eq:refresh} equal $M_dX$ for
+a public $3L$-by-$(L+L^2)$ matrix $M_d$ over $R_q$. For the terminal
+layer use one row per decoder input occurrence, grouped by owner port.
+
+To prove this identity, start with the offsets in the carry and the
+products in~\eqref{eq:product}. Every subsequent garbler operation is
+a sum, a projection or multiplication by a known ring element or
+matrix. The digit decompositions are of public bases only. Even the
+weighted reads use the weights only in the evaluator's subtraction.
+Consequently the coefficients depend on the wiring, digest bases and
+the uniform bases of the changes, products and reads. They are independent
+of the secret data, including the other hint columns and the shifts.
+The next layer starts from independent offsets, so all matrices can be
+computed in parallel before any secret computation on $X$.
+
+One can evaluate the garbler formulas on each coordinate vector in place
+of $X$. There are $L+L^2$ such evaluations. The cost per gate, per layer
+boundary and per terminal occurrence is polynomial in $L$ and $\gamma$
+ring operations. Both quantities are polylogarithmic. To append a gate
+use its one digest column, computed along a path. In particular a long
+layer never requires the secure computation to read the list of its
+gates. The comparison and evaluation of $M_d$ have polynomial size in
+$\lambda,n$. The canonical lifts and products defining $X$ are performed
+on secret records \emph{inside} this computation. Lifting individual
+shares would in general give the wrong value.
+
+\section{Private decoding and correctness}\label{sec:private}
+For every output port $j$, choose two independent uniform $\lambda$-bit
+tokens $A_{j,0},A_{j,1}$. The owner receives the ordered pair privately.
+A fresh private garbling per port computes
+\[
+       (c,sk,A_0,A_1)\longmapsto A_{\mathsf{Dec}(sk,c)} .
+\]
+Here $c$ stands for the requested public result bits and $sk$ for the
+appropriate secret decryption key. Hardwire only the public topology.
+The key and the two tokens enter through their selected private input
+labels. These labels and the garbled tables belong to the core.
+
+\begin{lemma}\label{lem:yao}
+For any fixed polynomial-size Boolean decoder there is a private
+one-use garbling with $N$-bit input labels such that its tables and
+all labels for one input are jointly simulatable from the output
+string and public topology under the PRG assumption.
+\end{lemma}
+\begin{proof}
+We spell out a point-and-permute version of Yao garbling
+\cite{Yao,LP}. Use a fresh random permutation bit $\pi_w$ on each
+wire $w$. The label for bit $b$ has an independent $(N-1)$-bit seed
+and the visible bit $\pi_w\oplus b$. Expand each seed to a list of
+$N$-bit pads indexed by outgoing gate-input occurrence and the visible
+bit at the opposite input. For each binary gate and each input pair
+put the correct output label, XORed with the two corresponding pads,
+at its pair of visible bits. Distinct occurrences, including the two
+uses of a repeated input, have distinct pad positions. Reveal the output
+permutation bits. Constants can be extra fixed private input bits.
+The evaluator can compute the active row at each gate.
+
+Fix the input. In topological order replace expansions of seeds of
+inactive labels by independent uniform pads. For an input wire its
+inactive seed is never given out. For an internal wire, the only
+rows that would contain its inactive seed are inactive rows of the
+producing gate. Each such row already has a uniform pad unique to it,
+so it may first be replaced by an independent uniform string. This
+justifies the next PRG change without knowledge of the challenged
+seed. At the end all inactive rows are independent uniform. A simulator
+draws independent active seeds and visible bits, creates only the
+active rows from them, and chooses the output permutations so that the
+visible outputs decode as requested. All output wires may be made
+distinct by copies. This proves the joint claim, including the case
+of shared internal wires.
+\end{proof}
+
+\para{Link to the public computation}
+For a decoder input occurrence $i$ coming from a public bit $z_i$, let
+$K_{i,b}$ be its two private garbling labels. Put in the core the two
+strings
+\begin{equation}\label{eq:bridge}
+          B_{i,b}=K_{i,b}\oplus[k_i+t_i b]_2,\qquad b=0,1 .
+\end{equation}
+The last expression denotes the $N$ coefficient parities. Because
+$p$ is even, reducing first modulo $p$ does not change them. The
+evaluator knows $z_i$ and its terminal label $l_i$ and obtains the
+selected $K_{i,z_i}$ by XOR with $[l_i]_2$. The evaluator sends the
+resulting decoder token to the owner. The owner outputs the unique
+matching index and otherwise aborts. Each port accepts a single
+candidate in the prescribed session.
+
+\begin{lemma}\label{lem:correct}
+The complete prescribed evaluation is correct except with negligible
+probability. The joint distribution changes negligibly if each refresh
+in the delivered data is computed from the prescribed evaluator state
+as in~\eqref{eq:reverse} below.
+\end{lemma}
+\begin{proof}
+Fix the public bases and the clear trace for the selected packets. In
+the following bounds use the maximum absolute coefficient and
+$\|xy\|_\infty\le N\|x\|_\infty\|y\|_\infty$ in $R$. Enlarge $B$ to
+include one. With $\rho=Nm$, $H_*=\rho^\gamma$ bounds every digest and
+every node value, and $Z=NH_*^2+H_*$ bounds all weighted preimages.
+We have $\log_2 H_*=O(\log^2\lambda)$. In the prescribed execution a
+fresh uniform offset wraps on lifting a given coefficient with probability
+at most $NBH_*/p$. This applies also to the initial sum by~\eqref{eq:init}.
+A union bound over polynomially many coefficients suffices.
+
+On successful lifts a product starts with error at most
+$N^2 B H_*(2p+H_*)$. A reader takes a bound $E_0$ to at most
+\[
+            NL^2 E_0+NmZ(NL+1)B.
+\]
+Indeed, the digit row has $L^2$ binary polynomials, and one may bound
+the $F_j$ term by expanding the hash once. Apply this estimate
+$2\gamma$ times. Double for NAND subtraction, then use
+$NL E_0+NZB$ for a change of key. The carry starts at zero error and
+uses one change. Applying the digest to the vector of new contributions
+costs at most another factor $\rho^\gamma$ by the same coefficient
+bound as for $H_*$. Thus all errors before refresh have size at most
+$p\,2^{O(\log^2\lambda)}$. There is no factor for the number of layers
+in this recurrence.
+
+For the probabilistic step, define a second execution in which the
+label after every refresh is the intended $l^+=k^++sx\bmod p$. In
+place of the garbler correction send
+\begin{equation}\label{eq:reverse}
+                     R_\alpha(E_*)-l^+\pmod p .
+\end{equation}
+Before the fresh shift, $E_*-A_*=\Delta sx+\eta_*\bmod q$ on the
+prescribed trace. The two corrections differ on a coefficient only
+if its low residue crosses a multiple of $\Delta$ after adding the
+error. This costs at most $|\eta_*|/\Delta$ by uniformity of that
+residue. Reduction modulo $q$ affects the quotient only by a multiple
+of $p$. The bound holds before conditioning on success at any later
+refresh. Comparing the two executions up to the first discrepancy
+and summing gives negligible error since $\Delta=2^{u^4-u^3}$. The
+argument needs no independence among evaluations with shared hints.
+Include the errors of encrypted evaluation and a token collision
+probability at most $O\,2^{-\lambda}$, where $O$ counts output ports.
+\end{proof}
+
+\section{Simulation for one selection}\label{sec:sim}
+
+We first consider a complete delivery, so that we can later remove fields
+according to the delivery decisions. The public bases may be given before
+selection. The owner token pairs can be sampled independently before
+selection but are delivered only upon activation. Hidden record shares
+are treated in Section~\ref{sec:protocol}.
+
+\begin{lemma}\label{lem:sim}
+For a fixed public circuit and any efficient choice of inputs after the
+public bases, the complete evaluator view and corrupted owners' pairs
+can be simulated given the corrupted output bits. The simulator can
+also fix one string per honest output such that its test for acceptance
+is equality with that string, up to negligible distinguishing advantage.
+An accepted honest port has its prescribed bit except with negligible
+probability.
+\end{lemma}
+\begin{proof}
+We compare joint experiments, retaining inputs and even hidden token
+pairs in the reductions until the indicated point. The simulated algorithm
+at the end needs only the stated information. The honest trace is used
+to define distributions, independently of the computation a corrupted
+evaluator actually performs.
+
+\para{Choosing the visible labels}
+Apply Lemma~\ref{lem:correct}. For each of the three copies the vectors
+in~\eqref{eq:init} for the selected packets are independent uniform by
+the partial-sum bijection. Sample them directly. For every refreshed
+coordinate, including terminal occurrences, sample the prescribed label
+itself uniformly and implicitly recover its offset by subtraction. This
+is an invertible change of variables conditional on the clear trace and
+the keys. All corrections can now be computed by~\eqref{eq:reverse}
+using just the evaluator formulas. There is no need to compute a secret
+offset in a reduction, except for the terminal link, which can be formed
+from $l_i,t_i,z_i$. Its two masks are $[l_i]_2$ and $[l_i]_2\oplus t_i$
+in selected and unselected order.
+
+\para{Removing the authentication keys}
+Process the layers in forward order. Replace the carry hints from the
+common source jointly by uniform columns using Ring-LWE with known
+target shifts. For the product first replace $c_0$ under $s$, sampling
+$s'$ to compute the two remaining hints. Now $(a,c_0)$ are independent
+uniform bases. A joint challenge under $s'$ replaces $c_1,c_2$ with
+the target shift in the latter known to the reduction.
+
+For one reader depth, first replace all the hidden $sU_j+F_j$ by
+uniform matrices using a single challenge with bases the entries of
+all the $U_j$. Then change the visible rows one at a time. For one row
+use challenge pairs $(a_i,w_i)$, setting the common digest bases to
+these $a_i$. Choose a fresh uniform column $v$ of length $L$ and form
+the entries $w_i+v^tb_i$ with the known target shift subtracted.
+In the real case the row coefficient is $v+\xi g$ for challenge
+secret $\xi$ and hence uniform conditional on the bases. In the random
+case the entries are independent uniform. The hidden row is never
+revealed. All other rows, previous or subsequent, use these same bases
+and can be generated locally. This is the digit-row argument
+of~\cite[Lemma~4.14]{LLL}.
+
+After the last reader replace the outgoing key changes jointly, including
+all terminal changes when treating the last layer. A key's incoming
+hints have disappeared before that key becomes a challenge source.
+The carry, left and right keys are sampled independently. Uniform bases required
+from a challenge can be generated at public setup before the input
+choice. For the second product hybrid the extra uniform basis $c_0$
+remains unreleased until delivery. The simulator recomputes
+\eqref{eq:reverse} even for synthetic hints. This order accounts for
+the entire collection of uses of a hint, with polynomially many hybrids.
+
+\para{Simulating the decoders}
+The terminal targets now occur only in~\eqref{eq:bridge}. Conditional
+on all selected labels and public bits, the unused masks are independent
+uniform strings, one fresh $t_i$ per occurrence. Replace the unused
+strings $B_{i,1-z_i}$ by independent uniform strings. The selected strings
+can be computed from the selected private garbling labels. Apply
+Lemma~\ref{lem:yao} to each decoder with its true output token, retaining
+both tokens as auxiliary data in this hybrid. By correctness we may use
+$A_{j,C(x)_j}$ except with negligible probability. Even two decoders
+using a common secret key or the same ciphertext can be treated one
+at a time because their private garbling coins and terminal masks are
+independent.
+
+At a corrupted owner's port, both tokens are known to the simulator
+and it uses the corresponding corrupted output bit. At each honest
+owner's port the selected token is an independent uniform string. The
+other token has disappeared from the view and is independent of every
+candidate the adversary can send in its one attempt. Count a collision
+or a match to the hidden alternate token as an error, at cost at most
+$2^{1-\lambda}$ per port. The simulator may therefore sample just the
+selected string and use equality as the acceptance test. This argument
+uses the complete simulated transcript even if the adversary later
+chooses to see only some of its fields.
+
+\para{Hiding the packets}
+Only now replace the selected packets by encryptions of zero together
+with their jointly generated evaluation data. Recompute the entire
+public trace and all selected-label formulas on these packets, using
+the already simulated output tokens even if the new plaintext output
+differs. The encryption reduction never needs a decryption key. The
+indistinguishability follows from the joint packet assumption with
+auxiliary state generated before the encryption coins. The last
+distribution requires no honest input bit. Applying any efficient
+evaluation strategy to this view preserves the comparison.
+\end{proof}
+
+\section{Distributed preparation and one release}\label{sec:protocol}
+
+We work first with bounded ideal calls. A call computes a specified
+randomized function of bounded inputs, delivers the indicated private
+outputs and permits abort. Selective loss of honest deliveries is allowed.
+All inputs to a call
+are fixed before its outputs. Each call uses an independent random tape.
+All data have fixed public lengths, addresses, recipients and deadlines. Each party checks the
+session identifier, batch, call and role of each message. We use one
+instance of each call. The calls in a batch run in parallel.
+To realize a randomized call with a deterministic circuit, each garbler
+supplies an independent private tape as an extra input. The circuit
+uses their XOR. An honest garbler's tape is fresh and hidden when
+the inputs are fixed. The resulting distribution allows the usual
+abort choice after the corrupted recipients see their results.
+
+\subsection{Passing a short record between calls}
+
+We use the following algebraic manipulation check as in
+\cite[Lemma~6]{LCWR}. Pad a bounded string to an element $x$ of a binary
+field $K$ of dimension at least $\lambda$ fitting the string. One can round the
+required dimension up to a power of two and construct a fixed field
+tower. Start with $c=1$ in $\mathbb F_2$. If $c$ has absolute trace
+one, adjoin a root $v$ of $v^2+v+c$. This polynomial has no root
+in the old field because $z^2+z$ has trace zero there. The relative
+trace of $v$ is one, so $cv$ has absolute trace one in the new field.
+The resulting binary basis and arithmetic have polynomial cost. A producer samples a uniform
+private $a\in K$ and gives the garblers fresh additive shares of
+\[
+                            (x,a,a^3+ax).
+\]
+Use independent coins even for distinct records containing equal values.
+A consumer reconstructs internally and checks the identity and padding
+before using $x$. It checks all its inputs together and makes no use of
+the other two coordinates after the check. A public input to a consumer
+is compared for agreement among all garblers. A discrepancy or missing
+input gives failure with no useful output. If the underlying call
+requires a fixed format, use fixed dummy fields and a failure flag.
+
+\begin{lemma}\label{lem:protect}
+Across $Q_0$ record checks, replacing the check by rejection of every
+nonzero aggregate change costs at most $2Q_0/|K|$ for a common field,
+or the sum of the individual bounds for varying fields.
+\end{lemma}
+\begin{proof}
+An additive change $(d,e,f)$ passes only if
+\[
+            ea^2+(e^2+d)a+e^3+ex+ed+f=0 .
+\]
+For a nonzero change this is a nonzero polynomial of degree at most two,
+including the cases $e=0$ and $d=e=0$. Use a comparison execution in
+which all nonzero changes are rejected. With at least one hidden share
+the corrupted shares are jointly uniform independently of $x,a$. Even
+conditional on $x$, the comparison execution reveals no further
+information about $a$, since correct consumers ignore it and changed
+inputs are rejected. This holds for repeated uses and choices depending
+on earlier responses. Couple the two executions until the first different
+response. Conditional on the comparison history, each possible first
+discrepancy has probability at most $2/|K|$. Sum over the checks.
+\end{proof}
+
+\subsection{Preparation independent of the clients' bits}
+\label{sec:batches}
+Fix the public circuit. Only public bases and protected records are
+delivered during the following preparation.
+
+\begin{enumerate}
+\item Generate the digest bases and the independent uniform arrays used
+as bases in the products, reads and key changes. Generate the short
+shared records for the encrypted evaluation keys' underlying secrets,
+the initial and boundary authentication keys, offsets and all packet
+partial sums. The initial digest offset in each copy is the last
+partial sum. Generate one protected record for the last source of the
+terminal changes. In general sample any value needed by multiple
+consumers once, placing it in a separate record. Each call samples
+independent local coins for the remaining data. The parties confirm
+receipt by broadcast and compare public bases before proceeding.
+The long public computation of Section~\ref{sec:matrix} can now be
+performed by each garbler.
+
+\item Each fixed packet call creates its encryption data and three vectors
+from~\eqref{eq:init}. For an input port the same call creates both
+options and both label sets. It uses its prescribed neighboring records
+and initial keys. In the packed construction a transition needs at most
+the old and new key records. Hash contributions can be evaluated from
+the public digest bases and the bounded list of packet addresses. Keep
+the outputs as protected records. For an interface with more than one
+batch of packet generation, produce the packets first, then attach their
+labels by protected calls.
+\item In parallel with the packet calls, one consumer per ordinary layer
+compares its public matrix and bases, obtains the prescribed boundary
+records, and generates the layer hints, matrix products and refresh
+corrections. Internal reader secrets are local to that call. In the same batch a further call generates
+the terminal product and all $2\gamma$ reader blocks. It uses the last
+boundary keys, with the common terminal source record as the target
+of its last reader. It retains the resulting hints as protected records.
+For each output port a
+separate consumer uses this source, the last boundary offsets, its public
+matrix rows, and the decryption key record to generate its terminal
+changes, corrections, bridges, private garbling and owner token pair.
+It uses its own fresh coins. All these outputs are protected. No
+consumer needs the evaluated value of any wire, or a hint produced
+by another consumer in this batch.
+\end{enumerate}
+
+At each internal boundary require a public completion signal from every
+garbler before use of the records. An honest garbler signals failure
+for any missing or invalid local result. Abort on any failure or missing
+signal. All these decisions precede release. For example a corrupted
+garbler that has discarded a valid share can still choose abort or submit
+a changed share, subject to Lemma~\ref{lem:protect}.
+
+\para{Distribution of the stored core}
+Project the final records onto the shares of their first coordinates
+and omit padding positions. Conditional on the centralized sampled
+components their distribution is independent uniform XOR sharing of
+each component subject to its sum. This holds for the core, both labels
+per port and all token pairs, even though the underlying values are
+correlated. Indeed the fresh sharing randomness is independent for every
+component, and the projection is a surjective binary linear map onto the
+message coordinates. Given the corrupted shares, the remaining shares
+are uniform subject to the residual XOR. The same statement in the
+comparison protocol holds on completion because its abort decisions
+can be reproduced from public fields, corrupted shares and the schedule.
+The protocol retains the check coordinates and keeps honest shares
+private. Plain exported shares by themselves would give no enforcement
+of one selection or correct opening.
+
+\subsection{Selection, delivery and simulation}
+Each owner records its bit once per input in a dedicated call returning
+a protected record. Require another completion barrier. No core field or
+label has yet been released. In a final parallel batch, the input
+consumer checks the choice and both prepared alternatives and releases
+only the selected one to the evaluator. Fixed core consumers deliver
+their checked values to the evaluator. Each owner privately receives
+its ordered token pair. An external evaluator can participate as a
+recipient without inputs in just the final delivery calls. It submits
+no records. This uses the same malicious backend on at most $n+1$
+participants with at least one honest party.
+
+An honest evaluator with incomplete delivery withholds all returns.
+Otherwise it evaluates and sends one token per port in a fixed return
+round. The owners decide simultaneously after the deadline. A missing
+pair or candidate, invalid token or ambiguous match gives failure at
+that port. There is no verification service after release.
+
+\begin{proof}[Proof of Proposition~\ref{prop:lift}]
+Apply Lemma~\ref{lem:protect}. In the comparison protocol, any accepted
+record has its intended value. Agreement on a public parameter or matrix
+forces the correct value because some garbler is honest. In a consumer
+that reaches its check, the aggregate change is known to a simulator
+by comparing the corrupt submissions to the simulated corrupted shares.
+The simulator samples the public bases and independent uniform corrupted
+shares for every record. These have exactly the required law conditional
+even on the underlying secret values. It can simulate the preparation
+and its barriers before obtaining any client choices. It learns the
+corrupted choices once, at their recording calls. A missing input or
+early failure can be handled by global abort. In each hybrid, run the
+entire prefix using the required public bases, simulated corrupted
+shares and the actual selection strategy. If it stops early, retain
+that view and stop. We compare these unconditional experiments. No
+reduction samples bases conditioned on successful preparation.
+Given the bases, this prefix of the comparison execution is independent
+of the packet sampler's coins.
+
+Upon successful input recording the simulator obtains the corrupted
+output bits from the ideal functionality. Apply Lemma~\ref{lem:sim} to
+prepare a complete evaluator view, the corrupted owners' pairs and
+the selected honest-port strings. This view is sampled before simulating
+any adversarial choice of delivery loss. In the comparison execution a
+final call either produces its prescribed fields or fails. Fresh shares
+and the separate checks permit the simulator to implement this rule
+even if different calls receive different submissions for one record.
+It removes the appropriate fields in the actual delivery order. An
+incomplete view of a corrupted evaluator is thus simulated as a projection
+of the complete view, even for choices depending on fields already seen.
+An honest evaluator's return on complete delivery is the prescribed
+string at every port, except for the correctness error. An authenticated
+return cannot be changed by another party. For a corrupted evaluator,
+test candidates at honest ports by the equality rule of
+Lemma~\ref{lem:sim}. Request suppression for exactly the honest ports
+lacking their pair or a valid return. All choices of suppression precede
+the clients' external decisions. This gives the required simulation.
+Parallel composition with~\cite[Theorem~3]{IPS} using distinct
+identifiers realizes the calls under the stated assumptions.
+
+The $O(S)$ bounded calls include the whole family of secret nonlinear
+operations, comparisons, deliveries and owner tokens. Public bases can
+be grouped by layer or output. Every such group has size polynomial in
+$\lambda$ since $L,\gamma$ are polylogarithmic. A bounded call fits a
+circuit of size $\poly(\lambda,n)$ and communicates at most that order
+of bits including OT, broadcast and protected records. Only a constant
+number of sequential batches are used. Client choices, final delivery
+and token returns cost $S\poly(\lambda,n)$ even if one party owns all
+ports.
+
+The evaluator stores a tree and performs a polylogarithmic number of
+ring operations per public gate, plus initialization, boundary and
+output work. The public matrix computations satisfy the same bound by
+Section~\ref{sec:matrix}. One ring product costs $\soft(N)$ bit
+operations by fast integer multiplication with coefficient spacing
+large enough to avoid carries, followed by folding modulo $X^N+1$.
+Coefficient lengths here are polylogarithmic. The deterministic public
+trace is also evaluated locally. This proves the asserted costs.
+\end{proof}
+
+\section{Packed evaluation with long wires}\label{sec:packed}
+
+The garblers need a Boolean circuit for the entire encrypted computation.
+Its depth determines how many layers they must prepare, and its size
+determines their local work.  They must also generate the evaluation
+key in small pieces.  We give simultaneous bounds on all three costs.
+
+\begin{theorem}[Packed evaluation]\label{thm:packed}
+Let $C$ have $G$ binary gates, depth $D$, $I$ input bits and $O$ output
+bits, all polynomially bounded in $\lambda$.  Allow arbitrary fan-out.
+Take $N$ to be the least power of two at least $\lambda$.
+Write $R=\mathbb Z[X]/(X^N+1)$ and $R_a=R/aR$, and set
+\[
+ u=\ceil{\log_2(\lambda+2)},\qquad L=u^4,\qquad q=2^L.
+\]
+Assume decisional Ring-LWE over $R_q$ for polynomially many samples
+with a common small secret and independent errors.  The secret and
+error distributions are efficiently samplable and their coefficients
+are bounded in absolute value by $B=\poly(\lambda)$.
+
+For all sufficiently large $\lambda$, setup produces two ciphertext
+options per input bit, fixed evaluation data and a final secret key.
+There is a deterministic public fan-in-two NAND circuit $P_C$ with
+\[
+ \begin{aligned}
+ T&=\widetilde O\bigl(G+N(D+I+O+1)\bigr)
+     &&\text{gates},\\
+ h&=\widetilde O(D+1)
+     &&\text{depth},\\
+ J&=\widetilde O(I+D+1)
+     &&\text{input packets}.
+ \end{aligned}
+\]
+The packets contain one selected option per input and the evaluation
+data, in all $\widetilde O(N(I+D+1))$ bits.  For any one prescribed
+selection, their joint distribution is computationally
+indistinguishable from that for the all-zero input.  The comparison
+excludes the unselected options and the final secret key.
+
+For each output port, $P_C$ returns $2NL$ bits from which a
+$\poly(\lambda)$-size circuit with the final key recovers the correct
+output exactly.  Setup takes $O(J+1)$ calls of size $\poly(\lambda)$
+in two batches on protected records.  The public compiler takes
+$\widetilde O(G+N(D+I+O+1))+\poly(\lambda)$ bit operations.
+\end{theorem}
+
+Gentry, Halevi and Smart~\cite{GHS} obtained polylogarithmic overhead
+for homomorphic evaluation of circuits of average width $\Omega(\lambda)$.
+We use their packed permutations and refresh strategy.  The routing
+argument in the proof of their Theorem~1 takes the inputs of a level
+from the preceding level.  Copying every live wire through all
+intervening levels can cost quadratic work.  We route each occurrence
+through one intermediate node and share refresh data across all
+occurrences with the same sender and receiver.  We then implement
+refresh on encrypted bit planes and count the Boolean gates that
+execute this implementation.
+
+\subsection{Routing wire occurrences}
+
+Assign time $0$ to the inputs, times $1,\ldots,D$ to gates by longest
+path, and time $D+1$ to the output ports.  Count each gate input and
+each output port separately.  Constants can be supplied locally, so
+there are at most $2G+O$ occurrences to route.  Put the times in order
+on the first $D+2$ leaves of a complete binary tree of height
+$\ceil{\log_2(D+2)}$.  Remove empty subtrees and contract any node
+with only one child.  Visit each internal node after its left
+subtree and before its right subtree.  For an occurrence from time $i$
+to time $j>i$, the lowest common ancestor of the two leaves is visited
+strictly between them.  Send the value from $i$ to that ancestor and
+from there to $j$.
+
+An array has $N$ slots.  Each ordered pair of communicating nodes
+uses one bundle of arrays, with padding only at the end.  A leaf
+communicates with each of its ancestors in at most one direction.
+Thus there are at most $(D+2)\ceil{\log_2(D+2)}$ bundles.  Each
+occurrence occupies two slots in total across the bundles, one on each
+leg of the route.  The number of arrays sent is at most
+\[
+ \frac{2(2G+O)}{N}+(D+2)\ceil{\log_2(D+2)}.
+\]
+
+An internal node permutes the incoming values into outgoing bundles.
+A gate level aligns its two lists of operands in separate arrays,
+computes its gates in parallel, makes one copy per outgoing occurrence
+and permutes the copies into bundles.  The input and output leaves
+use one array per external bit, putting that bit in slot zero.
+An output that occurs several times has one destination per occurrence.
+Public masks clear padding before every transfer.
+
+At a node use space for its incident arrays, its local inputs and
+outputs and a constant number of work arrays per group of $N$ gates,
+allowing one short final group.  Round the total up to a power of two,
+with at least one array per node.  The sum of these capacities over the
+$2D+3$ nodes is
+\begin{equation}\label{eq:packed-capacity}
+ O\bigl((G+O)/N+(D+2)\log(D+2)+I+O\bigr).
+\end{equation}
+This allows the input and output layouts of a permutation to have
+different amounts of padding.
+
+For completeness, a Bene\v{s} network on $m$ slots, a power of two,
+permutes them in $O(\log m)$ layers.  Each layer can swap disjoint pairs
+whose addresses differ in one specified bit.  Pair the source and
+destination addresses along that bit.  Draw an edge between the
+respective pairs for each requested transfer.  This degree-two
+bipartite multigraph is a union of even cycles.  Alternating colors
+on each cycle sends exactly one member of each pair through each
+of two half-size networks.  The first and last layers implement
+these choices, and recursion programs the whole network in
+$O(m\log m)$ operations on addresses.  We can complete any partial
+bijection arbitrarily on unused slots.
+
+To copy a value $r$ times, reserve a consecutive range of $r$ slots
+for it and permute one copy to the first slot.  Use disjoint ranges for
+all values with positive multiplicity.  Once up to $2^a$ slots of
+each range are filled, copy the filled prefix forward by $2^a$,
+stopping at the end of the range.  The simultaneous copies are a
+partial bijection.  Permute a second copy of the array contents and
+use a mask to retain the old entries outside the new positions.
+Doubling and the final permutation take $O(\log^2 m)$ layers in all.
+
+\subsection{Slots, encryption and key changes}
+
+Use a separate packing prime $\pi\equiv 1\bmod 2N$.  Linnik's
+theorem~\cite{Linnik} gives such a prime of size $N^{O(1)}$.
+Trial division and exhaustive search for a primitive $2N$-th root
+$\zeta\in\mathbb F_\pi$ take polynomial time once.  In particular
+$\pi>2N$.  Evaluation at the $N$ distinct roots of $X^N+1$ gives
+an isomorphism $\Phi$ from $R_\pi$ to $\mathbb F_\pi^N$.  Order the
+slots by
+\[
+ \Phi(m)_{bN/2+j}=m\bigl(\zeta^{(-1)^b5^j}\bigr),
+ \qquad b\in\{0,1\},\quad 0\le j<N/2 .
+\]
+The powers of five run through the residues congruent to $1$ modulo
+four in $(\mathbb Z/2N)^\times$, since
+$v_2(5^{2^k}-1)=k+2$ by repeated squaring.  Negating these residues
+supplies the remaining odd exponents.
+
+Write $\sigma_r$ for the automorphism $X\mapsto X^r$ for odd $r$,
+with exponents taken modulo $2N$.
+Then $\sigma_{-1}$ toggles $b$, and $\sigma_{5^d}$ shifts $j$ by $d$
+cyclically.  A layer that can toggle bit $a$ of $j$ selects in each
+slot between the original array and the two shifts by $\pm 2^a$.
+A layer acting on an address bit above the slot index selects between
+two arrays.  Selection uses disjoint public masks, encoded by
+$\Phi^{-1}$.  All arrays in a layer use the same list of at most two
+automorphisms.  Any binary Boolean gate on bits $x,y$ is a linear
+combination of $1,x,y,xy$ over $\mathbb F_\pi$, with coefficients
+that can vary by slot.  Thus a routing layer or a gate level takes
+constantly many stages of packed arithmetic.
+
+\paragraph{Encryption.}
+Take $\delta=q/\pi$ in the rationals.  Write $[\,\cdot\,]_a$ for the
+coefficientwise representative in $[0,a)$ and
+$\operatorname{rnd}(x)=\floor{x+1/2}$ for coefficientwise rounding.
+For a message $m\in R_\pi$, a key $s$ and independent fresh uniform
+$a\in R_q$ and error $e$, use
+\[
+ (c_0,c_1)=\bigl(\operatorname{rnd}(\delta[m]_\pi)-as+e,\ a\bigr)
+ \pmod q .
+\]
+For a public message use $(\operatorname{rnd}(\delta[m]_\pi),0)$
+modulo $q$.  At the input leaf encrypt both choices for each port
+with independent coins under the same initial key.  The intended
+array for choice $x$ is $(x,0,\ldots,0)$.
+
+Use the maximum coefficient norm, so that
+$\|vw\|_\infty\le N\|v\|_\infty\|w\|_\infty$.
+For canonical ciphertext representatives the invariant is
+\begin{equation}\label{eq:packed-phase}
+ c_0+c_1s=\delta W+\eta,\qquad W\in R,\quad
+ W\bmod\pi=m,\qquad \|\eta\|_\infty\le H<\delta/2 .
+\end{equation}
+The equality holds over the rationals.  A change of representatives
+by multiples of $q$ changes $W$ by multiples of $\pi$ since
+$q=\pi\delta$.  Fresh ciphertexts satisfy the invariant with
+$H=B+1$.  To decrypt, set $A=[c_0+c_1s]_q$, compute
+$\operatorname{rnd}(A/\delta)\bmod\pi$ and apply $\Phi$.
+The strict error bound guarantees exact recovery.
+
+\paragraph{Arithmetic.}
+Addition or subtraction gives error at most $2H$.  An automorphism
+is a signed permutation of coefficients.  It preserves the bound and
+changes the key to $\sigma_r(s)$.
+For multiplication we use the scale-and-round operation of Fan and
+Vercauteren~\cite{BFV}.  Form
+\[
+ \sum_{i=0}^2 f_iY^i=(c_0+c_1Y)(c'_0+c'_1Y)\quad\text{in }R[Y].
+\]
+For each $i$, compute $\operatorname{rnd}(\pi f_i/q)$ \emph{before}
+reducing modulo $q$.  For a canonical input pair,
+\eqref{eq:packed-phase} gives
+$\|W\|_\infty\le K=\pi(1+NB)+1$.  Before rounding, evaluation at
+$s$ gives
+\[
+ \delta WW'+W\eta'+W'\eta+\eta\eta'/\delta .
+\]
+Here $WW'\bmod\pi=mm'$, as required.  The three rounding
+errors multiply $1,s,s^2$, respectively, so the error is at most
+\begin{equation}\label{eq:packed-error}
+ 2NKH+NH^2/\delta+(1+NB+N^2B^2)/2 .
+\end{equation}
+
+\paragraph{Changing the key.}
+Use an independent key $s'$ for the next arithmetic stage.
+For each old term $v$ needed by the stage and $0\le a<L$, provide
+a pair
+\[
+ U_{v,a}=(2^a v-r_{v,a}s'+e_{v,a},\ r_{v,a})\pmod q
+\]
+with independent uniform $r_{v,a}\in R_q$ and fresh errors.
+The terms are $s$ for an ordinary result, $s,s^2$ for a product,
+and $\sigma_r(s)$ for an automorphism.  Index the pairs by these
+formal expressions regardless of the sampled keys.  Write a result's phase as
+$d_0+\sum_v d_vv$.  If $d_{v,a}$ is the polynomial of bits in
+position $a$ of $[d_v]_q$, the new ciphertext is
+\[
+ (d_0,0)+\sum_v\sum_{a=0}^{L-1}d_{v,a}U_{v,a}\pmod q .
+\]
+The new phase equals the old phase modulo $q$ plus
+$\sum_{v,a}d_{v,a}e_{v,a}$.  This adds error of norm at most $2LNB$.
+An idle array uses the ordinary key change.  At each stage all arrays
+share the same pairs, including the pairs for any parallel shifts.
+The error bounds hold deterministically under this sharing.
+
+\subsection{Refreshing an incoming array}
+
+At every receiving node, decrypt all incoming arrays homomorphically
+in parallel.  For each incoming bundle, supply $L$ fresh encryptions
+under the receiving node's initial key.  In encryption $a$, slot $j$
+holds bit $a$ of coefficient $j$ of the sending node's final key
+reduced modulo $q$.  We call such an array a bit plane.  All
+ciphertexts of the bundle use these same encrypted planes.
+
+The incoming ciphertext $(c_0,c_1)$ is available to the evaluator.
+It converts its coefficient bit planes to public messages using
+$\Phi^{-1}$ and the public encryption rule.  These conversions depend
+on the incoming ciphertext bits and are part of $P_C$.  The encrypted
+computation now starts with fresh encryptions of the old key bits
+and public encodings of the ciphertext bits.  It computes
+$A=[c_0+c_1s]_q$, rounds the plaintext coefficients and converts
+them to slots.  We give the details because the depth of this
+computation determines how large $q$ must be.
+
+\paragraph{Convolution.}
+For each pair of bit planes of $c_1$ and $s$ at positions $a,b$
+with $a+b<L$, compute their product in $R_\pi$ as follows.
+The logical coefficient at position $j$ is stored in slot $j$.
+For vectors $v,w$ of these bits, multiply entry $j$ of each by
+$\zeta^j$, take length-$N$ Fourier transforms over $\mathbb F_\pi$
+with root $\zeta^2$, multiply pointwise, invert the transform and
+multiply entry $j$ by $\zeta^{-j}$.  This gives the negacyclic
+convolution since $\zeta^N=-1$.  Each integer coefficient lies
+between $-N$ and $N$, so the centered residue modulo $\pi$ gives
+its exact value.
+
+Represent a residue of $\mathbb F_\pi$ by
+$w_0=\ceil{\log_2\pi}$ bit planes, one encrypted array per bit.
+The transforms operate on these bits with Boolean gates realized by
+packed arithmetic.  A radix-two butterfly obtains its partner by
+toggling one address bit and uses public multipliers indexed by the
+slot.  Bit reversal takes one permutation network per transform.
+For $w_0$-bit words, addition, subtraction and comparison have depth
+$O(\log(w_0+1))$.  Indeed, each bit acts on the incoming carry by
+$c\mapsto g\lor(d\land c)$ for two bits $g,d$, and balanced trees
+compose these maps for all prefixes.  A schoolbook product adds
+$O(w_0)$ shifted rows, and long division reduces it using $O(w_0)$
+comparisons and conditional subtractions on $O(w_0)$ bits.  A
+butterfly therefore has depth $O(w_0\log(w_0+1))$ and uses
+$\poly(w_0)$ operations on arrays.  All plane pairs run in parallel
+with the same shifts.  The transforms take
+$O(\log N\cdot w_0\log(w_0+1))$ arithmetic stages.
+
+\paragraph{Rounding and decoding.}
+Compare the convolution residues to $(\pi-1)/2$ to convert them to
+signed coefficients modulo $q$.  Shift the contribution of planes
+$a,b$ left by $a+b$ bits and add all contributions to $c_0$ modulo
+$2^L$.  A balanced tree of carry-lookahead adders has depth
+$O(\log^2 L)$ for these $O(L^2)$ summands.  For each coefficient of
+$A$, evaluate
+\[
+ \floor{\frac{\pi A+q/2}{q}}\bmod\pi .
+\]
+The numerator fits in $L+w_0+1$ bits.  Another tree adds the
+shifted rows for multiplication by $\pi$ and the rounding constant.
+Division by $q$ is a shift and the result is at most $\pi$, so one
+conditional subtraction suffices.  To apply $\Phi$, twist the
+coefficient array by $\zeta^j$, perform a forward transform with
+root $\zeta^2$, and permute from exponent order $2j+1$ to the
+specified slot order.  Each slot now holds a bit because the
+sender cleared its padding.  Retain the low bit plane.
+
+\paragraph{Error over a node.}
+The number of consecutive arithmetic stages from these fresh
+encodings through the last local gate, copy or permutation is
+\[
+ O\bigl(\log N\cdot w_0\log(w_0+1)+\log^2 L+\log^2 m\bigr)
+   =O\bigl(u^2\log(u+1)\bigr)
+\]
+for $m$ workspace slots at the node.  Here $m$ is polynomial in
+$\lambda$.  The input leaf obeys the same bound starting from its
+fresh input ciphertexts.  As long as $H<\delta/2$, the quadratic
+term in~\eqref{eq:packed-error} is at most $NH/2$.  Thus each
+stage multiplies an upper bound on $H+1$ by at most a fixed
+polynomial in $\lambda$.  Starting at $B+1$, the resulting bound
+has logarithm $O(u^3\log(u+1))$, strictly below
+$\log_2(\delta/2)=u^4-\log_2\pi-1$ for sufficiently large $\lambda$.
+Induction gives~\eqref{eq:packed-phase} at every stage.  The incoming
+error affects only whether decryption gives the correct bits.
+The new error bound starts afresh because the old ciphertext enters
+as public data.  Inducting over the node order proves correctness.
+
+\subsection{The Boolean trace and its setup}
+
+\begin{proof}[Proof of Theorem~\ref{thm:packed}]
+We first count gates for the evaluator's operations on ciphertexts.
+A product in $R$ of two canonical representatives of $R_q$ can use
+the same bit-plane convolution as above, now as an ordinary Boolean
+circuit on clear bits.  Use \emph{all} $L^2$ pairs, including
+$a+b\ge L$, since the scaled product requires the high bits.
+Each pair uses $O(N\log N)$ butterflies on $O(\log\pi)$-bit words.
+Recombining the signed convolutions takes $2L+O(\log N)$ bits per
+coefficient, including the sum of two products in the middle
+coefficient of a ciphertext product.  Multiplication by $\pi$ and
+signed rounding by a power of two still use $O(L+\log N)$ bits.
+The size is $\widetilde O(N)$ and the depth is polylogarithmic.
+Digit decomposition, key changes, automorphisms, public encodings
+and inverse transforms for masks obey the same bounds.
+
+At each node the refresh program uses $\poly(u)$ array operations
+per incoming array.  Local gates, permutations and forwarding idle
+arrays use $\poly(u)$ operations per workspace array.  Multiplying
+\eqref{eq:packed-capacity} by $\widetilde O(N)$ proves the bound on
+$T$.  A path meets at most $2D+3$ nodes, giving the bound on $h$.
+All addresses and control masks depend only on the public circuit
+and parameters.  Variable evaluation data are ordinary inputs.
+Wire fan-out is unrestricted.  One common input fixed to $1$
+and its negation supply all constant bits.  Replacing each binary Boolean gate by a bounded
+number of NAND gates preserves both bounds.  The compiler can assign
+levels by a topological traversal, find the splitting ancestor of
+each occurrence in $O(\log(D+2))$ steps, sort the occurrences into
+bundles and program the permutation networks within the stated time.
+Generating the Boolean gates and computing the public transforms
+and masks have the same soft cost as evaluating them.  Prime and
+root search account for the additional polynomial term.
+
+Use one input packet per input bit, one fixed packet of key-change
+pairs per internal arithmetic stage and one fixed packet of
+encrypted key planes per routing bundle.  Each fixed packet contains
+$O(L)$ ciphertext pairs, hence $O(NL^2)$ bits.  There are
+$\widetilde O(D+1)$ stages and bundles altogether.  This proves the
+bounds on $J$ and the total packet length.  Omit unused keys.
+In a first batch, generate all independent keys in parallel as
+protected records.  Each key is incident to an input packet or a
+transition, or is the final key.  In a second batch, generate the
+two options at each input and all transition packets in parallel.
+Each call needs at most two key records, fresh coins and a public
+description of its operation of size $\poly(\lambda)$.  The
+permutation masks are local to the public computation.  At the
+output leaf all arrays have a common final key.  Each port uses one
+ciphertext pair and the same fixed decryption circuit for slot zero.
+
+Finally, order the keys by node visit and then by stage within each
+node.  A secret occurs as an encrypted message, a squared key or an
+automorphic image only under a strictly later key.  Replace the
+ciphertext pairs under each key by independent uniform pairs, in
+\emph{reverse} order.  At a replacement, all uses of the challenged
+secret as a message under later keys have already disappeared.
+Every shift $\mu$ under the challenged key is known from earlier
+keys or the prescribed choices.  Given Ring-LWE samples
+$(a,as+e)$, output $(as+e+\mu,-a)$ for these pairs.  This gives
+their joint real distribution, while uniform samples give
+independent uniform pairs.  One polynomial-sample challenge handles
+all pairs for that key, including those reused across many arrays.
+The final distribution is independent of the choices.  Applying the
+same hybrids to the all-zero selection proves the claim, including
+any deterministic public computation of the packets.  This argument
+applies after simulating the private decoders, when neither the
+final key nor the unselected ciphertexts are in the visible data.
+\end{proof}
+\section{Combining the bounds}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+Use the packet sampler of Theorem~\ref{thm:packed}. Include its fixed
+one as an extra packet, and read each final ciphertext as $2NL$ output
+occurrences. Its reverse-order privacy proof works for a selection
+made with arbitrary efficiently generated auxiliary information
+independent of the packet sampler's random tape. Thus the sampler meets
+the requirements of Proposition~\ref{prop:lift}. Its initial key records
+are generated in the first batch. Its transition and input calls can
+create the associated labels in the same computation that creates the
+packet.
+
+Since $N<2\lambda$,
+\[
+ \begin{aligned}
+ S&=1+h+J+I+O=\soft(D+M+1),\\
+ \soft(T\lambda)&=\soft(G\lambda)+
+                   \soft\bigl(\lambda^2(D+M+1)\bigr).
+ \end{aligned}
+\]
+The second summand, compiler cost, delivery cost and all short
+computations fit in $(D+M+1)P(\lambda,n)$ for a fixed polynomial $P$.
+The term depending on $G$ for each garbler consists of compiling the
+public computation and constructing the public matrices. Neither
+operation uses an input choice. The one-selection simulation and the
+output guarantees are those of Proposition~\ref{prop:lift}.
+\end{proof}
+
+The absence of a separate per-gate communication charge matters for
+very wide circuits. There are substantial costs even in a single
+level of a descent. For example, the $m$ matrices $U_j$ and $m^2$
+columns $C_{ji}$ in~\eqref{eq:read} contain $6L^3$ ring elements,
+or $6NL^4$ bits, before any cost for protected computation.
+Reducing these costs while preserving the short public matrices
+would be necessary for a practical implementation.
+
+\appendix
+\section{Scope of formal verification}
+
+The \href{https://github.com/guyz/papers/tree/main/2026/mpc/depth-succinct-garbling/Lean}{Lean files}
+use Lean 4.36.0. They check the following steps. The first three
+groups use the standard library, including integer division and
+remainder laws and commutative ring normalization.
+
+\para{Authentication}
+In an arbitrary commutative ring, \code{Algebra.product} substitutes
+the two exact labels, \code{Algebra.switch} assumes the old noisy
+equation and \code{Algebra.linear} combines two pair equations.
+\code{Algebra.read} checks a complete reader row over finite lists
+given the parent equations, digit reconstruction and the selector
+sum. \code{Algebra.reprogram} is the row identity in the Ring-LWE
+reduction. \code{Algebra.refresh} checks the integer coefficient
+formula given a positive step, a lifted difference up to a modulus
+multiple and the low-residue inequalities that preclude crossing.
+
+\para{Routing}
+\code{Dyadic.route} and \code{Dyadic.sides} give the unique separating
+height for $i<j<2^d$ and the left and right child positions.
+\code{Dyadic.bundleCount} bounds a list of distinct valid time and
+height pairs. \code{Dyadic.allBundles} bounds slots after padding
+for any list and positive width. \code{Dyadic.twoLegs} assumes a
+bundle count bound separately on each leg and the same number of
+occurrences on both. Its additive term counts the two bounds
+separately. The sharper joint count in the text uses the direction
+assigned to each leaf and ancestor pair.
+
+\para{Packed operations}
+\code{Packed.roundBound} and \code{Packed.decode} prove signed
+rounding and recovery under the strict scaled error inequality.
+\code{Packed.centerExact} and \code{Packed.bitPlane} check centered
+recovery for a modulus greater than twice the summand count and a
+signed sum of bit products. \code{Packed.digits} checks binary
+reconstruction modulo $2^L$. In a commutative ring, with the scale
+cleared, \code{Packed.scaledProduct}, \code{Packed.switchRow} and
+\code{Packed.keySwitch} prove phase identities under the displayed
+decompositions. \code{Packed.digitError}, \code{Packed.switchError}
+and \code{Packed.productError} give error estimates with explicit
+size hypotheses and an abstract \code{Packed.CoeffNorm} satisfying
+the sum, scalar and product bounds. The intended ring and norm
+are justified in the text.
+
+\para{Integrity}
+The file \code{Protection.lean} uses Mathlib's characteristic-two
+identities, finite sums and cardinalities, field laws and ring tactic.
+\code{Protection.discrepancy}, \code{Protection.three\_roots} and
+\code{Protection.badSalts\_card} give the residual polynomial and at
+most two exceptional salts per nonzero shift over a finite field
+of characteristic two. The proof compares adaptive checks to an
+execution rejecting changes. The reply and comparison lemmas are
+\code{Protection.answer\_eq} and \code{Protection.agreement}.
+The proof counts exceptions in
+\code{Protection.exclusions\_card} and the first discrepancy in
+\code{Protection.first\_accepted\_change}. Given a finite sample
+set, a fixed response strategy and uniform marginal salts,
+\code{Protection.adaptive\_count} bounds the number of samples with
+an accepted change by $2Q_0$ times the sample count divided by the
+field size, in cross-multiplied form. Applying this abstraction to
+the protocol requires the conditional independence argument of
+Lemma~\ref{lem:protect}.
+
+The formalization does not include the cryptographic hybrids, secure
+computation backend, circuit compiler, Fourier transforms, full error
+recurrences or asymptotic costs. The accompanying small examples
+exercise arithmetic, reuse of hints and routing.
+
+\begin{thebibliography}{99}
+
+\bibitem{BFV}
+Junfeng Fan and Frederik Vercauteren.
+Somewhat Practical Fully Homomorphic Encryption.
+\ep{2012/144}.
+
+\bibitem{GHS}
+Craig Gentry, Shai Halevi and Nigel P. Smart.
+Fully Homomorphic Encryption with Polylog Overhead.
+\ep{2011/566}.
+
+\bibitem{ILL}
+Yuval Ishai, Hanjun Li and Huijia Lin.
+Succinct Homomorphic MACs from Groups and Applications.
+\ep{2024/2073}.
+
+\bibitem{Unified}
+Yuval Ishai, Hanjun Li and Huijia Lin.
+A Unified Framework for Succinct Garbling from Homomorphic Secret Sharing.
+\ep{2025/442}.
+
+\bibitem{IPS}
+Yuval Ishai, Manoj Prabhakaran and Amit Sahai.
+\href{https://www.iacr.org/archive/crypto2008/51570574/51570574.pdf}{Founding Cryptography on Oblivious Transfer --- Efficiently}.
+CRYPTO 2008.
+
+\bibitem{Low}
+Hanjun Li, Huijia Lin and George Lu.
+Succinct Garbled Circuits with Low-Depth Garbling Algorithms.
+\ep{2025/2308}.
+
+\bibitem{LP}
+Yehuda Lindell and Benny Pinkas.
+A Proof of Security of Yao's Protocol for Two-Party Computation.
+Journal of Cryptology 22 (2009), 161--188.
+
+\bibitem{Linnik}
+U.~V. Linnik.
+On the least prime in an arithmetic progression.
+\href{https://www.mathnet.ru/eng/sm6196}{I. The basic theorem}
+and \href{https://www.mathnet.ru/eng/sm6202}{II. The Deuring--Heilbronn phenomenon}.
+Matematicheskii Sbornik 15(57) (1944), 139--178 and 347--368.
+
+\bibitem{Yao}
+Andrew C.-C. Yao.
+How to Generate and Exchange Secrets. FOCS 1986.
+\bibitem{LLL}
+Hanjun Li, Huijia Lin and George Lu.
+One-Bit-per-Gate Distributed Garbling and Constant-Round Malicious MPC.
+\ep{2026/3052}.
+
+\bibitem{LCWR}
+Tianpei Lu, Xinle Cao, Cong Wang and Kui Ren.
+Sub-One-Bit Distributed Garbling against a Dishonest Majority.
+\ep{2026/3367}. \href{https://hexagonmath.org/2612.04352v1}{Hexagon 2612.04352v1}.
+\end{thebibliography}
+\end{document}

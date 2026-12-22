@@ -1,0 +1,1018 @@
+% Self-contained pdfLaTeX source. Compile twice, then repeat if cross-references change.
+\documentclass[11pt,letterpaper]{article}
+\usepackage[letterpaper,margin=1.02in,top=.92in,bottom=.98in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,amsthm,microtype}
+\usepackage[hidelinks]{hyperref}
+\usepackage{booktabs}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}[theorem]{Proposition}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\ceil}[1]{\left\lceil #1\right\rceil}
+\newcommand{\floor}[1]{\left\lfloor #1\right\rfloor}
+\newcommand{\poly}{\operatorname{poly}}
+\newcommand{\soft}{\widetilde O}
+\newcommand{\negl}{\operatorname{negl}}
+\newcommand{\para}[1]{\par\medskip\noindent\textbf{#1.}\enspace}
+\newcommand{\ep}[1]{\href{https://eprint.iacr.org/#1}{Cryptology ePrint Archive, #1}}
+\newcommand{\code}[1]{{\small\texttt{#1}}}
+\setlength{\emergencystretch}{2em}
+\clubpenalty=9000
+\widowpenalty=9000
+\raggedbottom
+\numberwithin{equation}{section}
+\author{Guy Zyskind\\[-1pt]\normalsize University of Miami\\[-1pt]
+\normalsize\href{mailto:guyzyskind@miami.edu}{\texttt{guyzyskind@miami.edu}}}
+\date{}
+\IfFileExists{lmmi5.pfb}{}{\DeclareMathSizes{10}{10}{7}{6}\DeclareMathSizes{10.95}{10.95}{8}{6}\DeclareMathSizes{9}{9}{7}{6}}
+\DeclareMathSizes{17}{14}{10.95}{9}
+
+\hypersetup{pdftitle={Simultaneous Chosen-Input VOLE and Outer Products from Ring-LWE},pdfauthor={Guy Zyskind}}
+\title{\bfseries\fontsize{17}{20}\selectfont Simultaneous Chosen-Input VOLE\\[2pt]and Outer Products from Ring-LWE}
+\begin{document}
+\pagenumbering{roman}
+\maketitle
+\thispagestyle{plain}
+\begin{abstract}
+Two parties choose a length-$n$ vector and a scalar after a public
+setup. Can they share the product in a single simultaneous exchange
+with short messages in both directions? We give a protocol over
+$\mathbb Z_M$ under decisional Ring-LWE at an explicit growing modulus.
+For polynomially bounded $n,M$ and security parameter $\lambda$, the
+uniform reference string and both messages each have
+$\widetilde O(\lambda)$ bits. Each party uses
+$\widetilde O(n+\lambda)$ bit operations. The vector holder sends
+one ring element. Vector message privacy is statistical even given
+the setup coins. Scalar message privacy is computational. The same
+setup supports polynomially many adaptively chosen pairs, with
+fresh coins and negligible total error.
+
+A randomized projection hides the root of a tree. The parties
+recover shares of its leaves with one table per depth and round
+only once. Packing a second vector of length $d$ into the final
+targets gives shares of all $nd$ pairwise products with the same
+first message length, $\widetilde O(\lambda+d)$ bits in the other
+direction and $\widetilde O(nd+\lambda)$ work. Under additional
+obfuscation and pseudorandomness assumptions, the scalar message
+can instead be shortened to $\lambda+O(\log^3\lambda)$ bits.
+\end{abstract}
+\clearpage
+\section*{Statement on AI Use}
+\pdfbookmark[1]{Statement on AI Use}{ai-use}
+The author asked OpenAI's Codex to identify open problems in secure
+computation and selected the question of non-interactive vector
+oblivious linear evaluation for further work. He directed the search
+for a construction and asked to carry the results through review
+and publication.
+
+Codex proposed applying a digit-based coordinate reader to a private
+tree root and developed the Ring-LWE protocol, its security arguments
+and the extension to outer products. It wrote the manuscript and the
+Lean and Python checks. A separate Codex agent reviewed the proofs,
+checked the costs against prior work and refined the packing and
+obfuscation arguments. The appendix specifies the formal coverage.
+\clearpage
+\pagenumbering{arabic}
+
+\section{Introduction}
+
+Two parties hold $x\in\mathbb Z_M^n$ and $y\in\mathbb Z_M$. They
+want outputs $S,R$ with $S-R=xy$. In chosen-input vector oblivious
+linear evaluation (VOLE), both parties get to choose their values.
+We ask how short their messages can be when each must send before
+receiving, the same public setup must work with many different
+values of both inputs, and the probability of even one wrong
+coordinate must be negligible.
+
+Liu and Liu~\cite{LL} study this simultaneous exchange with separate
+privacy games for the two messages. Their pairing protocols send one
+group element for the vector and two or three for the scalar, with
+a reference string linear or quadratic in the vector length. These
+bounds raise the question of reducing the setup cost under SXDH.
+We study the tradeoff when one can change the assumption and pay
+polylogarithmic factors in the messages. We leave the SXDH question
+with constant group-element counts open.
+
+\para{Results}
+Take polynomially bounded dimensions and plaintext modulus $M$, and
+let $u=\ceil{\log_2(\lambda+2)}$ and $N$ be the least power of two at
+least $\lambda$. Under a direct small-secret Ring-LWE assumption in
+degree $N$ at modulus $2^{u^3}$, our uniform setup takes $O(Nu^6)$ bits.
+Theorem~\ref{thm:ring-vole} gives messages of exactly $Nu^3$ bits from the
+vector holder and $O(Nu^{10})$ bits from the scalar holder, with
+$\soft(n+\lambda)$ bit operations on each side. The total error is
+at most $2^{-u^3+O(u^2)}$. This holds also for odd and composite $M$.
+The vector message hides its input statistically even given the setup
+coins. The other message hides the scalar computationally. Both claims
+allow polynomially many adaptive invocations. They concern the message
+games of~\cite{LL}. Applications requiring uniform share distributions
+or security against malicious behavior need additional arguments.
+
+Theorem~\ref{thm:ring-outer} extends the protocol to a second input
+of length $d$. The parties share the full $n$-by-$d$ outer product
+with the same setup and first message length. The second message
+takes $\soft(\lambda+d)$ bits. Both parties use $\soft(nd+\lambda)$
+bit operations. For scalar inputs, Theorem~\ref{thm:ring-short}
+gives another option. Indistinguishability obfuscation and additional
+pseudorandomness assumptions allow a $\lambda+u^2+2u^3$ bit scalar
+message at the expense of a larger public setup.
+
+\para{How the construction works}
+A direct protocol can send a randomized digest for every $N$ input
+coordinates. We send one digest for the entire vector. The vector
+holder compresses pairs of blocks up a tree using a public linear
+function with small coefficients. It then hides the root with a
+random binary pad. The scalar holder sends one table to create
+shares at the root and one table per depth to read the children
+of every node at that depth. A digit decomposition ensures that
+each step multiplies earlier errors by small quantities, even when
+a table contains large ring elements. This permits a single conversion
+at the leaves. A fresh public shift suffices for all coefficients.
+We give the exact number of shifts that cause a rounding error.
+
+For the outer product we place the second vector in the last table.
+Each pair of input positions in two small blocks gets a distinct
+coefficient of their polynomial product. This trades the number
+of first-input coordinates per leaf for the number of products
+obtained per leaf. The trade keeps the work nearly linear in the
+output size plus setup.
+
+\para{Relation to earlier constructions}
+Recursive compression is due to earlier work on oblivious tensor
+evaluation~\cite{AMR,COP}. LogVOLE~\cite{LogVOLE} already has
+efficient ring operations, a randomized root and a public-key mode
+for a fixed scalar. We use the coordinate reader of Lu, Cao, Wang
+and Ren~\cite{LCWR}, originally developed for garbling, to implement
+the recursive step directly over a power-of-two cyclotomic ring.
+The resulting analysis charges fresh scalar material on every use
+and proves privacy with a uniform reusable string in the standard
+model. Section~\ref{sec:ring-costs} compares both directions of
+communication, setup and work. The tables have high polylogarithmic
+costs. Our bounds do not establish a concrete performance advantage.
+\section{The model and the ring}\label{sec:ring-model}
+
+\paragraph{Simultaneous messages.}
+We use the message privacy definitions of Liu and Liu~\cite[Definitions~1--4]{LL}.
+A public setup produces a common reference string (CRS).
+Given this string, the vector holder chooses $x\in\mathbb Z_M^n$ and the
+scalar holder chooses $y\in\mathbb Z_M$. Each sends one message before
+seeing the other message. Each then computes a local output using the
+received message and its own state. Correctness with error $\delta$
+means that the outputs satisfy $S-R=xy$ in $\mathbb Z_M^n$ with
+probability at least $1-\delta$ for every fixed pair of inputs, over
+setup and both parties' coins.
+
+There are two privacy experiments. In each experiment an adversary
+sees the CRS, chooses two inputs for one party and receives that
+party's message on one of them. Privacy bounds the difference between
+the probabilities that the adversary outputs one in the two cases.
+In the vector experiment the adversary also sees all setup coins
+before choosing the inputs. This is called transparent sender privacy.
+In the scalar experiment the adversary receives only the public string
+at setup. In the repeated experiments one bit selects the same side
+of every adaptively chosen input pair. We require a negligible
+advantage for polynomially many queries, with independent invocation
+coins and no retained private state. The experiments concern message
+privacy. They impose no uniformity requirement on the output shares
+and give no guarantee against deviations during evaluation.
+
+\paragraph{Parameters.}
+All logarithms are binary. Let $\lambda\ge 2$ be the security parameter,
+and let $n\ge 1$ and $M\ge 2$ be polynomially bounded in $\lambda$.
+The dimensions and modulus are public integers given in binary.
+Set
+\[
+\begin{aligned}
+  u&=\ceil{\log(\lambda+2)}, & N&=2^{\ceil{\log\lambda}},
+        & B&=2^u, & Q&=u^3,\\
+  q&=2^Q, & L&=Q/u=u^2,
+        & m&=2L, & P&=Q+2u^2 .
+\end{aligned}
+\]
+Write $\mathcal R=\mathbb Z[X]/(X^N+1)$ and
+$\mathcal R_q=\mathcal R/q\mathcal R$.
+Use $[a]_k$ for reduction to $\{0,\ldots,k-1\}$,
+coefficientwise for a polynomial. For $j\ge 1$ put $[j]=\{1,\ldots,j\}$.
+Decompose each coefficient of $[a]_q$ in radix $B$ and collect
+the digits at each position into a polynomial. The resulting column
+$d(a)$ of $L$ polynomials and $g=(1,B,\ldots,B^{L-1})^{\mathsf T}$
+satisfy
+\[
+ g^{\mathsf T}d(a)=a \quad\text{in }\mathcal R_q.
+\]
+Every coefficient of each digit polynomial belongs to $[0,B-1]$.
+For $a\in\mathcal R$, let $\|a\|_\infty$ be the largest absolute
+coefficient of its representative of degree less than $N$. Then
+$\|ab\|_\infty\le N\|a\|_\infty\|b\|_\infty$.
+
+\paragraph{Assumption.}
+Fix secret and error distributions on $\mathcal R$ with polynomially
+bounded coefficients. Write $E\ge 1$ for the error coefficient bound.
+We assume decisional Ring-LWE for these distributions at the displayed
+$N,q$. For polynomially many samples, the pairs
+\[
+ (a_i,s a_i+e_i)\in\mathcal R_q^2
+\]
+are computationally indistinguishable from independent uniform pairs.
+Here all $a_i$ are independent uniform bases, $s$ is one independent
+secret, and the $e_i$ are independent errors. This is a direct
+assumption at the growing modulus $2^{u^3}$. For the work estimates
+we assume samplers using $\widetilde O(NQ)$ bit operations per ring
+element. One can use bounded samplers obtained by truncation, adding
+the total statistical change to the privacy bounds. The
+$\widetilde O$ notation suppresses factors polynomial in $\log\lambda$.
+
+\section{A single randomized digest}\label{sec:ring-protocol}
+
+The vector holder hashes its input up a binary tree. At the root,
+it sends a randomized linear projection. The scalar holder sends
+one table to initialize shares of the root and one table for each
+depth to recover shares of the children. A table depends on the
+depth and can be used at every node at that depth. The last table
+multiplies each packed block by a constant polynomial, so its
+coefficients give the desired scalar products.
+
+The recursion follows Abram, Malavolta and Roy~\cite[Construction~3.6]{AMR}.
+We use the unary coordinate reader and its tree traversal from
+Lu, Cao, Wang and Ren~\cite[Section~3.1]{LCWR}. We give the formulas
+because the first and last steps have different dimensions, and
+the choice of the last target determines which products survive
+coefficient packing.
+
+\begin{theorem}\label{thm:ring-vole}
+Let $r\ge 1$ be the least positive integer with $NL2^r\ge n$.
+Under the assumption of Section~\ref{sec:ring-model}, the protocol below
+has statistical transparent sender privacy, computational scalar
+privacy and negligible probability of any incorrect coordinate.
+Both privacy guarantees hold for polynomially many adaptive uses of
+one CRS. The CRS contains $m+L+P$ ring elements. The vector holder
+sends one ring element. The scalar holder sends
+\begin{equation}\label{eq:ring-count}
+ C_r=L^2(L+P)+m\bigl((r-1)L+1\bigr)(L+m)
+\end{equation}
+ring elements and $Q$ bits. A ring element takes $NQ$ bits.
+Setup costs $\widetilde O(\lambda)$ bit operations. Each party uses
+$\widetilde O(n+\lambda)$ bit operations per invocation.
+\end{theorem}
+
+\subsection{Setup and messages}
+
+\paragraph{Setup.}
+Publish independent uniform elements
+$a_1,\ldots,a_m,A_1,\ldots,A_{L+P}$ of $\mathcal R_q$.
+Write $b_i=d(a_i)$. The map
+\[
+ H(z)=\sum_{i=1}^m b_i z_i\in\mathcal R_q^L
+\]
+takes the concatenation $z$ of two blocks of $L$ polynomials to
+one block. All internal nodes use this same map.
+
+\paragraph{Vector message.}
+Pack the canonical representatives of $x$ in consecutive coefficients,
+$N$ per polynomial. Pad with zeros to $L2^r$ polynomials and group
+every $L$ of them into one leaf. Apply $H$ to each sibling pair,
+in left-to-right order, until a single block $w$ remains. Draw $P$
+polynomials $\rho_i$ with mutually independent uniform binary
+coefficients. Put $v=(w,\rho)$ and send
+\begin{equation}\label{eq:ring-h}
+ h=\sum_{i=1}^{L+P} A_i v_i.
+\end{equation}
+Keep $v$ and the tree for local evaluation.
+
+\paragraph{Scalar message.}
+Draw independent secrets $s_0,\ldots,s_{r-1}$. Define the columns
+\[
+ \theta_\ell=g s_\ell\quad(0\le\ell<r),\qquad
+ \theta_r=(\tau_y),\qquad
+ \tau_y=\floor{q[y]_M/M+1/2}.
+\]
+In the last target we use the image of the integer $\tau_y$ as
+a constant polynomial in $\mathcal R_q$. Write $p_\ell$ for
+the number of entries of $\theta_\ell$, so $p_r=1$.
+All new secrets, errors and uniform elements in the following
+steps are independent, subject to the indicated reuse.
+
+For each $j,c\in[L]$, draw a secret $T_{jc}$ and form the root row
+\begin{equation}\label{eq:ring-root}
+ V_{jc,i}=T_{jc} A_i + e^{(0)}_{jc,i}
+                  +\mathbf 1_{i=j}\theta_{0,c}
+       \qquad (i\in[L+P]).
+\end{equation}
+Here each $e^{(0)}_{jc,i}$ is a fresh error.
+
+At each depth $0\le\ell<r$ form one table as follows. Suppress $\ell$
+on the entries within that table. For every $j\in[m]$ and
+$c\in[p_{\ell+1}]$, draw a uniform column $U_{jc}\in\mathcal R_q^L$,
+a column $F_{jc}$ of $L$ errors and $m$ errors $e_{jc,i}$. Form
+\begin{equation}\label{eq:ring-row}
+ C_{jc,i}=(s_\ell U_{jc}+F_{jc})^{\mathsf T} b_i
+             +e_{jc,i}-\mathbf 1_{i=j}\theta_{\ell+1,c}
+       \qquad (i\in[m]).
+\end{equation}
+The column $F_{jc}$ is shared across the $m$ entries of this row.
+Send the root rows, all $(U_{jc},C_{jc})$ and a fresh independent
+uniform $\alpha\in\mathbb Z_q$ in one message. Keep the $T_{jc}$,
+the columns $U_{jc}$ and $\alpha$.
+
+\subsection{Local evaluation}
+
+At the root the vector and scalar holders respectively compute
+\[
+ S_{jc}=\sum_i V_{jc,i} v_i,\qquad R_{jc}=T_{jc} h .
+\]
+At a node of depth $\ell<r$, let $z$ concatenate its two children.
+Only the vector holder needs $z$. With the table for depth $\ell$,
+the two parties compute
+\begin{equation}\label{eq:ring-read}
+\begin{aligned}
+ S'_{jc}
+   &=\sum_{a,k\in[L]} d(U_{jc,a})_k S_{ak}
+                          -\sum_{i=1}^m C_{jc,i} z_i,\\
+ R'_{jc}
+   &=\sum_{a,k\in[L]} d(U_{jc,a})_k R_{ak}.
+\end{aligned}
+\end{equation}
+The first $L$ rows go to the left child and the last $L$ rows
+to the right child, renumbered from one. Thus every internal node has
+an $L$-by-$L$ array at each party, and each leaf has an $L$-by-one
+array. All computations so far take place in $\mathcal R_q$.
+
+Read the coefficients of the leaf arrays in input order, omitting
+padding. For each retained coefficient $a$ each party outputs
+\begin{equation}\label{eq:ring-round}
+ f_\alpha(a)=\floor{\frac{M[a+\alpha]_q}{q}}\pmod M .
+\end{equation}
+The same $\alpha$ serves all coordinates. We call the quantities
+before this conversion the raw shares.
+
+\section{Correctness with a single conversion}\label{sec:ring-correctness}
+
+We first track the error over the integers. The two terms involving
+the source secret cancel at each step. The only multipliers of the
+inherited error are digit polynomials. This lets us carry the error
+through the whole computation before rounding.
+
+\begin{lemma}\label{lem:ring-error}
+Put
+\[
+ H_* = M\bigl(mN(B-1)\bigr)^r,\qquad
+ E_0=NE(LH_*+P),\qquad
+ E_{\ell+1}=NL^2(B-1)E_\ell+N(L+m)EH_* .
+\]
+For a block $w'$ at depth $\ell$, its raw arrays satisfy
+\begin{equation}\label{eq:ring-invariant}
+ S_{jc}-R_{jc}=w'_j\theta_{\ell,c}+\eta_{jc}
+    \quad\text{in }\mathcal R_q,\qquad
+ \|\eta_{jc}\|_\infty\le E_\ell
+\end{equation}
+for errors $\eta_{jc}$ lifted to $\mathcal R$.
+\end{lemma}
+
+\begin{proof}
+Lift the input coefficients and the digits to their canonical
+representatives and compute the tree over $\mathcal R$. Each
+application of $H$ increases the coefficient bound by a factor
+at most $mN(B-1)$, so every block has a lift bounded by $H_*$.
+These lifts reduce to the actual blocks modulo $q$.
+
+At the root, substituting~\eqref{eq:ring-h} and~\eqref{eq:ring-root}
+gives error $\sum_i e^{(0)}_{jc,i}v_i$, bounded by $E_0$. At depth
+$\ell$ the parent is $H(z)$ and $\theta_{\ell,k}=g_k s_\ell$.
+The contribution of the main terms in the first sum of
+$S'_{jc}-R'_{jc}$ is
+\[
+ \sum_{a,k\in[L]} d(U_{jc,a})_k H(z)_a g_k s_\ell
+    = s_\ell U_{jc}^{\mathsf T} H(z).
+\]
+This cancels the source term from~\eqref{eq:ring-row}, leaving
+$z_j\theta_{\ell+1,c}$ and error
+\begin{equation}\label{eq:ring-error}
+ \eta'_{jc}=\sum_{a,k\in[L]} d(U_{jc,a})_k\eta_{ak}
+                -F_{jc}^{\mathsf T} H(z)-\sum_{i=1}^m e_{jc,i}z_i .
+\end{equation}
+The first sum has $L^2$ products with digit coefficients bounded by
+$B-1$. The other two sums have $L+m$ products of an error with
+a block entry. The ring product bound gives $E_{\ell+1}$.
+\end{proof}
+
+\begin{lemma}\label{lem:ring-round}
+Fix integer representatives $S_*,R_*$ of two raw coefficients.
+Choose an integer $D$ congruent to $S_*-R_*$ modulo $q$ and let
+$k\in\mathbb Z$. Put $h_0=MD-qk$. If $|h_0|<q$, then
+\[
+ \Pr_\alpha\bigl[f_\alpha(S_*)-f_\alpha(R_*)\ne k
+                      \pmod M\bigr]=|h_0|/q.
+\]
+For arbitrary $h_0$ the probability is at most $\min\{1,|h_0|/q\}$.
+\end{lemma}
+
+\begin{proof}
+Removing the reduction inside the floor in~\eqref{eq:ring-round}
+changes the result by a multiple of $M$. With
+$a=[M(R_*+\alpha)]_q$, the difference of the converted shares minus
+$k$ is therefore congruent to
+\[
+ \floor{\frac{a+h_0}{q}} \pmod M .
+\]
+Write $c=\gcd(M,q)$. The residue $a$ is uniform on
+$0,c,\ldots,q-c$, and $c$ divides $h_0$. If $0\le h_0<q$,
+the floor is one on the $h_0/c$ residues with $a\ge q-h_0$
+and zero elsewhere. If $-q<h_0<0$, it is $-1$ on the
+$|h_0|/c$ residues with $a<-h_0$ and zero elsewhere.
+Since $M\ge2$, both nonzero values give errors. For $|h_0|\ge q$
+the claimed upper bound is immediate.
+\end{proof}
+
+\paragraph{Total error.}
+Condition on all choices except the fresh shift $\alpha$.
+For an input coordinate $i$, take
+$D=[x_i]_M\tau_y+\eta_i$ from Lemma~\ref{lem:ring-error} and
+$k=[x_i]_M[y]_M$. We have $|MD-qk|\le M(E_r+M/2)$.
+Lemma~\ref{lem:ring-round} and a union bound give total failure probability
+at most
+\begin{equation}\label{eq:ring-total}
+ \delta=\min\{1,nM(E_r+M/2)/q\}.
+\end{equation}
+Here $r=O(u)$ and the logarithms of $m,N,B,M,E$ are $O(u)$.
+Consequently $\log H_*=O(u^2)$. The recursion for $E_\ell$
+multiplies the inherited error by $2^{O(u)}$ per level and adds
+at most $2^{O(u^2)}$ per level. Hence $\log E_r=O(u^2)$ and
+$\delta\le 2^{-u^3+O(u^2)}$ is negligible. The bound holds for
+every CRS and all input choices made before the fresh shift,
+including choices based on earlier invocations. A union bound over
+$t$ adaptive invocations gives total failure probability at most
+$t\delta$.
+
+\section{Privacy}\label{sec:ring-privacy}
+
+\subsection{Hiding the vector with public setup coins}
+
+Only the last projection leaves the vector holder. A randomized
+root also appears in LogVOLE~\cite[Section~6.4 and Appendix~A.2]{LogVOLE}.
+For our binary randomizer we compute the collision probability
+directly by the ideal method of Boudgoust and Lapiha~\cite[Theorem~4]{BL}.
+This treats nonzero differences that are zero divisors in $\mathcal R_q$.
+
+\begin{lemma}\label{lem:ring-pad}
+Let $A'=(A_{L+1},\ldots,A_{L+P})$ and $Z=\sum_i A'_i\rho_i$.
+For fixed $A'$ let $\Delta(A')$ denote the statistical distance
+between $Z$ and a uniform element of $\mathcal R_q$. Then
+\[
+ \mathbb E_{A'}\Delta(A')
+ \le \frac12\left(
+      \sum_{j=1}^{N}2^{j-1-Pj}
+       +(2^{NQ}-2^N)2^{-PN}
+      \right)^{1/2}.
+\]
+\end{lemma}
+
+\begin{proof}
+Put $\pi=1+X$. The quotient $\mathcal R_q/(\pi)$ has order two,
+by substituting $X=-1$. Since $N$ is a power of two,
+$\pi^N=1+X^N=0$ modulo two. Thus $(\pi^N)\subseteq(2)$ and
+$\pi^{NQ}=0$ in $\mathcal R_q$. Each quotient
+$(\pi^j)/(\pi^{j+1})$ for $0\le j<NQ$ has order at most two,
+being a homomorphic image of $\mathcal R_q/(\pi)$.
+Their orders multiply to $|\mathcal R_q|=2^{NQ}$, so every one
+has order two. In particular,
+\[
+ |(\pi^j)|=2^{NQ-j}\quad(0\le j\le NQ),
+ \qquad (\pi^N)=(2),
+\]
+where the last equality follows by comparing orders.
+An element outside $(\pi)$ equals one plus a nilpotent and is a unit.
+Consequently an element of $(\pi^j)\setminus(\pi^{j+1})$ generates
+$(\pi^j)$.
+
+Take independent binary vectors $\rho,\rho'$ as in the protocol.
+Let $J$ be the largest $j\le NQ$ with every $\rho_i-\rho'_i$
+in $(\pi^j)$. For these fixed differences the image of
+$A'\mapsto\sum_i A'_i(\rho_i-\rho'_i)$ is exactly $(\pi^J)$,
+also when $J=NQ$. Uniform $A'$ gives a uniform image, hence
+a collision with probability $2^{J-NQ}$.
+
+Modulo two each difference is uniform in
+$\mathcal R_q/(2)=\mathbb F_2[\pi]/(\pi^N)$.
+For $1\le j\le N$, membership in $(\pi^j)$ can be tested
+modulo two, and $\Pr[J\ge j]=2^{-Pj}$. At $j=N$ this event
+already forces equality of the original binary vectors. Thus
+$\Pr[J\ge j]=2^{-PN}$ for $N<j\le NQ$.
+
+Write $\mathrm{cp}(A')$ for the collision probability over
+$\rho,\rho'$ at fixed $A'$. We obtain
+\begin{align*}
+ 2^{NQ}\mathbb E_{A'}\mathrm{cp}(A')-1
+ &=\mathbb E\,2^J-1
+   =\sum_{j=1}^{NQ}2^{j-1}\Pr[J\ge j]\\
+ &=\sum_{j=1}^N2^{j-1-Pj}+(2^{NQ}-2^N)2^{-PN}.
+\end{align*}
+Cauchy--Schwarz first over the elements and then over $A'$ gives
+the desired bound.
+\end{proof}
+
+For any fixed setup and input, the distribution of $h$ is a
+translation of the conditional distribution of $Z$. Translation
+preserves distance to uniform. This holds for each input chosen
+after seeing all setup coins. Thus the single-query vector
+advantage is at most $2\mathbb E_{A'}\Delta(A')$, which is
+negligible since the sum in Lemma~\ref{lem:ring-pad} is
+$O(2^{-P})+O(2^{-N(P-Q)})$.
+The distance bound averages over honest setup. For example, if
+all the tail bases were zero, they would provide no masking.
+
+\subsection{Hiding the scalar}
+
+\begin{lemma}\label{lem:ring-target}
+The scalar tables, without the independent shift, are
+computationally indistinguishable from independent uniform ring
+elements given the CRS. This holds when the last target is any
+efficiently chosen element of $\mathcal R_q$ selected after setup.
+\end{lemma}
+
+\begin{proof}
+First replace the $L^2$ rows in~\eqref{eq:ring-root} one by one.
+For a single row use the $L+P$ bases of a Ring-LWE challenge as
+the public $A_i$. Draw all other secrets locally, including $s_0$,
+and add the known target to the challenge responses in the
+indicated position. The real case has exactly the required common
+secret $T_{jc}$ for that row. The random case gives a uniform row.
+All other rows can be sampled in their current distributions using
+the same public bases.
+
+Next proceed through the tables from depth zero to $r-1$.
+When we reach depth $\ell$, all earlier occurrences of $s_\ell$
+have disappeared. Use a single Ring-LWE challenge with
+$Lm p_{\ell+1}$ samples to replace the hidden columns
+$s_\ell U_{jc}+F_{jc}$ jointly by independent uniform columns.
+The challenge bases are exactly the entries of the visible
+$U_{jc}$. The target is known to the reduction because it
+samples $s_{\ell+1}$ when $\ell+1<r$, and at the last depth
+the target has already been chosen.
+
+A remaining row has the form
+\[
+ W^{\mathsf T}b_i+e_i-\mathbf 1_{i=j}\theta_{\ell+1,c}
+       \qquad(i\in[m])
+\]
+for one hidden uniform column $W$, independent of the visible
+$U_{jc}$. We use the row argument of Li, Lin and Lu
+\cite[Lemma~4.14]{LLL} as in~\cite[Lemma~2]{LCWR}.
+For a challenge $(a_i,w_i)_{i\in[m]}$ publish its bases in the CRS.
+Draw an independent uniform $W'\in\mathcal R_q^L$ and use
+\[
+ w_i+(W')^{\mathsf T}b_i-\mathbf 1_{i=j}\theta_{\ell+1,c}.
+\]
+For real samples $w_i=\xi a_i+e_i$, the effective column is
+$W'+\xi g$ because $g^{\mathsf T}b_i=a_i$. It is uniform and
+independent of the other rows. For uniform responses the entire
+row is uniform. Neither hidden column is published. Other rows
+and later tables use locally chosen coins and the same public
+$a_i$, so the reduction can generate them exactly. Repeat for
+each row before moving to the next depth.
+
+Whenever a reduction embeds challenge bases in the CRS, it does so
+before the target is chosen. For a fixed choice of challenge branch
+there are
+\[
+ L^2+r+m\bigl((r-1)L+1\bigr)
+\]
+transitions. In the last experiment all public table entries
+are independent uniform elements, regardless of the target.
+\end{proof}
+
+Apply Lemma~\ref{lem:ring-target} to the two possible targets and
+include the independent shift in both experiments. This proves
+single-query scalar privacy. In either privacy experiment with $t$
+queries, switch replies from the first to the second input in query
+order. A reduction embeds one challenge and generates every other
+reply publicly with fresh coins. Choosing the switched index uniformly
+loses a factor at most $t$, including for adaptive queries padded to
+length $t$~\cite[Lemma~2]{LL}.
+
+\section{Costs and comparisons}\label{sec:ring-costs}
+
+\begin{proof}[Completion of the proof of Theorem~\ref{thm:ring-vole}]
+The preceding sections establish correctness and privacy. The CRS
+and vector message lengths follow from setup and~\eqref{eq:ring-h}.
+There are $L^2$ root rows of $L+P$ elements. A depth-$\ell$ table
+has $m p_{\ell+1}$ rows of $L+m$ elements. Adding them gives
+\eqref{eq:ring-count}. Since $r=O(u)$, we have $C_r=O(u^7)$.
+Thus the CRS takes $O(Nu^6)$ bits and the two messages take $Nu^3$
+and $O(Nu^{10})$ bits, respectively.
+
+For two polynomials of degree less than $N$ with $Q$-bit
+coefficients, integer convolution can be computed in
+$\widetilde O(NQ)$ bit operations. For example, space the input
+coefficients by $2Q+\ceil{\log N}+1$ bits, multiply the resulting
+integers by fast integer multiplication, unpack the convolution
+and fold the high terms with a minus sign. Reducing modulo $q$
+then gives multiplication in $\mathcal R_q$. Sampling the CRS and
+computing all digit columns take $\widetilde O(N)$ bit operations.
+
+On the scalar side each root row uses $L+P$ products. A row
+of~\eqref{eq:ring-row} uses at most $L+mL$ products. On the vector
+side each internal node takes $mL$ products to hash, followed by
+$L+P$ products at the final projection. Initializing the shares
+takes $L^2(L+P)$ products on the vector side and $L^2$ on the scalar
+side. At each internal node the vector holder uses at most
+$m p_{\ell+1}(L^2+m)$ products and the scalar holder at most
+$m p_{\ell+1}L^2$. Additions and digit decompositions have the same
+bit bound up to logarithmic factors. The tree has
+$O(1+n/(NL))$ nodes by minimality of $r$. The final conversion
+uses $\widetilde O(n)$ bit operations. These costs include generating
+fresh tables on every invocation and give the claimed work bounds.
+\end{proof}
+
+\paragraph{A direct packed protocol under the same assumption.}
+A useful comparison sends one projection for each packed input
+polynomial $X_0$, with no tree. Publish $1+P$ uniform bases $A_i$
+and use $v=(X_0,\rho)$ with a fresh binary pad for every polynomial.
+The scalar holder sends one row
+$V_i=T A_i+e_i+\mathbf 1_{i=1}\tau_y$ and one shift for the
+whole vector. For each $h=\sum_i A_i v_i$ the raw difference is
+$\sum_i V_i v_i-Th=\tau_y X_0+\sum_i e_i v_i$.
+Lemma~\ref{lem:ring-pad} applies separately to the independent pads,
+the root-row reduction gives scalar privacy, and the error bound
+in~\eqref{eq:ring-total} holds with $NE(M+P)$ in place of $E_r$.
+
+The direct protocol uses $\ceil{n/N}$ ring elements in the vector
+direction and $1+P$ elements plus $Q$ bits in the other direction.
+Setup and scalar message generation each use $O(1+P)$ ring samples
+or products. Evaluation uses $O((1+P)\ceil{n/N})$ products on the
+vector side and $\ceil{n/N}$ on the scalar side. The tree reduces
+total online communication exactly when $\ceil{n/N}>C_r-P$ in
+these units. Charging one copy of the CRS over $t$ invocations
+raises this threshold by $(m+L-1)/t$. In particular, for
+$n=\omega(\lambda u^7)$ the tree uses asymptotically less
+communication even with setup included. The direct protocol has
+a smaller CRS and much smaller tables.
+
+\paragraph{Related protocols.}
+Abram, Roy and Scholl~\cite[Theorem~7 and Corollary~1]{ARS}
+reuse an encoding across blocks to achieve $O(n^{2/3})$
+communication per party up to security and domain factors.
+Abram, Malavolta and Roy~\cite[Sections~3.2--3.4]{AMR}
+already obtain logarithmic dependence on the long input length
+using LWE. At digest dimension $k$, tree arity $t$ and depth $a$,
+their Construction~3.6 sends a $k$-entry digest and $a$ matrices
+of size $(tk)\times(tk^2)$ for a right block of length $k$.
+Cong, Orsini and Pohle~\cite[Section~3.1 and Appendix~A]{COP}
+describe a private root, intermediate rounding and lifting,
+and discuss ring packing. Here the digit reader implements the
+recursive step under the stated Ring-LWE assumption. In particular,
+it avoids the need for a ring analogue of the binary matrix
+argument discussed in~\cite[Appendix~G.2]{LogVOLE}.
+
+LogVOLE~\cite[Sections~4.4, 9 and 12.1]{LogVOLE} gives an efficient
+Ring-LWE protocol with a public-key mode. The scalar holder publishes
+material for a fixed scalar and the vector holder sends a randomized
+root digest per query. With the fixed widths in their cost analysis,
+the setup and query each cost a constant number of their ring
+elements and the query uses a linear number of ring operations
+in the packed input length. Changing the scalar would require
+charging the scalar-dependent material again. Their semi-honest
+theorem uses a programmable random oracle and an ideal functionality
+that specifies the output masks. Here the reusable string consists
+only of uniform bases and the scalar-dependent material is charged
+on every invocation. Our comparison concerns the simultaneous
+message games of Section~\ref{sec:ring-model}.
+
+In those games Liu and Liu~\cite[Theorems~5 and~6]{LL} send one
+group element in the vector direction and three under SXDH or
+two under $n$-DBDHE in the scalar direction. Their CRSs have
+$2n^2+2n+3$ and $3n+1$ group elements, respectively.
+Their distributed discrete logarithm conversion gives inverse
+polynomial error at polynomial cost. Our modulus and table count
+give an asymptotic tradeoff with negligible error. A constant
+number of ordinary group elements under SXDH with a linear CRS
+remains a separate question.
+
+\section{Packing both inputs of an outer product}\label{sec:ring-outer}
+
+The output of oblivious tensor evaluation on two vectors is an
+additive sharing of every pairwise product~\cite{AMR,COP}.
+By Kronecker substitution we can put a short second vector into
+one terminal target. Each leaf polynomial then holds fewer values
+of the first input, with extra work proportional to the number
+of output coordinates up to logarithmic factors.
+
+\begin{theorem}\label{thm:ring-outer}
+Let $d\ge1$ be polynomially bounded in $\lambda$.
+Under the assumption of Section~\ref{sec:ring-model}, the holders
+of $x\in\mathbb Z_M^n$ and $y\in\mathbb Z_M^d$ can obtain
+subtractive shares of $xy^{\mathsf T}$ with negligible total error.
+The message privacy guarantees of Theorem~\ref{thm:ring-vole}
+hold for the respective vectors. The CRS is unchanged. The first
+message has $NQ$ bits and the second has
+$\widetilde O(\lambda+d)$ bits. Each party uses
+$\widetilde O(nd+\lambda)$ bit operations.
+\end{theorem}
+
+\begin{proof}
+Put
+\[
+ w_y=\min\{N,2^{\ceil{\log d}}\},\qquad
+ w_x=N/w_y,\qquad D_y=\ceil{d/w_y}.
+\]
+Take $r$ minimal subject to $r\ge 1$ and $w_x L2^r\ge n$.
+Pad both inputs by zeros as necessary. In the leaf polynomials
+place $w_x$ consecutive input values in the lowest coefficients.
+The last target has $D_y$ entries, one per output column of the
+reader. With block indices $i,j$ starting at zero, define
+\[
+ X_i=\sum_{a=0}^{w_x-1}[x_{iw_x+a+1}]_M X^a,\qquad
+ Y_j=\sum_{b=0}^{w_y-1}\tau_{y_{jw_y+b+1}} X^{w_x b}.
+\]
+Here $X_i$ is a leaf entry and $Y_j$ is entry $j+1$ of
+$\theta_r$. In particular $p_r=D_y$. Use independent final
+rows as in~\eqref{eq:ring-row} for all these columns.
+
+The exponents $a+w_xb$ are distinct and range from zero to $N-1$.
+Thus no term of $X_iY_j$ is folded by $X^N=-1$, and its coefficient
+at $a+w_x b$ is
+$[x_{iw_x+a+1}]_M\tau_{y_{jw_y+b+1}}$.
+The error in~\eqref{eq:ring-error} is independent of the size of
+the terminal target. The same $E_r$ therefore applies to each
+product. Using one shift and omitting padding gives total error
+at most $\min\{1,ndM(E_r+M/2)/q\}$. This remains negligible
+because $r=O(u)$. The first message uses the same randomizer,
+and the last table uses the same common-secret replacement and
+one row replacement per address and column. All targets are known
+to the reduction and all sample counts remain polynomial.
+
+The second message has $Q$ bits in addition to
+\[
+ L^2(L+P)+m\bigl((r-1)L+D_y\bigr)(L+m)
+\]
+ring elements. We have $D_y=\ceil{d/N}$ since $w_y\ge d$
+when $d\le N$. This gives the stated communication.
+There are $O(1+n/(Lw_x))$ nodes and each costs at most
+$\widetilde O(ND_y)$ bit operations, which also covers the
+generation of the tables. Now $ND_y<N+d$ and $w_yD_y\le 2d$,
+so
+\[
+ ND_y\left(1+\frac{n}{Lw_x}\right)
+     =ND_y+\frac{n w_yD_y}{L}
+     =O(\lambda+nd).
+\]
+Reading out the $nd$ coordinates has cost $\widetilde O(nd)$.
+\end{proof}
+
+For comparison, the first holder could reuse a single digest
+while the second sends $d$ independent scalar encodings. The
+packing above reduces the number of final targets from $d$ to
+$\ceil{d/N}$ and uses a common set of internal tables. With public
+dimensions one can transpose the output to put the shorter input
+in the second position. In that case transparent privacy applies
+to the longer input.
+
+\section{Shortening the scalar message with obfuscation}\label{sec:ring-short}
+
+We now consider a different tradeoff for the original scalar
+problem. Public setup can include an obfuscated program that
+reconstructs the tables from a short message. The method uses
+the pseudorandom tags of Sahai and Waters~\cite[Section~5.1]{SW}.
+The additional requirement here is that anyone can recover a full
+table at \emph{any} tag and for any supplied shift. An affine
+identity lets one table answer all those requests at a selected tag.
+
+\paragraph{The affine identity.}
+Write $\mathcal E(v;\omega)$ for the public tables of
+Section~\ref{sec:ring-protocol} with terminal constant $v\in\mathbb Z_q$
+and random tape $\omega$, excluding $\alpha$. Let $T(\omega)$
+be the array of root secrets. The other data needed by the scalar
+holder are available in the public tables and the separate shift.
+Define $\mathcal L(z)$ to be zero except for the constant term
+$-z$ at $i=j$ in each last-depth row of~\eqref{eq:ring-row}.
+For every tape,
+\begin{equation}\label{eq:ring-affine}
+ \mathcal E(v+z;\omega)=\mathcal E(v;\omega)+\mathcal L(z).
+\end{equation}
+The private array $T(\omega)$ is independent of $v$.
+Lemma~\ref{lem:ring-target} applies to all constants in $\mathbb Z_q$,
+including values outside the image of $y\mapsto\tau_y$.
+
+\begin{theorem}\label{thm:ring-short}
+In addition to the Ring-LWE assumption, assume indistinguishability
+obfuscation for polynomial-size circuits, a selectively puncturable
+pseudorandom function and a pseudorandom generator stretching
+$\lambda$ bits to $2\lambda$ bits. Use polynomial security against
+nonuniform adversaries, exact circuit functionality and exact
+punctured evaluation away from the puncture. Use a fixed-length
+tape with bounded sampling on all tapes. Then the security and
+correctness conclusions of Theorem~\ref{thm:ring-vole} hold with
+messages of lengths
+\[
+ NQ \quad\text{and}\quad \lambda+u^2+2Q
+\]
+bits for all sufficiently large $\lambda$. Setup size and time
+are $\poly(\lambda,\log n)$. Each party uses
+$\widetilde O(n+\lambda)+\poly(\lambda,\log n)$ bit operations.
+\end{theorem}
+
+\begin{proof}
+Let $G$ be the first $\lambda+u^2$ output bits of the generator.
+This length is at most $2\lambda$ eventually, and truncation
+preserves pseudorandomness. On tags of this length let
+$F_K(t)=(\gamma_t,\omega_t)$, parsed as a $Q$-bit element of
+$\mathbb Z_q$ and a complete table tape. Selective puncturing
+means that for a tag fixed before key generation, the value at
+that tag remains pseudorandom given a key that evaluates the
+function everywhere else.
+
+Independently of the ring CRS, draw $K$. Include in the CRS one
+obfuscation of a circuit with the ring CRS and $K$ fixed internally.
+The two public operations of this circuit are
+\[
+\begin{aligned}
+ \mathsf{State}(s)&=(\gamma_{G(s)},T(\omega_{G(s)})),\\
+ \mathsf{Table}(t,z)&=\mathcal E(-\gamma_t;\omega_t)+\mathcal L(z).
+\end{aligned}
+\]
+The first operation takes a $\lambda$-bit seed, the second a tag
+and an element of $\mathbb Z_q$. Use fixed input formats, identical
+rejection of malformed inputs and a common padded circuit size
+allowing a punctured key, an exceptional tag and a full table.
+
+The scalar holder samples a fresh seed $s$, obtains its state,
+draws an independent uniform $\alpha\in\mathbb Z_q$ and sends
+\[
+ (t,z,\alpha)=\bigl(G(s),\tau_y+\gamma_{G(s)},\alpha\bigr).
+\]
+Both holders evaluate $\mathsf{Table}(t,z)$ and use the original
+local algorithms. The vector holder independently sends the
+unchanged $h$. By~\eqref{eq:ring-affine}, the recovered table is
+exactly $\mathcal E(\tau_y;\omega_t)$, with the matching private
+array. Conditional on setup, both inputs and every other coin,
+the fresh $\alpha$ still gives~\eqref{eq:ring-total}. Transparent
+sender privacy continues to follow from Lemma~\ref{lem:ring-pad}
+even given the program's setup coins.
+
+For scalar privacy, fix one challenge branch. The adversary sees
+the program before choosing the two scalars. We make the following
+changes to the experiment.
+\begin{enumerate}
+\item Replace the transmitted tag by an independent uniform $t_*$
+and answer with $z=\tau_y+\gamma_{t_*}$. A generator reduction
+knows $K$ and can do this after the adversary chooses its inputs.
+The challenge sends neither the seed nor the array of root secrets.
+Knowing $y$ lets one recover $\gamma_{t_*}$ from $z$. The reduction
+knows $K$ and computes that mask directly from the given tag.
+
+\item Puncture $F_K$ at $t_*$ and store the true value there
+explicitly for both operations. This is an everywhere equivalent
+circuit, so obfuscation security applies. Now replace the stored
+value by independent uniform $(\gamma,\omega)$, using the same
+$\gamma$ in the challenge. The tag is independent of $K$ and
+can be chosen before key generation. A puncturing reduction can
+construct this circuit, obfuscate it and answer the challenge given
+only the punctured key and the supplied value.
+
+\item At $t_*$ store only
+$D_*=\mathcal E(-\gamma;\omega)$ and return
+$D_*+\mathcal L(z')$ on every $\mathsf{Table}(t_*,z')$ query.
+Let the state operation return a fixed default if it reaches
+$t_*$. Keep $\gamma$ outside the program for the challenge.
+The two versions compute identical functions whenever
+$t_*\notin\operatorname{im}G$, since the state operation then
+cannot reach this tag. The probability of the exceptional event is
+at most $2^{-u^2}$. For the good tags the obfuscation guarantee
+holds uniformly by nonuniform security. Indeed, a nonnegligible
+gap for the average over good tags would allow one such tag per
+parameter to be fixed as advice, with the remaining coins sampled
+by the reduction. No test for image membership is needed.
+
+\item Replace $D_*$ by $\mathcal E(0;\omega')$ for an independent
+uniform tape $\omega'$. Given the ring CRS, a reduction samples
+$\gamma$ and requests the two targets $-\gamma,0$ before it
+constructs the public program. It can insert the returned table
+directly. It retains $\gamma$ and answers the adversary's eventual
+input pair on the fixed branch. This change follows from
+Lemma~\ref{lem:ring-target}, and works for arbitrary queries to
+the public circuit.
+\end{enumerate}
+The public program and tag are now independent of $\gamma$.
+Consequently $z$ is uniform even conditioned on both chosen
+inputs and the preceding view. This last experiment is the same
+for both branches. The single-query argument extends to repeated
+use because any other reply can be generated by running the
+public circuit on a fresh seed.
+
+The circuit computes one table, with size polynomial in
+$\lambda$ and $\log n$. The same bound applies to obfuscation,
+to each of the two table calls and to the one state call.
+The original local evaluation costs are unchanged. The message
+contains the truncated tag and two $Q$-bit residues.
+\end{proof}
+
+The table replacement in the privacy proof uses the affine
+action in~\eqref{eq:ring-affine}, target privacy over the full
+additive group and the ability to compute the private state from
+the tape alone. It therefore applies to other encodings with
+these properties under the same obfuscation and pseudorandomness
+assumptions.
+For correctness under this replacement one also needs a guarantee
+for the tapes produced by the program. Here that guarantee follows
+from the deterministic error bound for every tape and the
+independently transmitted rounding shift.
+\appendix
+\section{Scope of formal verification}
+
+The \href{https://github.com/guyz/papers/tree/main/2026/mpc/ring-vole/Lean}{accompanying Lean sources}
+use Lean 4.36.0 and its standard library. We describe the hypotheses
+explicitly because the formal results cover parts of the argument.
+
+\para{Reading a coordinate}
+Over an arbitrary commutative ring, \code{Algebra.read} checks
+\eqref{eq:ring-error} with finite list sums. Its hypotheses are the
+parent share equations, the digit identities, and a selector whose
+weighted sum is the requested coordinate. It uses
+\code{Algebra.weightedDifference} and finite-sum identities proved in
+the file. \code{Algebra.reprogram} checks the equality giving the
+hidden row coefficient $W'+\xi g$, one summand at a time.
+
+\para{Conversion}
+\code{Conversion.exactCount} proves the exact count in
+Lemma~\ref{lem:ring-round}. For natural $q>0$, integer $M\ge2$,
+and integers $b,D,k$ with $-q<MD-qk<q$, the sum of the failure
+indicators for $b+D,b$ over the $q$ shifts is $|MD-qk|$. It uses
+integer division and remainder. The proof telescopes the translated
+floor sums via \code{Conversion.sumResidues} and
+\code{Conversion.signedCount}, in place of counting a subgroup.
+The standard library supplies the division and remainder laws.
+
+\para{Packing and the affine table}
+\code{Packing.belowDegree}, \code{Packing.decode} and
+\code{Packing.unique} check the range, inverse and injectivity of
+$a+w_x b$ under the index bounds. Over a commutative ring,
+\code{Packing.productAt} evaluates the explicit folded double sum
+at such a position for $a<w_x,b<w_y$. With $w_x>0$ and
+$k<w_xw_y$, \code{Packing.allCoefficients} identifies its value
+by quotient and remainder. These use a coefficient formula for
+negacyclic multiplication. \code{Packing.affine},
+\code{Packing.programmed} and \code{Packing.honest} establish the
+affine and recovery identities for any table of base values and
+any Boolean diagonal mask. The code does not instantiate a polynomial
+quotient or implement a cryptographic sampler.
+
+The combined tree invariant and its norm estimates, the collision
+analysis over ideals, privacy reductions, obfuscation hybrids and
+cost bounds are mathematical arguments in this paper. They are
+outside the formalization. The accompanying numerical checks use
+small rings and fixed randomness to test identities and layouts.
+
+\small
+\begin{thebibliography}{99}
+\setlength{\itemsep}{3pt}
+
+\bibitem{AMR}
+Damiano Abram, Giulio Malavolta and Lawrence Roy.
+Succinct Oblivious Tensor Evaluation and Applications: Adaptively-Secure
+Laconic Function Evaluation and Trapdoor Hashing for All Circuits.
+\ep{2025/336}.
+
+\bibitem{ARS}
+Damiano Abram, Lawrence Roy and Peter Scholl.
+Succinct Homomorphic Secret Sharing.
+\ep{2024/814}.
+
+\bibitem{BL}
+Katharina Boudgoust and Oleksandra Lapiha.
+Leftover Hash Lemma(s) Over Cyclotomic Rings.
+EUROCRYPT 2026. \ep{2025/1080}.
+
+\bibitem{COP}
+Kelong Cong, Emmanuela Orsini and Erik Pohle.
+Improved Multi-Party Distributed Point Functions from Oblivious Tensor
+Evaluation. \ep{2026/1942}.
+
+\bibitem{LL}
+Liqiang Liu and Tianren Liu.
+Pairing-Based Non-Interactive VOLE, Revisited.
+\ep{2026/3353}.
+
+\bibitem{LogVOLE}
+Lucien K.~L. Ng, Peter Rindal and Akash Shah.
+LogVOLE: Succinct and Efficient Chosen-Input VOLE for ZK and Beyond.
+\ep{2026/925}.
+
+\bibitem{SW}
+Amit Sahai and Brent Waters.
+How to Use Indistinguishability Obfuscation: Deniable Encryption, and More.
+\ep{2013/454}.
+\bibitem{LLL}
+Hanjun Li, Huijia Lin and George Lu.
+One-Bit-per-Gate Distributed Garbling and Constant-Round Malicious MPC.
+\ep{2026/3052}.
+
+\bibitem{LCWR}
+Tianpei Lu, Xinle Cao, Cong Wang and Kui Ren.
+Sub-One-Bit Distributed Garbling against a Dishonest Majority.
+\ep{2026/3367}. \href{https://hexagonmath.org/2612.04352v1}{Hexagon 2612.04352v1}.
+\end{thebibliography}
+\end{document}
