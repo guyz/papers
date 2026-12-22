@@ -1,16 +1,20 @@
-# Active CRT-Based MPC over Prime Fields of $O(n\log n)$ Bits
+# Reducing the Prime Bit Length from $n^2\log n$ to $n\log n$ for Actively Secure CRT-Based MPC with Abort
 
 Guy Zyskind · University of Miami
 
 [Paper](Active_CRT.pdf) · [LaTeX](Active_CRT.tex) · [Lean](Lean/) · [Verification guide](Verification.md) · [Mathworks policy](Policy.md)
 
-How large a prime is sufficient for active multiparty computation with one CRT sharing per wire? The prime bit length in [Bienstock, Escudero and Polychroniadou](https://eprint.iacr.org/2026/1270) has an $n^2\log n$ term. **The construction here reduces that term to $n\log n$**. The proof uses $(n-1)!$ to clear every required interpolation denominator and one overlapping-window test per layer. [Hegde, Pham and Wang](https://eprint.iacr.org/2026/2891) obtained this field-length scale for adaptive passive security.
+We reduce the party-dependent term in the prime bit length sufficient for an $n$-party CRT sharing to occupy $O(\log p)$ bits in total. The parameters of [Bienstock, Escudero and Polychroniadou](https://eprint.iacr.org/2026/1270) include an $n^2\log n$ term for active MPC with abort. **Here $n\log n$ suffices.** We clear the interpolation denominators with $(n-1)!$ and use one public seed to check a layer. [Hegde, Pham and Wang](https://eprint.iacr.org/2026/2891) obtained this prime length for adaptive passive security.
 
-For fixed $\varepsilon>0$, the protocol tolerates $t<(1/2-\varepsilon)n$ adaptive active corruptions with common abort. It covers one synchronous execution with fixed inputs, public outputs and no erasures. For $b\ge c(n\log n+\lambda+\log N)$ bits, total communication including preprocessing is
+Our theorem gives statistical stand-alone security with common abort against $t<(1/2-\varepsilon)n$ adaptive active corruptions for fixed $\varepsilon>0$. It covers one synchronous execution with fixed inputs, public outputs and no erasures. The earlier security theorem gives universal composability in a hybrid model.
+
+For a prime of $b\ge c(n\log n+\lambda+\log N)$ bits, the total communication including preprocessing is
 
 $$O_\varepsilon\big((N+(D+1)(n+\lambda+\log N)+no)b\big).$$
 
-Here $N$ counts inputs, gates and outputs plus one, $D$ denotes depth and $o$ counts public outputs. The depth term can dominate on narrow circuits. The comparison concerns sufficient field sizes. It establishes no impossibility for other protocols.
+Here $N$ is one plus the number of inputs, gates and outputs, $D$ is the depth, $o$ counts public outputs and the statistical error is at most $2^{-\lambda}$. The depth term can dominate on narrow circuits.
+
+**Comparison at the same prime.** Consider a complete execution with a fixed corrupt set. Take $N$ polynomial in $n$, $\Theta(N)$ multiplication gates, $n(D+1)+no=O(N)$ and $\lambda=\Theta(n)$. For $b=\Theta(n\log n)$ with a sufficiently large constant, Corollary 1.2 gives $O_\varepsilon(Nn\log n)$ bits in total. With the fixed-length residues in the earlier parameter choice, opening masked products alone costs $\Theta_\varepsilon(Nn^2\log n)$ bits. This compares two protocols and gives no lower bound for MPC in general.
 
 ## Verification
 

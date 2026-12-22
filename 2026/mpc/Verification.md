@@ -4,7 +4,7 @@ The following five papers each contain an independent Lean project with pinned d
 
 | Paper | Proof guide |
 |---|---|
-| [Active CRT-Based MPC over Prime Fields of $O(n\log n)$ Bits](active-crt/) | [Adaptive statistical distance under explicit message and schedule hypotheses](active-crt/Verification.md) |
+| [Reducing the Prime Bit Length from $n^2\log n$ to $n\log n$ for Actively Secure CRT-Based MPC with Abort](active-crt/) | [Adaptive statistical distance under explicit message and schedule hypotheses](active-crt/Verification.md) |
 | [Depth-Succinct Distributed Garbling for Arbitrary Boolean Circuits](depth-succinct-garbling/) | [Authentication, routing, packed arithmetic and adaptive checks](depth-succinct-garbling/Verification.md) |
 | [Simultaneous Chosen-Input VOLE and Outer Products from Ring-LWE](ring-vole/) | [Coordinate reading, exact conversion error, packing and table identities](ring-vole/Verification.md) |
 | [Deciding Statistical Security in Bounded-Round Two-Party Computation](statistical-rounds/) | [Compression, optimal error, simulation and the polynomial encoding](statistical-rounds/Verification.md) |
