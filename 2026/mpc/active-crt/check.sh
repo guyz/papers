@@ -17,6 +17,7 @@ tmp=Path(sys.argv[1])
 names=re.findall(r"^#print axioms (\S+)",Path("Audit.lean").read_text(),re.M)
 assert len(names)==len(set(names))>0
 assert any(n=="CRTActive.Protocol.Experiment.security" for n in names)
+assert any(n=="CRTActive.Ideal.Machine.adaptive" for n in names)
 expected=[]
 for p in [Path("Core.lean"), *sorted(Path("Adaptive").glob("*.lean"))]:
     current=[]

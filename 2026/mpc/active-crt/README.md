@@ -14,7 +14,7 @@ Here $N$ counts inputs, gates and outputs plus one, $D$ denotes depth and $o$ co
 
 ## Verification
 
-Lean proves a statistical distance bound for finite experiments satisfying explicit message and schedule conditions. The [verification guide](Verification.md) explains the assumptions and the application to the channel protocol that remains on paper.
+Lean proves the statistical distance bound for a forward execution with a typed ideal service under explicit message and schedule conditions. The [verification guide](Verification.md) explains the assumptions and the application to the channel protocol that remains on paper.
 
 With Elan and Python 3.10 or later, run the following commands from this directory.
 

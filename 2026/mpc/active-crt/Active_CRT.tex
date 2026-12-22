@@ -1043,7 +1043,7 @@ Transformation}. CRYPTO 2026.
 \small\raggedright
 Lean 4.36.0 and Mathlib \texttt{fc4f59e577fe} check the results
 below. All names omit the prefix \texttt{CRTActive}. The main
-theorem is \texttt{Protocol.Experiment.security}.
+theorem is \texttt{Ideal.Machine.adaptive}.
 
 \pa{Arithmetic}
 For $S\subseteq\{0,\ldots,m\}$ and $k<|S|$, theorems
@@ -1093,40 +1093,35 @@ propagates field correctness after commitment, using only the
 source checks. The target need not have passed a recheck.
 
 \pa{Adaptive experiment}
-A finite decision tree reads messages and issues requests. Fix
-the original inputs and adversary coins. Under the message rules
-below, \texttt{Replay.Tree.replay} and
-\texttt{Protocol.Experiment.\allowbreak singleStep} give equality through a
+Fix the inputs and adversary coins.
+\texttt{Protocol.Experiment.singleStep} proves equality through a
 disclosure and inversion using the recovered prefix.
 \texttt{Replay.System.posInj} gives the injection up to the first
-failure. \texttt{Replay.System.recover} includes the last comparison
-with the real tape. The counting argument uses
-\texttt{Finset.card\_le\_card\_of\_injOn} and
-\texttt{Equiv.piSplitAt}. With $2t<n$, the stated $s,B$, the
-group counts of Section~6 and $D\le N$, the main theorem bounds
-every test on a projection of the joint record by $2^{-\lambda}$.
-The internal alarm can use completed checks. The bound holds for
-any completion on a failed tape. \texttt{Replay.System.randomized}
-proves the corresponding probability bound for any finite mixture of
-adversary coins with nonnegative real weights summing to one.
+failure and \texttt{Replay.System.recover} includes the final change.
+The count uses \texttt{Finset.card\_le\_card\_of\_injOn} and
+\texttt{Equiv.piSplitAt}. \texttt{Replay.Game.noRewind} proves
+that a forward walk of the decision tree can continue from the saved
+state. Given $2t<n$, the stated $s,B$, group counts and $D\le N$,
+\texttt{Protocol.Experiment.security} bounds every projected test.
+\texttt{Ideal.Machine.adaptive} fixes one procedure per adversary
+coin before quantifying over inputs and bounds the difference in
+acceptance probabilities by $2^{-\lambda}$ for finite mixtures.
 
 \pa{Ideal inputs and outputs}
-\texttt{Ideal.learn} handles a disclosure. For bounded submissions
-and~\eqref{eq:gap}, \texttt{Ideal.initial} identifies the inputs
-modulo $p$. Given correct gates and honest release coordinates,
-\texttt{Ideal.delivery} identifies any accepted output with clear
-evaluation using the recorded replacements.
-\texttt{Ideal.finalPatch} gives zero correction on real inputs.
+\texttt{Ideal.Script} permits one submission, one grant and delivery
+or abort. \texttt{Ideal.Machine.update} uses only the newly disclosed
+input. For bounded submissions and~\eqref{eq:gap},
+\texttt{Ideal.initial} identifies the inputs modulo $p$. Given
+correct gates and honest release coordinates, \texttt{Ideal.delivery}
+identifies any accepted output with the granted value.
 
 \pa{Scope}
-The formal interface \texttt{Protocol.Experiment.Messages} specifies
-the votes, tested entries, preliminary openings, release gate list
-and message formulas on each fixed prefix. Its
-\texttt{Protocol.Reports} condition requires a common expression
-for each query from the designated slots for both assignments.
-The theorem also requires that the simulator marks only completed
-checks. The arguments that the channel protocol yields these
-records for every adversary and that the online process is a legal
-ideal execution remain on paper, as do the cost analysis and the
+The hypothesis \texttt{Protocol.Experiment.Messages} specifies
+votes, tested entries, preliminary openings, release gates and
+the message formulas on each prefix. \texttt{Protocol.Reports}
+requires one expression for each query from the designated slots
+for both assignments. The arguments that the channel protocol
+supplies these records and that the script implements its actual
+ideal interaction remain on paper, as do the cost analysis and
 static variant.
 \end{document}

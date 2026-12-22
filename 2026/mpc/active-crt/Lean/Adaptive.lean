@@ -1,3 +1,3 @@
 module
 
-public import Adaptive.Mixture
+public import Adaptive.Service
