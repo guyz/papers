@@ -1,0 +1,476 @@
+% Compile twice with pdfLaTeX or once with Tectonic.
+\documentclass[11pt,letterpaper]{article}
+\usepackage[letterpaper,margin=1.02in,top=.93in,bottom=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,amsthm,booktabs,microtype}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Linear Communication for Paired Binary Inner Products in the Random Oracle Model},pdfauthor={Guy Zyskind}}
+\newcommand{\F}{\mathbb F}
+\newcommand{\bit}{\F_2}
+\newcommand{\para}[1]{\par\medskip\noindent\textbf{#1.}\enspace}
+\newcommand{\paper}[2]{\href{#1}{\emph{#2}}}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\setlength{\emergencystretch}{2em}
+\numberwithin{equation}{section}
+\raggedbottom
+\clubpenalty=9000 \widowpenalty=9000
+\title{\bfseries\fontsize{17}{20}\selectfont Linear Communication for Paired Binary\\[3pt]Inner Products in the Random Oracle Model}
+\author{Guy Zyskind\\[-1pt]\normalsize University of Miami\\[-1pt]
+\normalsize\href{mailto:guyzyskind@miami.edu}{\texttt{guyzyskind@miami.edu}}}
+\date{}
+\IfFileExists{lmmi5.pfb}{}{\DeclareMathSizes{10}{10}{7}{6}\DeclareMathSizes{10.95}{10.95}{8}{6}\DeclareMathSizes{9}{9}{7}{6}}
+\DeclareMathSizes{17}{14}{10.95}{9}
+\begin{document}
+\pagenumbering{roman}
+\maketitle
+\thispagestyle{plain}
+\vspace{0.25em}
+\begingroup
+\renewenvironment{abstract}{\begin{center}\bfseries Abstract\end{center}
+  \begin{list}{}{\setlength{\leftmargin}{1.1em}\setlength{\rightmargin}{1.1em}
+                 \setlength{\listparindent}{1.3em}\setlength{\parsep}{0pt}}
+  \item\relax}{\end{list}}
+\begin{abstract}
+How much communication is needed for $n$ parties to sum the binary inner products of $n/2$ disjoint pairs? Hoover, Persiano and Yeo give a protocol whose leading cost is $n\ell$ bits for $\ell$-bit vectors. Its setup can be exponential in $n$. They ask whether linear communication extends to $n=\omega(\log\lambda)$, where $\lambda$ is the security parameter.
+
+For $n$ and $\ell$ polynomially bounded in $\lambda$, we give a protocol with total communication at most
+\[
+ (1+o_\lambda(1))n\ell+o_\lambda\bigl(n^2(\log\lambda)^5\bigr)
+\]
+bits. The total is at most $(1+o(1))n\ell$ for $\ell=\Omega(n(\log\lambda)^5)$. Each party privately chooses whether to receive the sum. The protocol uses private channels, independent coins and a classical random oracle. It has perfect correctness and negligible privacy error against an adaptive passive adversary corrupting fewer than half the parties and making polynomially many queries. Honest computation is polynomial.
+
+We vary the dimension of a binary tensor construction for random oblivious transfer. The length of the hidden suffix of each protected oracle address grows faster than $\log\lambda$ while the number of correction bits per vector coordinate tends to one. The parties use polynomial sharing to implement the initial private selections and deliver the sum. A single simulation accounts for queries across all pairs and both orders of corruption.
+\end{abstract}
+\endgroup
+\clearpage
+\section*{Statement on AI Use}
+\pdfbookmark[1]{Statement on AI Use}{ai-use}
+Guy Zyskind asked whether recent work on oblivious transfer could resolve the communication questions posed by Hoover, Persiano and Yeo. He requested independent scrutiny of the adaptive security argument and chose to focus this paper on the inner-product result and its limitations.
+
+OpenAI's Codex developed the growing-dimension construction from the earlier binary tensor packing, derived the communication bound, designed the adaptive simulator and wrote the manuscript. A Codex agent proposed masking the output polynomials before private reconstruction to reduce the setup cost. Separate agents reviewed the proofs and compared earlier protocols. Codex formalized the packing, finite privacy experiment and mask identities in Lean. Appendix~\ref{sec:lean} describes the scope of the formal proofs.
+\clearpage
+\pagenumbering{arabic}
+\section{Introduction}\label{sec:question}
+
+Suppose $n$ parties are arranged in pairs. Each pair wants to contribute a binary inner product to a common sum without revealing its own contribution. When the number of parties grows, can the communication stay linear in the total input length even if almost half the parties collude?
+
+Let $n\ge 2$ be even and let $\ell\ge 1$. In pair $i$, one party holds $x_i\in\bit^\ell$ and the other holds $y_i\in\bit^\ell$. Each party $p$ also has a private bit $b_p$. Its only output is
+\[
+ b_p f(x,y),\qquad f(x,y)=\sum_{i=1}^{n/2}\langle x_i,y_i\rangle\in\bit.
+\]
+Thus setting $b_p=0$ suppresses the output for that party. The choice of recipients is itself private.
+
+Hoover, Persiano and Yeo (HPY)~\cite{hpy} study this function in the classical random oracle model. Write $n=2t+s$, where $t$ is the corruption threshold and $s\ge 2$. In Section~6.3 (p.~35) they ask whether $O(n\ell)$ bits suffice for $n=\omega(\log\lambda)$ and $t/s=O(\lambda)$. We obtain this bound for long vectors. All logarithms are to base two unless written $\ln$.
+
+\begin{theorem}\label{thm:main}
+Let $n,\ell$ be polynomially bounded in the security parameter $\lambda$ and let $0\le t<n/2$. The above functionality has a perfectly correct polynomial-work protocol with private channels, a classical random oracle and no supplied correlations. Total communication in bits, including setup, is at most
+\[
+ (1+o_\lambda(1)) n\ell + o_\lambda\bigl(n^2(\log\lambda)^5\bigr).
+\]
+Against adaptive semi-honest corruption of at most $t$ parties, the protocol satisfies HPY Definition~4.3 with privacy error at most $\min\{1,Q2^{-K}\}$ for $Q$ classical oracle queries. Here $K=\omega(\log\lambda)$ is specified in Section~\ref{sec:parameters}.
+\end{theorem}
+
+In particular, $\ell=\Omega(n(\log\lambda)^5)$ makes the entire setup lower order. The total is then at most $(1+o(1))n\ell$. For example, take even $n$ of order $\lambda$, $t=n/2-1$ and $\ell=n^3$. We obtain $(1+o(1))n^4$ bits. The lower bound of Damg{\aa}rd, Larsen and Nielsen~\cite{dln} for statistical security without an oracle or preprocessing is $\Omega(n^5)$ in this example. Access to the oracle is essential to this comparison.
+
+\clearpage
+\subsection{Earlier bounds and the role of the security parameter}
+For $1\le t<n/2$, HPY Corollary~6.5 bounds the bit count over $\bit$ in the same communication model by
+\[
+ n\ell+n(n-2)+\lambda n(n-t-1)\binom{n-2}{t-1}+O(n^3\log n).
+\]
+The error is at most $(Q+n\ell/2)2^{-\lambda}$. Their setup is polynomial in $\lambda$ when $n=O(\log\lambda)$. Near the threshold $t=n/2-1$ the binomial coefficient grows exponentially in $n$. For $n=\omega(\log\lambda)$ and $t/s$ bounded below by a positive constant and above by a constant times $\lambda$, HPY report a leading cost of $O(n\ell\min\{t/s,\lambda\})$ for alternative protocols. This is a comparison of upper bounds.
+
+Our privacy error is negligible for every polynomial query budget. It need not be exponentially small in $\lambda$. This distinction matters because the address length can be much shorter than $\lambda$. It must still exceed every constant multiple of $\log\lambda$ in our proof. Simply replacing $\lambda$ by such a length in the formula above leaves the binomial coefficient unchanged.
+
+\para{From random transfers to inner products}
+The binary tensor in Zyskind's random oblivious transfer (OT) protocol~\cite{zys} uses 92 tables to encode 84 choices against eight hidden bits. Its theorem gives exponentially small error for a static malicious corruption with abort and assumes ideal base transfers. We use the same algebra with a variable dimension, implement a short selection circuit with the help of all parties and analyze the resulting product shares under adaptive passive corruption.
+
+\para{Why the dimension must grow in this construction}
+A direct table of width $w$, as in the small-field tradeoff of Roy's SoftSpokenOT~\cite{roy}, has $2^w$ entries. Covering $K$ hidden bits using independent chunks costs $\lceil K/w\rceil$ corrections per choice. Polynomial enumeration requires $w=O(\log\lambda)$, so this count must diverge for $K=\omega(\log\lambda)$. In the earlier fixed-base tensor, taking $r$ factors costs $(92/84)^r$ corrections per choice. To grow the hidden length from $8$ to $8^r$ one must let $r$ increase, and this ratio again diverges. For a base of dimension $b+1$, the hidden length gains a factor $1+1/b$ over the table width at each step, while the correction ratio gains only $1+6/(b(b+2))$. Taking enough steps to exploit the first effect while keeping the second small makes the ratio tend to one with $2^w\le\lambda$.
+
+\para{Related protocols}
+HPY already suggest using OT extension~\cite{iknp} for each pair. Byali et al.~\cite{bprs} study adaptive OT extension in a programmable random oracle. Our simulation concerns the particular compressed tables used here. Related work compresses small-domain linear correlations~\cite{ikr}. Silent OT and batched public-key transfers~\cite{silent,lory} use additional assumptions. Song and Ye~\cite{sy} and Du, Song and Ye~\cite{dsy} obtain linear bounds for general circuits with supplied random linear correlations. We charge the cost of generating all the correlations for the paired function.
+
+\clearpage
+\subsection{Model and proof idea}
+
+\para{The experiment}
+We use HPY Definitions~4.1 and~4.3. An oracle assigns an independent infinite sequence of fair bits to each finite binary string. Each honest query reads a polynomial-length prefix. Parties start with independent tapes and use private point-to-point channels on a public schedule. All transmitted bits count, including the messages used to generate correlations. Local computation and private oracle queries do not count as messages.
+
+An unbounded passive adversary can interleave its own classical queries with corruptions. On corruption it receives the party's input, tape and view so far, including messages and oracle answers, and sees the rest as execution proceeds. In the ideal experiment the simulator answers the queries itself. When a party is corrupted it learns that party's input and prescribed output. For every fixed external input and every adversary with the stated budgets, the two acceptance probabilities must differ by at most the privacy error. The simulator need not be efficient. Correctness must hold on every random tape and for every oracle.
+
+\para{Producing shares}
+For each coordinate of each pair we want two bits whose sum is the product of the corresponding input bits. The first party sends corrections to tables of random bits. The other party knows all but one entry of each table and fills that entry to match the received parity. For an input block $U$ and a secret offset $X$, the parties obtain matrices $V$ and $W$ satisfying
+\[
+                 W=V+UX^\top .
+\]
+Each coordinate now costs one bit in the reverse direction. The second party masks its input bit with two oracle answers. The first party can compute the address of the branch it needs to turn this message into a product share. The parties sum their shares locally and invoke one private computation to deliver the requested outputs.
+
+\para{Hiding the other branch}
+A first corruption can reveal either the tables or the offset. In one order the simulator must later explain a masked reply. In the other it must later explain an entire tree of oracle answers consistent with the missing entries. Both completions are possible because the still hidden bits are uniform after the first view is fixed. The proof bounds the probability of querying a hidden address before its release, even if earlier queries affect the order of corruptions.
+
+\para{Organization}
+Sections~\ref{sec:packing} and~\ref{sec:parameters} give the identity and its parameters. Section~\ref{sec:pair} constructs the shares. Section~\ref{sec:adaptive} proves privacy with two ideal calls. Section~\ref{sec:setup} implements both calls and accounts for all communication.
+
+\clearpage
+
+\section{A tensor with a growing base}\label{sec:packing}
+Work over $\bit$. A block consists of $a$ bits $u$, and a hidden vector $X$ has $K$ bits. For each of $m$ tables there is a vector $g_i\in\bit^a$, a linear map $P_i:\bit^K\to\bit^w$ and a matrix $D_i(y)\in\bit^{a\times K}$ of quadratic functions. We want
+\begin{equation}\label{eq:packing}
+ \sum_i(g_i^\top u) D_i(P_i X)=uX^\top .
+\end{equation}
+In the protocol, the bit $g_i^\top u$ is added to just one entry of table $i$. Identity~\eqref{eq:packing} says exactly what the resulting changes reconstruct.
+
+\begin{lemma}\label{lem:algebra}
+For $d\ge3$, let $a_0=\binom d2+\binom d3$ and $m_0=a_0+d$. For any integer $r\ge1$ there is an explicit system satisfying \eqref{eq:packing} with
+\[
+ (m,a,K,w)=(m_0^r,a_0^r,d^r,(d-1)^r).
+\]
+\end{lemma}
+\begin{proof}
+We extend the formulas of \cite[Section~3]{zys} from $d=8$ to $[d]=\{1,\ldots,d\}$. The choices are indexed by pairs and triples $A$, and the tables by all singletons, pairs and triples. Write $v_i$ for the incidence vector of $i$. Set $g_{i,A}=1$ exactly when $i=A$ or $i$ is a singleton contained in $A$. Map $x$ to a representative modulo $v_i$ by zeroing a pivot in $i$ through addition of a multiple of $v_i$, then dropping that coordinate. This defines $P_i$ at the base.
+
+For a target choice $S$, construct quadratic functions $F_j$ independent of $x_j$ so that
+\[
+ \sum_{j\in A}\left(F_j(x+v_A)+F_j(x)\right)=\mathbf 1_{A=S}.
+\]
+For $S=\{p,q,l\}$, use $F_p=x_qx_l$, $F_q=x_lx_p$ and $F_l=x_px_q$, with all other entries zero. The linear terms cancel in pairs. Three equal constants test $S\subseteq A$. For $S=\{p,q\}$ start with $F_p=x_q^2$ and the rest zero, then add the families for the triples containing $S$. This cancels every strict superset among the choices.
+
+For output $(S,j)$, set the forms on the original coordinates to
+\[
+ B_{\{l\}}(x)=(v_S)_j F_l(x),\qquad
+ B_A(x)=\mathbf 1_{A=S}x_j^2+(v_S)_j\sum_{l\in A}F_l(x).
+\]
+Each form is unchanged under $x\mapsto x+v_i$ for its table $i$, so inserting zero at the pivot defines the corresponding entry of $D_i$. Summing the indicated tables for choice $A$ gives $\mathbf 1_{A=S}x_j^2$.
+
+Write the local quadratic as $y^\top M_{i,S,j}y$. The preceding identity means $\sum_i g_{i,A}P_i^\top M_{i,S,j}P_i$ is symmetric with diagonal $\mathbf 1_{A=S}e_j$, by testing basis vectors and their pairwise sums. For $r$ factors index tables, choices and output coordinates by tuples. Use the product of the corresponding weights and Kronecker products of the maps and matrices. In particular the local quadratic acts on the entire projected vector, using the matrix $\bigotimes_{\nu=1}^r M_{i_\nu,S_\nu,j_\nu}$. Distributivity makes the summed coefficient matrix the Kronecker product of the base sums. Symmetry and prescribed diagonals persist, so the identity holds for arbitrary binary inputs, including those that do not factor as tensors.
+\end{proof}
+
+\clearpage
+\section{Choosing the base dimension}\label{sec:parameters}
+Take
+\[
+ k=\lfloor\log\lambda\rfloor,\qquad b=\max(2,\lceil\sqrt{\log k}\rceil),
+ \qquad d=b+1,\qquad r=\lfloor\log_b k\rfloor .
+\]
+Use these choices for sufficiently large $\lambda$. For smaller $\lambda$ use the perfectly private protocol of HPY Theorem~4.5 and take $K=1$ there. The parameters are computable with integer comparisons, for example by choosing the least $b\ge 2$ with $2^{b^2}\ge k$. Write $w=b^r$, $K=(b+1)^r$, $a=a_0^r$, $m=m_0^r$.
+
+\begin{lemma}\label{lem:cost}
+We have $2^w\le\lambda$, $a\le m\le k^3$, $K\le k^2$, $K/k\to\infty$, $m/a\to1$ and $mwK=o(k^5)$.
+\end{lemma}
+\begin{proof}
+Since $b^r\le k<b^{r+1}$, $w$ lies in $(k/b,k]$. For $b\ge2$, $m_0=((b+1)^3+5(b+1))/6\le b^3$ and $b+1\le b^2$. This proves the size bounds. Also
+\[
+ a_0=\frac{d(d-1)(d+1)}6,\qquad
+ \frac ma=\left(1+\frac{6}{b(b+2)}\right)^r,\qquad
+ \frac Kw=\left(1+\frac1b\right)^r .
+\]
+Consequently
+\[
+ 0\le\ln(m/a)\le\frac{6r}{b(b+2)}=O(1/\ln b),\qquad
+ \ln(K/k)\ge \frac{r}{2b}-\ln b\longrightarrow\infty .
+\]
+Indeed $b=\Theta(\sqrt{\ln k})$ and $r=\Theta(\ln k/\ln\ln k)$. The gain in hidden length is first order in $1/b$ per factor. The extra cost in tables is only second order. Finally
+\[
+ \frac{mwK}{k^5}\le \frac{mwK}{w^5}
+ =\left(\frac{m_0(b+1)}{b^4}\right)^r\longrightarrow 0
+\]
+because the base tends to $1/6$ and $r\to\infty$.
+\end{proof}
+
+\para{Security parameter}
+Each guess of a fresh $K$-bit string has probability $2^{-K}$. Because $K/\log\lambda$ diverges, any polynomial in $\lambda$ times $2^{-K}$ is negligible. This is the security criterion used on printed pages 15--16 of HPY. A requirement of $2^{-\lambda}$ error or security for $2^{\Omega(\lambda)}$ queries would change the problem.
+
+\para{Work}
+For every table the parties can enumerate all $2^w$ labels and evaluate the matrices in time polynomial in $\lambda$. The public coefficients can be constructed entry by entry using Lemma~\ref{lem:algebra}. The tables can cost up to $\lambda$ entries each, even before counting the cost per entry. This is an asymptotic communication result.
+
+\para{Proof strategy}
+Each table supplies a long stream of bits per label. One party holds all streams, the other all except the stream indexed by $P_i X$. The parity correction determines what the second party puts in the missing entry of each block. The identity then gives the two parties matrices that differ by $uX^\top$. Hashing a row turns this correlation into shares of one product.
+
+\clearpage
+\section{Sharing a batch of binary products}\label{sec:pair}
+Let $A$ hold $(u_j)_{j=1}^L$ and $B$ hold $(v_j)_{j=1}^L$. First use a deterministic private selection functionality, implemented below by all $n$ parties. Use disjoint, injectively encoded oracle tags for the ordered pair, batch, purpose, tree, level and position, or row and branch, as appropriate. Every pair uses fresh independent randomness. Append a $K$-bit suffix to each public tag to obtain the full oracle address.
+
+\para{Distributing the streams}
+$B$ chooses $X\in\bit^K$ uniformly. For each table $i$, $A$ grows a binary tree of depth $w$ from an independent uniform $K$-bit root. Expand each seed into two $K$-bit children by the oracle, with a separate tag at each node. Each leaf $y$ gives an oracle stream with one bit per block. Let $T_{i,l,c}$ be the XOR of all seeds at level $l$ whose last edge is $c$.
+
+For $\pi_i=P_iX$, the private selection takes all $T$ from $A$ and $X$ from $B$. It gives only $B$ the values $T_{i,l,1-\pi_i[l]}$. At each level $B$ can subtract every already known child on this side to find the one missing sibling seed. It therefore recovers all subtrees off the path to $\pi_i$, including every other leaf. Conversely, all selected totals are functions of just those subtrees.
+
+\para{Forward message}
+Split $u$ into $a$-bit blocks and pad the last block with zeros. For one block $U$, write $z_{i,y}$ for its leaf bits. Send
+\[
+ C_i=\sum_y z_{i,y}+g_i^\top U\qquad (i=1,\ldots,m)
+\]
+from $A$ to $B$. Party $B$ fills the missing entry in each table to make its parity $C_i$. Write $\widetilde z$ for the result. The parties separately form
+\[
+ V=\sum_{i,y}z_{i,y}D_i(y),\qquad W=\sum_{i,y}\widetilde z_{i,y}D_i(y).
+\]
+Only entry $\pi_i$ changes, by $g_i^\top U$. Hence $W=V+UX^\top$. Let $V_j,W_j$ denote the corresponding rows, numbered globally over the original $L$ bits.
+
+\para{Return message}
+For $c\in\bit$, party $B$ forms $h_{j,c}=H(j,c,W_j+cX)$ using a one-bit oracle output. It sends one bit $d_j=v_j+h_{j,0}+h_{j,1}$ per row to $A$. The two parties retain
+\[
+ s_{A,j}=H(j,u_j,V_j)+u_jd_j,\qquad s_{B,j}=h_{j,0}.
+\]
+Since $W_j+u_jX=V_j$, these shares sum to $u_jv_j$ for every oracle and every random tape. The branch tag distinguishes the two outputs even if $X=0$.
+
+\para{Using the shares}
+Apply this procedure to each pair with $L=\ell$. Each party sums its own shares and hands one bit and its private control bit to HPY's $\mathcal F_{\rm sum}$. This final call returns precisely the requested outputs. No individual product is opened.
+
+\clearpage
+\section{Adaptive privacy in the hybrid model}\label{sec:adaptive}
+
+We prove privacy first with ideal selection and sum calls. A corruption discloses a prefix and the rest of that party's view as the protocol continues. At a first corruption the simulator receives the input and prescribed output of the corrupted party. It samples its full local view jointly with the data generated so far and buffers it to release only the scheduled prefixes. All steps have a fixed schedule. An exposed participant in a sum call sees only its own contribution and prescribed output. The input and output of an uninvolved party in a selection are empty.
+
+\subsection{Which oracle answers can be deferred?}
+Fix the external inputs. For analysis, first sample a complete hidden execution. Draw the roots, node children, leaf streams and both row hash bits as independent uniform strings of their specified lengths, and sample $X$ independently per pair. Install each answer at the address determined by its predecessors. Use one independent unused tail per full address throughout the proof. Fill the remaining prefixes independently. This is exactly a random oracle execution, because each honest address is determined before its answer and each has its own public tag. A repeated use at the same address reads the same answer. There is one honest cell per used tag.
+
+For comparison, sample independent background prefixes for all addresses, sharing the tails just described. For each pair, keep the following honest cells \emph{protected}.
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Exposed parties in the pair & Protected cells\\
+\midrule
+Neither & All honest cells of the pair\\
+$A$ alone & Opposite branch of every row\\
+$B$ alone & Expansions and leaf on each missing path\\
+Both & None\\
+\bottomrule
+\end{tabular}
+\end{center}
+On an adversarial query, return the installed answer of a released cell and the background answer elsewhere. Release cells as the table prescribes, even if the background gave an earlier answer there. Couple with the real oracle by using that same background at every nonhonest address. The experiments agree until a query hits a protected cell. We may therefore analyze the comparison experiment without conditioning on the absence of prior hits.
+
+\para{Simulating a first exposure of $A$}
+Generate the roots, trees and corrections of $A$ honestly. Sample the selected hashes $H(j,u_j,V_j)$ independently at their known addresses and give it independent uniform replies $d_j$. Release the tree cells and selected hashes. For fixed $X$, $v$ and those cells, sending $d_j$ is a bijective recoding of the remaining hash bit. Hence $X$ remains uniform. On subsequent exposure of $B$, draw that offset, derive the selected totals and complete the unobserved hashes at addresses $(j,1-u_j,V_j+X)$ by
+\[
+ h_{j,1-u_j}=d_j+v_j+h_{j,u_j}.
+\]
+The answers now released have exactly their joint conditional law. Every previously released cell remains fixed.
+
+\clearpage
+\para{Simulating a first exposure of $B$}
+Generate $X$ and independent uniform siblings on the missing paths. Expand just those subtrees, derive the selected totals and take independent uniform corrections. Compute $W$, hashes and replies honestly. Release the off-path cells and both row hashes. For fixed $U$ and visible streams, the map from the missing streams to the corrections is a bijection, including the padded block. If $A$ is later exposed, its input determines the missing streams from the corrections. Draw independent path seeds, including the root and missing leaf. Install the expansions yielding these path children and the known siblings, and install the forced streams at the missing leaves. This preserves every earlier $W$, hash and reply. Each path seed was uniform independently of the released data since a path expansion uses a distinct tag and has a fresh random answer.
+
+In either order the simulator uses the same tail at each address on every read. The order can depend on all earlier queries and exposures. The descriptions implement the comparison experiment using only the prescribed inputs and outputs as they become available. They also handle corruption between two messages by releasing only the scheduled prefix to the adversary. If an installation would contradict a past response, the simulator may instead keep that response and use an arbitrary continuation. This change matters only on the same hit event.
+
+\subsection{A single bound across all batches}
+Before either party is exposed, every honest address has a uniform $K$-bit suffix even for fixed inputs. For nodes and leaves this follows from how seeds are drawn. For a row $j$, apply \eqref{eq:packing} with the block unit vector $e_j$ and offset $\Delta$. Toggling the indicated entries in a uniform block of streams is a permutation sending $V_j$ to $V_j+\Delta$. Thus $V_j$ is uniform even conditional on $X$, and so is $W_j+cX=V_j+(u_j+c)X$. This is a marginal assertion for one row. Rows need not be independent.
+
+After $A$ alone is exposed, a protected hash address has uniform suffix $V_j+X$. After $B$ alone is exposed, a protected node address has a uniform path seed. The preceding conditional descriptions prove these statements given all released data in the comparison experiment. In particular, before the first exposure of a pair, no other view depends on its hidden randomness. The sum functionality reveals only the specified outputs, fixed by the external inputs. Background oracle answers are independent of the unreleased data. Thus at every query, conditional on the comparison history, its tag identifies at most one protected cell and the chance of guessing its suffix is at most $2^{-K}$. This includes queries before any corruption and after outputs.
+
+A union bound over the $Q$ actual queries gives $\min\{1,Q2^{-K}\}$. There is no additional factor for guessing a pair, a corruption order or a tag. In particular the same simulator gives negligible error for every polynomial $Q$.
+\clearpage
+\subsection*{A finite counting proof of the query bound}
+We give an equivalent counting argument that handles the dependence of a query on its entire past. Fix the adversary's tape, the independent background oracle and an independent unused tail for each full address, shared by both experiments. Only the finite prefix assigned to a tag can change on installation. This leaves a finite uniform space $\Omega$ of hidden seeds, offsets, leaf prefixes and row bits. Use the nonaborting comparison experiment to define the event $H_i$ of a protected hit at query $i$. If that query never occurs, $H_i$ is empty.
+
+For each tape in $H_i$ and vector $\Delta\in\bit^K$, edit the tape as follows.
+\begin{itemize}
+\item For a protected seed address, add $\Delta$ to that seed. Its parent cell, if any, is protected too. Children and leaf data were drawn independently.
+\item For an unexposed row, use the single-block toggle with $e_j$ and $\Delta$ above.
+\item For a row with $A$ alone exposed, add $\Delta$ to $X$ and leave the independently sampled row bits unchanged. The reply already seen by $A$ remains fixed.
+\end{itemize}
+Only unreleased data change before this query. The comparison oracle has used the same independent background at all protected tags so far. Thus the history, chosen tag and guess remain fixed, while the true suffix increases by $\Delta$. From the edited tape recover $\Delta$ by adding the new suffix to the original guess, which is still the current guess. Applying the same edit again recovers the old tape. This injects $H_i\times\bit^K$ into $\Omega$. Summing over $i$ and averaging over the fixed randomness proves the claimed bound. A simulator that preserves all earlier answers and uses an arbitrary continuation on a conflict agrees with the real execution outside this same union of hits.
+
+\para{Honest oracle use}
+For a pair the parties make $O(m2^w+\ell)$ calls. Nodes use $2K$ answer bits, leaves use $\lceil\ell/a\rceil$ and row hashes use one. The public indices can be written in fixed-width fields, so a full address uses $K+O(w+\log(2n)+\log(2m)+\log(2\ell))$ bits. In particular all honest address and answer lengths are polynomially bounded.
+
+\clearpage
+\section{Implementing the private calls}\label{sec:setup}
+Generic honest-majority computation would already give polynomial setup. For example, each selection has $2mwK+K$ input bits, $mwK$ multiplications and $mwK$ output bits. HPY Theorem~4.5 and Lemma~6.1 would give $O(n^3\log(2n)\,mwK)$ bits in all. We save a factor of $n$ in the number of field elements by exploiting the single layer of products. The helpers can send a masked product directly to the recipient without reducing its degree.
+
+\subsection{Sharing and private reconstruction}
+Put $e=\lceil\log(n+1)\rceil$. Work over $E=\mathbb F_{2^e}$ with a fixed binary basis and distinct nonzero public points $\xi_1,\ldots,\xi_n$. Following Shamir~\cite{shamir}, a degree-$d$ sharing of $v$ uses a uniform polynomial of degree at most $d$ with constant $v$. The dealer sends its evaluation at $\xi_j$ privately to party $j$, keeping its own evaluation locally. Each new sharing uses independent coefficients. A private reconstruction sends all evaluations to a single recipient, who interpolates at zero. The degrees used below are at most $2t<n$, so reconstruction is exact.
+
+Fix a coalition $C$ of at most $t$ parties. For $d\in\{t,2t\}$ the evaluations seen by $C$ from an honest dealer are uniform independently of $v$. Indeed, prescribing the constant and the evaluations at $C$ gives $1+|C|$ independent linear constraints by interpolation. Write
+\[
+ \mathcal U_C=\{Z\in E[z]:\deg Z\le 2t,\ Z(0)=0,\ Z(\xi_j)=0\text{ for }j\in C\}.
+\]
+Conditioned on the evaluations at $C$, a fresh degree-$2t$ sharing of zero is uniform on a translate of $\mathcal U_C$. This gives the following rule for simulating a reconstruction.
+
+\begin{lemma}\label{lem:mask}
+Let a polynomial $P$ of degree at most $2t$ be masked by a degree-$2t$ sharing of zero. Suppose that, given the coalition's local data and $P$, the mask is uniform subject to its evaluations at $C$. Then the distribution of the returned polynomial depends only on its constant and its evaluations at $C$. The same holds jointly for several polynomials with conditionally independent masks.
+\end{lemma}
+\begin{proof}
+Adding $P$ translates the mask distribution onto the set of all degree-at-most-$2t$ polynomials with the prescribed constant and evaluations. Any two such polynomials differ by an element of $\mathcal U_C$. Taking products gives the joint assertion.
+\end{proof}
+
+\clearpage
+\subsection{Selection for one pair}
+Use $h=\lceil K/e\rceil$ field elements for each $K$-bit total, padding with zeros. Since the basis is binary, addition implements XOR. For every table $i$ and level $l$, $B$ shares the selector $\pi=\pi_i[l]$ at degree $t$ as a literal field element $0$ or $1$. Call its polynomial $S$. Use it for all $h$ chunks of this selection.
+
+Write $T_0,T_1$ for corresponding chunks of $T_{i,l,0},T_{i,l,1}$. For each chunk $A$ shares $T_1$ at degree $2t$ and $T_0+T_1$ at degree $t$, using independent polynomials $U,D$. Every helper, including each endpoint, computes its own evaluation of
+\[
+                        R=U+SD
+\]
+and returns it privately to $B$. Since $R(0)=T_1+\pi(T_0+T_1)=T_{1-\pi}$, this selects the required sibling total. Choosing the higher degree for $U$ supplies the randomness needed to hide the remaining coefficients of the product.
+
+\begin{lemma}\label{lem:sel}
+Selection has perfect privacy against every fixed coalition of size at most $t$. It communicates at most $(n-1)e\,mw(3h+1)$ bits per pair.
+\end{lemma}
+\begin{proof}
+A simulator draws the coalition's dealer tapes and the evaluations of honest dealers at $C$. The latter are independent uniform values. These data determine every local computation of the coalition.
+
+If $B\notin C$, there are no other incoming messages to simulate. If both endpoints are in $C$, the simulator knows the inputs and polynomials that determine all replies. Suppose $B\in C$ and $A\notin C$. Even after fixing all the $S,D$ polynomials and the observed evaluations of $U$, the unobserved part of each $U$ is uniform on a translate of $\mathcal U_C$. Apply Lemma~\ref{lem:mask} to $T_1+SD$ with mask $U-T_1$. The simulator samples each $R$ uniformly given the prescribed selected chunk and the coalition's evaluations. This law is independent of how the remaining $D$ coefficients were fixed. Fresh $U$ polynomials make the law joint over the chunks, even though all chunks of one selection use the same $S$.
+
+For each of $mw$ selections there is one sharing of the selector. Each chunk needs two sharings and one reconstruction. Each operation sends $n-1$ field elements.
+\end{proof}
+
+\clearpage
+\subsection{Delivering the sum}
+Party $p$ has a sum share $\sigma_p$ and a control bit $b_p$. It shares each at degree $t$, using polynomials $A_p$ and $B_p$ respectively. The desired output polynomial before masking is
+\[
+                  P_p=B_p\sum_{j=1}^n A_j.
+\]
+Its constant is the prescribed output. Returning its evaluations directly could disclose information about its factors. We mask all $n$ polynomials at a total cost of two zero sharings per party, using the transposed Vandermonde construction for zero sharings in ATLAS~\cite[Protocol~11]{atlas}.
+
+Partition the recipients into two public groups of size $n/2\le n-t$. For each group independently, every dealer $j$ shares zero at degree $2t$ with a fresh polynomial $Z_j$. Number the $g=n/2$ recipients in this group from $0$ to $g-1$. For recipient $p$ of index $i$, form
+\[
+                 M_p=\sum_{j=1}^n \xi_j^i Z_j.
+\]
+Each helper uses only its own evaluations to return its share of $P_p+M_p$ privately to $p$. Reconstruction gives $b_p\sum_j\sigma_j$.
+
+\begin{lemma}\label{lem:sum}
+The delivery procedure has perfect privacy against every fixed coalition of size at most $t$ and uses at most $5n(n-1)e$ bits.
+\end{lemma}
+\begin{proof}
+As before, simulate dealer tapes in $C$ and the evaluations received from honest dealers. Condition also on all the input-sharing polynomials for the analysis. For one group choose any $g$ honest dealers, which exist since $n-|C|\ge g$. Fix the other zero sharings. The chosen dealers still have independent uniform residuals in $\mathcal U_C$ after subtracting representatives of their conditional translates. The matrix of their coefficients has entries $\xi_j^i$ and is invertible by the Vandermonde determinant. Acting on each coordinate of a basis of $\mathcal U_C$, it maps these residuals bijectively to $g$ independent uniform residuals.
+
+The conclusion holds in both groups jointly by freshness. By Lemma~\ref{lem:mask}, the simulator can generate the polynomials returned to corrupted recipients from their outputs and the evaluations already known at $C$. Their conditional distribution is unchanged when we average over the input-sharing polynomials. The coalition sees only its own outgoing evaluations for the other reconstructions. Each party deals two input sharings and two zero sharings and receives one reconstruction.
+\end{proof}
+
+\clearpage
+\subsection{Composition and total communication}
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+The calls implement deterministic functions. Both implementations are oracle-free and perfectly private for each fixed coalition by Lemmas~\ref{lem:sel} and~\ref{lem:sum}. Use independent random tapes for every call and continue only with the prescribed outputs. HPY Lemma~4.4 upgrades the perfect simulations by conditional sampling and composes them with the adaptive simulator of Section~\ref{sec:adaptive}. If a corruption reveals future tape segments, the simulator samples those independent segments immediately and conditions the call simulation on them. Thus no extra oracle queries or error terms enter the reduction. Perfect correctness follows from interpolation and the share identity in Section~\ref{sec:pair}.
+
+Counting all pairs and excluding only local deliveries gives the following upper bounds.
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Operation & Bits over all private channels\\
+\midrule
+All selections & $\frac n2(n-1)e\,mw(3\lceil K/e\rceil+1)$\\
+Corrections from $A$ to $B$ & $\frac n2 m\lceil \ell/a\rceil$\\
+Replies from $B$ to $A$ & $\frac n2\ell$\\
+Final delivery & $5n(n-1)e$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The two message directions together cost at most $(1+m/a)n\ell/2+nm/2$. Since $n$ is polynomially bounded, $e=O(k)=o(K)$. Thus the private calls and rounding cost $O(n^2mwK)$. By Lemma~\ref{lem:cost}, $m/a\to 1$ and $mwK=o(k^5)$. This proves the claimed estimate. All arithmetic is polynomial time. For example, a public field representation can be found by enumerating irreducible polynomial candidates of degree $e$, since $2^e=O(n)$.
+\end{proof}
+
+\section{Conclusion and Open Questions}
+The growing dimension makes the two messages together cost asymptotically one bit per vector entry. Direct private reconstruction makes the remaining communication lower order for vectors of length $\Omega(n(\log\lambda)^5)$.
+
+Can one achieve $O(n\ell)$ total communication for shorter vectors when $n$ is large and $t$ is close to $n/2$? Can one retain the leading cost with error exponentially small in $\lambda$ and polynomial work? The present choice of $K$ addresses only negligible error against polynomially many queries.
+
+\clearpage
+\begin{thebibliography}{IKNP}
+\raggedright
+\bibitem[BPR+]{bprs} M. Byali, A. Patra, D. Ravi and P. Sarkar.
+\paper{https://opencryptology.org/2017/1165}{Fast and Universally-Composable Oblivious Transfer and Commitment Scheme with Adaptive Security}. Cryptology ePrint Archive, 2017/1165.
+
+\bibitem[BCG+]{silent} E. Boyle, G. Couteau, N. Gilboa, Y. Ishai, L. Kohl and P. Scholl.
+\paper{https://opencryptology.org/2019/448}{Efficient Pseudorandom Correlation Generators: Silent OT Extension and More}. Cryptology ePrint Archive, 2019/448.
+
+\bibitem[DLN]{dln} I. Damg{\aa}rd, K. G. Larsen and J. B. Nielsen.
+\paper{https://opencryptology.org/2019/220}{Communication Lower Bounds for Statistically Secure MPC, with or without Preprocessing}. Cryptology ePrint Archive, 2019/220.
+
+\bibitem[DSY]{dsy} Z. Du, Y. Song and X. Ye.
+\paper{https://opencryptology.org/2026/1948}{Honest Majority MPC Achieving GOD with $O(|C|)$ Communication From Pairwise Random OLE Correlations}. Cryptology ePrint Archive, 2026/1948.
+
+\bibitem[GLO+]{atlas} V. Goyal, H. Li, R. Ostrovsky, A. Polychroniadou and Y. Song.
+\paper{https://ntt-research.com/wp-content/uploads/2022/07/ATLAS-Efficient-and-Scalable-MPC-in-the-Honest-Majority-Setting.pdf}{ATLAS: Efficient and Scalable MPC in the Honest Majority Setting}. Protocol~11 and Lemma~2.
+
+\bibitem[HPY]{hpy} A. Hoover, G. Persiano and K. Yeo.
+\paper{https://arxiv.org/abs/2611.04052v1}{On the (Quantum) Communication Complexity of Secure MPC from a Random Oracle}. arXiv:2611.04052v1, 2026.
+
+\bibitem[IKNP]{iknp} Y. Ishai, J. Kilian, K. Nissim and E. Petrank.
+\paper{https://doi.org/10.1007/978-3-540-45146-4_9}{Extending Oblivious Transfers Efficiently}. CRYPTO 2003, pp.~145--161.
+
+\bibitem[IKR]{ikr} Y. Ishai, H. Krawczyk and T. Rabin.
+\paper{https://opencryptology.org/2026/1355}{Compressing Correlations via Secret Replication: PCFs from Symmetric Cryptography}. Cryptology ePrint Archive, 2026/1355.
+
+\bibitem[LORY]{lory} Y. Li, C. Orlandi, L. Roy and Y. Yao.
+\paper{https://opencryptology.org/2026/1541}{Batched Oblivious Transfer with Square-Root Communication}. Cryptology ePrint Archive, 2026/1541.
+
+\bibitem[Roy]{roy} L. Roy.
+\paper{https://opencryptology.org/2022/192}{SoftSpokenOT: Quieter OT Extension From Small-Field Silent VOLE in the Minicrypt Model}. Cryptology ePrint Archive, 2022/192.
+
+\bibitem[Sha]{shamir} A. Shamir.
+\paper{https://doi.org/10.1145/359168.359176}{How to Share a Secret}. Communications of the ACM 22(11), pp.~612--613, 1979.
+
+\bibitem[SY]{sy} Y. Song and X. Ye.
+\paper{https://opencryptology.org/2025/283}{Honest Majority MPC with $\widetilde O(|C|)$ Communication in Minicrypt}. Cryptology ePrint Archive, 2025/283.
+
+\bibitem[Zys]{zys} G. Zyskind.
+\paper{https://hexagonmath.org/2612.03910v1}{Random OT Extension by Binary Tensor Packing}. Hexagon 2612.03910v1, 18 December 2026.
+\end{thebibliography}
+
+\clearpage
+
+\appendix
+\section{Formal coverage and reproduction}\label{sec:lean}
+\raggedright
+\subsection{The binary tensor and basic counting lemmas}
+\texttt{VariablePacking.lean} imports \texttt{Mathlib} and generalizes the algebra in the \href{https://github.com/guyz/papers/tree/main/2026/mpc/random-ot}{random OT preprint}. The namespace is \texttt{VariablePacking}.
+
+\begin{itemize}
+\item \texttt{Base.dimensions} proves the four finite cardinalities for arbitrary natural numbers $w,t$. Its $w$ is the base width $d-1$ of Lemma~\ref{lem:algebra} and its $t$ is the tensor exponent $r$, unrelated to corruptions. The choice count is $\binom{w+1}2+\binom{w+1}3$.
+\item \texttt{Base.tensor\_packing} proves \eqref{eq:packing} for every binary choice vector, hidden vector and output coordinate in those dimensions. Its proof uses \texttt{Base.gadget\_valid} and \texttt{Frame.power\_valid}. The base proof uses classical choice to select the witnesses established by the pair and triple identities.
+\item \texttt{Frame.correlation} assumes a valid finite family of matrices and proves $W=V+UX^\top$ for arbitrary binary table contents and every choice and offset. The entries are computed from the parity completion rule.
+\item \texttt{response} checks the output equation for four bits. The theorem \texttt{shared\_product} combines the table identity, selected hash address and response to prove $s_{A,j}+s_{B,j}=u_jv_j$ for arbitrary $w,t$, streams, inputs, index and binary hash function. It treats a single block and a single row, with public tags implicit in the choice of hash.
+\item For a valid frame, \texttt{Frame.table\_row\_surjective} proves that every row value occurs. The sizes of the fibers agree by \texttt{Frame.table\_row\_equipotent}. The involution in \texttt{Frame.fill\_involutive} needs no validity assumption.
+\item \texttt{unique\_offset} checks cancellation of a fixed vector over $\bit$.
+\item \texttt{Charge.per\_query} proves the finite counting inequality assuming an edit that fixes the guess, translates the address and is reversible on hits. \texttt{Charge.all\_queries} sums this inequality under the additional hypothesis that a difference of real and comparison output bits implies some hit. The next files prove the corresponding conditions for the adaptive game.
+\end{itemize}
+
+\clearpage
+\subsection{The adaptive game}
+
+Unless specified otherwise, names have prefix \texttt{VariablePacking}. The game files import their predecessors in the order \texttt{Adaptive}, \texttt{Simulator}, \texttt{Batch}, \texttt{Bundled}, starting from \texttt{VariablePacking}. The counting arguments use finite uniform tapes, rational probabilities and exactly the two test outcomes. All coins independent of the hidden tape can be fixed and averaged afterwards.
+
+\para{An interactive test}
+In \texttt{Adaptive.Game}, \texttt{history} proves that agreement on the exposed local views and the comparison replies for all smaller exposure sets preserves the record of the chosen query. The record includes the set, tag and guess. The theorem \texttt{first\_difference} proves that different output bits imply a protected hit at some actual query below the bound. Both statements are for a finite test tree with arbitrary branching on views and replies. The theorem \texttt{adaptive\_bound} derives the counting inequality from the predicate \texttt{Edits}, which requires preservation of the exposed data, a translation of the true address and an involution for each hidden cell.
+
+\para{Conditional sampling}
+Still in \texttt{Adaptive.Game}, \texttt{Private} requires a permutation of the hidden tape preserving every exposed observation for two inputs that agree on the available ideal data. The theorem \texttt{mass\_eq} proves equality of counts for every local history predicate. At a new exposure \texttt{simulate} chooses a completion of the enlarged ideal information, counts compatible tapes for each response and divides by the number consistent with the previous observations. It does the same for a query with no enlargement. The theorem \texttt{exact\_simulation} equates the simulator's acceptance probability times the mass of the history with the comparison acceptance mass, including the zero-mass case. The theorem \texttt{simulator\_bound} gives
+\[
+ \left|\#\{w:\text{real accepts on }w\}
+   -|\Omega|\Pr[\text{simulator accepts}]\right|\,2^{|J|}
+ \le Q|\Omega|,
+\]
+where $J$ indexes the suffix bits. Its hypotheses are \texttt{Edits}, \texttt{Private}, a valid completion at every exposure set and the query budget.
+
+\clearpage
+\subsection{Instantiating the batch experiment}
+
+\para{Two endpoint views}
+For a valid frame and a forest satisfying the two conditions that off-path vertices have only off-path children and that each missing leaf lies on the path, \texttt{Batch.eq\_known} proves that the local observations determine comparison replies on smaller exposure sets. The theorem \texttt{Batch.edits} checks all three address edits of Section~\ref{sec:adaptive}. The identities \texttt{Batch.completed} and \texttt{Batch.preserve\_return} give the changes of tape when only the second or only the first endpoint is exposed. The theorem \texttt{Batch.private\_batch} proves the resulting permutation property for every exposure set.
+
+For this application take \texttt{received} equal to zero and use the actual $v$. Both product shares are functions of the respective observations. The control bits and prescribed outputs come from the enclosing experiment. The theorem \texttt{Frame.visible\_packet} recovers the forward message as the parity of the completed table.
+
+\para{One query budget}
+The theorems \texttt{Adaptive.Game.bundled\_private} and \texttt{bundled\_edits} lift the properties to a product of independent tapes with disjoint tags. The theorem \texttt{Batch.bundled\_security} proves the displayed bound for this game. Its simulator replaces unexposed data with zeros at each step.
+
+\para{The forest}
+\texttt{Oracle.lean} imports \texttt{Bundled}. Theorems \texttt{Tree.total\_omits} and \texttt{Tree.recover\_all}, adapted from the random OT formalization, prove independence of the selected totals from path labels in the sense of invariance under changing those labels, and recovery of every off-path seed for arbitrary child functions. Theorem \texttt{Tree.has\_edits} uses a concrete binary tree. Theorem \texttt{Frame.repeated\_valid} gives validity for a block diagonal repetition with the same offset. Given any ordering of the label bits, \texttt{Tree.shared\_bundle} proves the edit and privacy properties using one seed tree per original table, with a distinct output bit at its leaf for every block. The vertex set does not grow with the block count.
+
+\para{Masks for private reconstruction}
+The separate file \texttt{Masks.lean} imports \texttt{Mathlib}. In \texttt{VariablePacking.Masks}, \texttt{vandermonde\_bijective} and \texttt{affine\_bijective} prove invertibility of the mixing on any vector space over a field with distinct dealer points, including fixed offsets. For a linear observation map $L$, \texttt{private\_translation} and \texttt{private\_test\_sum} compare two centers with equal observations by permuting the kernel. The theorem \texttt{mixed\_preimage} gives the unique residuals for any admissible family of reconstructions. The theorem \texttt{mixed\_test\_sum} gives equal test sums for two such centers jointly over a finite kernel. We take $L$ to record the constant and coalition evaluations. Section~\ref{sec:setup} supplies the conditional uniformity and the count of honest dealers.
+
+\clearpage
+\subsection{From finite experiments to the protocol}
+
+\para{The oracle}
+For a finite product of tag-specific answer spaces and address tables, \texttt{Oracle.uniform\_installation} proves that swapping one independently sampled answer per tag with the table entry at its address is bijective when the address depends only on lower-level answers. The inverse recovers the installed answers in level order. Thus a uniform input to this permutation gives a uniform oracle table. We apply the lemma with the roots and offsets fixed, the levels ordered by tree depth and the rows last. Roots are separate coins. The meaningful answer is a child pair, a stream of the required length or a single bit. Unused fields of the formal answer type are filled deterministically with zeros. They are not sampled as additional independent fields.
+
+For each full address use the same independent tail in both experiments. Fix these tails, all background answers and the adversary's coins. Every additional query outside the used tags is a deterministic background lookup. On used tags the decision tree can add the appropriate tail to the finite reply. For a fixed budget and finite protocol the remaining observations have finite alphabets. A wrapper buffers the complete local views returned by the tree and discloses just the scheduled prefixes. Averaging restores the original coins. These identifications of the formal types with the channel and oracle interfaces are written reductions.
+
+\para{From products to the final outputs}
+For the paired function take one game per pair. Each physical party has exactly one endpoint role. Extend each input to the common block length by public zeros. The finite experiment may include the padded row tags and replies. Projecting these out leaves the actual protocol because the missing entries already use the padded choices and no real row depends on the fictitious hashes. An exposed party's own product shares and their sum are functions of the endpoint view. The private selection contributes only the totals determined by that view. The simulator receives the control bit and the prescribed output of each exposed party directly.
+
+\para{Scope and reproduction}
+The \href{https://github.com/guyz/papers/tree/main/2026/mpc/paired-inner-products}{companion repository} provides the sources and dependency lock. Running \texttt{sh check.sh} checks the finite examples, compiles the modules with Lean 4.36.0, replays the proofs and checks the exported declarations with Lean and Nanoda. The formal results concern finite algebra and simulation experiments. The asymptotics, communication accounting, channel schedule, reduction to the finite games, privacy of the two sharing protocols and application of HPY Lemma~4.4 are proved on paper.
+\end{document}

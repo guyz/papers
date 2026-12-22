@@ -1,9 +1,10 @@
 # Lean verification for the MPC collection
 
-The following five papers each contain an independent Lean project with pinned dependencies and a script that replays the proofs and checks the exported declarations with Lean and Nanoda.
+The following papers each contain an independent Lean project with pinned dependencies and a script that replays the proofs and checks the exported declarations with Lean and Nanoda.
 
 | Paper | Proof guide |
 |---|---|
+| [Linear Communication for Paired Binary Inner Products in the Random Oracle Model](paired-inner-products/) | [Binary tensor packing, the finite adaptive privacy experiment and private reconstruction](paired-inner-products/Verification.md) |
 | [Actively Secure MPC with Linear Communication and Quasilinear Computation in the UC Hybrid Model — From $n^2\log n$-Bit to $n\log n$-Bit Prime Fields via CRT](active-crt/) | [Adaptive statistical UC for concurrent three-service sessions, circuit compilation, honest completion and the traffic bound](active-crt/Verification.md) |
 | [Depth-Succinct Distributed Garbling for Arbitrary Boolean Circuits](depth-succinct-garbling/) | [Authentication, routing, packed arithmetic and adaptive checks](depth-succinct-garbling/Verification.md) |
 | [Simultaneous Chosen-Input VOLE and Outer Products from Ring-LWE](ring-vole/) | [Coordinate reading, exact conversion error, packing and table identities](ring-vole/Verification.md) |
