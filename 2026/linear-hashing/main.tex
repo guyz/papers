@@ -1,0 +1,755 @@
+% Single-file source. Compile twice with pdfLaTeX.
+\documentclass[11pt,letterpaper]{article}
+\usepackage[letterpaper,margin=1.02in,top=.92in,bottom=.98in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,amsthm,microtype}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Logarithmic Symbol Loss for Random Linear Hashing},pdfauthor={Guy Zyskind},
+ pdfsubject={Information theory and randomness extraction}}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newcommand{\F}{\mathbb F}
+\newcommand{\E}{\mathbb E}
+\newcommand{\Prob}{\mathbb P}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\ind}{\mathbf 1}
+\newcommand{\norm}[1]{\lVert #1\rVert}
+\newcommand{\ph}{\varphi}
+\newcommand{\pa}[1]{\par\medskip\noindent\textbf{#1.}\enspace}
+\setlength{\emergencystretch}{2em}
+\clubpenalty=9000
+\widowpenalty=9000
+\raggedbottom
+\numberwithin{equation}{section}
+\title{\bfseries\fontsize{17}{20}\selectfont Logarithmic Symbol Loss\\[2pt]for Random Linear Hashing}
+\author{Guy Zyskind\\[-1pt]\normalsize University of Miami\\[-1pt]
+\normalsize\href{mailto:guyzyskind@miami.edu}{\texttt{guyzyskind@miami.edu}}}
+\date{}
+\IfFileExists{lmmi5.pfb}{}{\DeclareMathSizes{10}{10}{7}{6}\DeclareMathSizes{10.95}{10.95}{8}{6}\DeclareMathSizes{9}{9}{7}{6}}
+\DeclareMathSizes{17}{14}{10.95}{9}
+\begin{document}
+\pagenumbering{roman}
+\maketitle
+\thispagestyle{plain}
+\vspace{0.25em}
+\begingroup
+\renewenvironment{abstract}{\begin{center}\bfseries Abstract\end{center}
+  \begin{list}{}{\setlength{\leftmargin}{1.1em}\setlength{\rightmargin}{1.1em}
+                 \setlength{\listparindent}{1.3em}\setlength{\parsep}{0pt}}
+  \item\relax}{\end{list}}
+\begin{abstract}
+How many symbols of order-$p$ R\'enyi entropy must a source give up when it is hashed by a random linear map? Pathegama and Barg gave a sufficient loss linear in $p$ and asked whether the dependence could be sublinear. For every fixed prime power $q$ and fixed positive error, we prove that the optimal worst-case loss is $\log_q p+O(1)$ symbols. The source is arbitrary and independent of the uniform full-rank map. The error is the expected normalized $p$-norm of the output density minus one, with the norm taken before averaging over maps.
+
+We bound the norm by maxima on random affine subspaces of mean dimension at most $2p$. This turns a discrepancy estimate for sets into a dimension-independent bound. A separate estimate controls the few large point masses. Over the binary field the optimal loss is $\log_2(p/\varepsilon)+O(1)$ uniformly for $0<\varepsilon\le 1/4$. For 512-bit inputs with at least 256 bits of order-128 entropy, the largest output length guaranteed at error $0.01$ is 243 bits.
+\end{abstract}
+\endgroup
+\clearpage
+\section*{Statement on AI Use}
+\pdfbookmark[1]{Statement on AI Use}{ai-use}
+The author directed a search for open problems in privacy and information
+theory. He asked how recent results could resolve older questions, selected
+this problem for further development and requested a comparison of the new
+argument with the closest prior results.
+
+OpenAI's Codex (GPT-6) identified the question of Pathegama and Barg through
+CryptoFrontierAtlas. It proposed sampling affine subspaces to control the
+moment norm and treating the large point masses separately. It developed
+the proofs, derived the finite binary example, drafted the manuscript and
+wrote the Lean formalizations and numerical checks. A human checked and
+understood parts of the argument. Appendix~\ref{sec:lean}
+describes the scope of verification.
+
+\clearpage
+\pagenumbering{arabic}
+\section{Introduction}
+
+How many $q$-ary symbols can a random linear map extract from a source
+of given R\'enyi entropy? The answer depends on how we measure the error.
+We study the criterion of Pathegama and Barg~\cite{PB}. At integer order
+$p\ge 2$, they showed that a loss of $p+\log_q(1/\eps)$ symbols suffices
+for error $\eps$. They asked in Remark~4 whether one could replace the
+linear dependence on $p$ by a sublinear one. We show that the coefficient
+of $\log_q p$ in the optimal loss is one, at every fixed field size and
+fixed error.
+
+Let $q$ be a prime power and $1\le m\le n$. Fix a probability distribution
+$P$ on $\F_q^n$ and draw $Z$ from $P$. Independently choose a uniform
+surjective linear map $H:\F_q^n\to\F_q^m$. Its kernel is a uniform
+$(n-m)$-dimensional subspace. Any two maps with the same kernel differ
+only by a relabeling of the outputs. Write $N=q^m$ and define
+\[
+ H_p(Z)=\frac{\log_q\sum_x P(x)^p}{1-p},\qquad
+ L_H(y)=N\sum_{x:Hx=y}P(x),\qquad
+ \norm{f}_p=\left(N^{-1}\sum_y |f(y)|^p\right)^{1/p}.
+\]
+The mean of $L_H$ is one. Our error criterion is
+\begin{equation}\label{eq:error}
+ \Delta_p(P)=\E_H\big[\norm{L_H}_p-1\big].
+\end{equation}
+The output norm is evaluated for the selected map. The expectation
+is then taken over maps. We assume no side information.
+
+Call $g$ sufficient if $\Delta_p(P)\le\eps$ whenever $H_p(Z)-m\ge g$,
+uniformly over all $n,m,P$. Let $\ell_q(p,\eps)$ be the infimum of
+sufficient nonnegative real gaps. The output length remains an integer.
+
+\begin{theorem}\label{thm:main}
+For every prime power $q$, integer $p\ge2$ and $0<\eps\le1$,
+\[
+ \log_q\frac{p}{3((1+\eps)^4-1)}
+ \ \le\ \ell_q(p,\eps)\
+ \le\ \log_q p+2\log_q(40000q^3/\eps).
+\]
+The upper endpoint is sufficient even for $\E_H\norm{L_H-1}_p\le\eps$.
+For $q=2$ and $0<\eps\le1/4$, the gap $\log_2(4p/\eps)$ suffices
+for~\eqref{eq:error}.
+\end{theorem}
+
+In particular $\ell_q(p,\eps)=\log_q p+O_{q,\eps}(1)$ for fixed
+$q,\eps>0$. The lower bound applies also for $\eps>1$.
+For binary hashing we obtain $\ell_2(p,\eps)=\log_2(p/\eps)+O(1)$
+with an absolute additive constant throughout $0<\eps\le1/4$.
+
+\begin{theorem}\label{thm:finite}
+For $q=2$, $p=128$ and $\eps=0.01$, the smallest sufficient
+\emph{integer} gap is 13 bits. Already for $n=512$ and
+$H_{128}(Z)\ge256$ bits the largest universally guaranteed output length
+is 243 bits.
+\end{theorem}
+
+At these parameters the sufficient condition in~\cite[Theorem~3]{PB}
+gives 121 output bits. Our example concerns the number of symbols
+certified by a proof. Keeping more output coordinates costs more work
+if one multiplies by a dense matrix. The hash family is unchanged.
+
+\subsection{Why the order of the averages matters}
+
+Pathegama and Barg bound a joint power moment and take its $p$-th root.
+To see why that approach can lose many symbols, let $Z$ be uniform on a
+fixed $(m+g)$-dimensional linear subspace, for an integer $g\ge0$. Begin
+with an unrestricted uniform $m$ by $n$ matrix. It vanishes on this
+subspace with probability $q^{-m(m+g)}$. Conditional on vanishing there,
+the remaining $n-m-g$ columns in adapted coordinates are independent
+and uniform. For $n\ge2m+g+1$ the probability that these columns span
+$\F_q^m$ is at least $1/2$, by a union bound over nonzero linear
+functionals. Hence even after conditioning the original matrix on full
+rank, the probability of a constant output is at least
+$q^{-m(m+g)}/2$. On that event $\norm{L_H}_p^p=N^{p-1}$. Thus
+\[
+  \big(\E_H\norm{L_H}_p^p\big)^{1/p}
+  \ge 2^{-1/p}q^{m(p-1-m-g)/p}.
+\]
+Taking $m=\lfloor p/2\rfloor$ shows that no sublinear gap suffices for
+this stronger quantity to stay bounded as $p$ grows. We will use joint
+moments only for a small part of the source.
+
+\subsection{Proof idea and related work}
+
+For a set $S$, the output density is proportional to the number of
+points of $S$ in each fiber. A bound on the maximum discrepancy of
+all $q^m$ fibers typically depends on $m$. We instead look at the
+maximum on a random affine subspace of the output. A geometric
+distribution on the dimension, of mean at most $2p$, makes the expected
+maximum control the $p$-norm. The preimage of a random affine subspace
+has a useful conditional law. Inside it we again have a uniform linear
+hash, now with fewer output coordinates.
+
+We apply this observation to the surjection estimate of
+Lund~\cite[Theorem~1.5]{Lund}. Its large-deviation range, based on a
+Furstenberg bound of Kumar and Mon~\cite[Corollary~2.17]{KM}, lets us
+integrate the tail. We then split the source at a threshold determined
+by $H_p$. Level sets handle the bounded weights. For the few larger
+weights we count the ways that points in a single fiber can span a
+low-dimensional affine space.
+
+The binary proof uses the log potential of Kumar~\cite[Theorem~7]{Kumar},
+which builds on the potential method of Jaber, Kumar and
+Zuckerman~\cite{JKZ}. Kumar addresses the maximum-load question
+in~\cite[Remark~6]{PB}. We extend the potential argument to bounded
+weights and combine it with a second-order estimate for the contribution
+of large weights. This also yields a short direct proof of the 243-bit
+guarantee.
+
+Doron et al.~\cite[Theorem~2.4]{DLM} control the translates of a
+nonnegative function in terms of its largest value and the ambient
+dimension. We seek a bound in terms of $H_p$ alone. Higher-order
+universality~\cite{PBk} gives another way of controlling output
+moments. Linear maps do not in general satisfy the required collision
+bounds. For example, over $\F_2$ the four points $0,x,y,x+y$, with
+$x,y$ independent, collide with probability tending to $N^{-2}$ for
+fixed $m$ as $n$ grows. This exceeds the $N^{-3}$ bound required
+for four-way collisions. The Poisson occupancy comparison
+used below for a lower bound concerns independently chosen input points.
+The distribution of occupancies for a fixed binary point set can
+depend on its additive structure~\cite{BenDaniel}.
+
+\section{From fiber discrepancies to moment norms}\label{sec:sets}
+
+For a set $S$ let $C_S(y)=|S\cap H^{-1}(y)|$. In this section the
+input and output dimensions may vary. The norm always uses the uniform
+probability measure on the relevant output space.
+
+\begin{lemma}\label{lem:max}
+Let $S\subseteq\F_q^d$ and let $H:\F_q^d\to\F_q^b$ be a uniform
+surjection, $1\le b\le d$. Put $\mu=|S|/q^b$. Then
+\[
+ \E_H\max_y |C_S(y)-\mu|
+ \le 4608 q^2 b+336 q\sqrt{b\mu}.
+\]
+\end{lemma}
+\begin{proof}
+We may assume $\mu>0$. Choose the smallest positive integer $a$ with
+$q^{a-1}\ge16(b+a)$, and set $R=q^a$. We have $2\le a\le b+8$
+because $2^{b+7}\ge16(2b+8)$ for $b\ge1$. Minimality gives
+$R<16q^2(b+a-1)\le144q^2b$. If $d\le b+a$ each fiber has at most
+$R$ points and the conclusion follows.
+
+Suppose $d>b+a$ and write $M=\max_y|C_S(y)-\mu|$. For
+$t\ge T=\max\{32R,\sqrt{192R\mu}\}$ use the parameters
+\[
+  \tau=t/\mu,\qquad E=\mu/R,\qquad
+  \gamma=1-\frac{8(1+\tau)}{\tau^2 E}
+         =1-\frac{8R(\mu+t)}{t^2}.
+\]
+Then $\gamma\ge1/2$ and $\gamma q^{a-1}\ge8(b+a)$. The second bound
+in~\cite[Eq.~(1.8)]{Lund} gives
+\[
+ \Prob(M>t)\le\frac8{\tau^2 E}\frac4\gamma
+       \exp\left(\frac{8(b+a)}{\gamma q^{a-1}}\right)
+       \le \frac{64eR\mu}{t^2}.
+\]
+The surjection statement allows every $\tau>0$, which is needed when
+$t>\mu$. Integrating the tail, and using $64e<192$, gives
+\[
+ \E M\le T+\frac{192R\mu}{T}\le32R+28\sqrt{R\mu}.
+\]
+The bound on $R$ proves the lemma.
+\end{proof}
+
+\begin{lemma}\label{lem:sample}
+Let $Y=\F_q^m$, $p\ge2$, and choose $J$ in $\{1,\ldots,m\}$ with
+$\Prob(J\ge b)=q^{-(b-1)/p}$ for $1\le b\le m$. Conditional on $J=b$,
+let $B$ be a uniform affine $b$-flat of $Y$. For every $f:Y\to[0,\infty)$,
+\[
+ \norm{f}_p\le 2\E_B\max_{y\in B} f(y),
+ \qquad \E J\le2p .
+\]
+\end{lemma}
+\begin{proof}
+A nonempty subset $T$ of density $\rho$ has expected intersection size
+$q^b\rho$ with a uniform $b$-flat. The variance of the size is at most
+its mean. Indeed, the probability of including a point is $q^b/N$ and
+the conditional probability of including a second distinct point is
+$(q^b-1)/(N-1)\le q^b/N$, by affine symmetry.
+
+Choose the first $k\ge1$ with $q^k\rho\ge1$. For every $b\ge k$,
+Cauchy--Schwarz applied to the intersection size gives probability at
+least $1/2$ of hitting $T$. Since $q^{k-1}\rho\le1$,
+\[
+ 2\Prob(B\cap T\ne\varnothing)\ge q^{-(k-1)/p}\ge\rho^{1/p}.
+\]
+This proves the first assertion for indicators, including the trivial
+empty case. Express $f$ as a sum of nonnegative multiples of nested
+upper-level indicators. The triangle inequality applies to the norm,
+and the maxima of the indicators on $B$ are all attained at a point
+maximizing $f$ there. Finally,
+$\E J\le(1-q^{-1/p})^{-1}\le1+p/\ln q\le2p$.
+\end{proof}
+
+\begin{proposition}\label{prop:count}
+For $S\subseteq\F_q^n$, a uniform surjection $H$ to $\F_q^m$, and
+$\mu=|S|/N$,
+\[
+ \E_H\norm{C_S-\mu}_p\le18432q^2p+1024q\sqrt{p\mu}.
+\]
+\end{proposition}
+\begin{proof}
+Independently sample $B$ as in Lemma~\ref{lem:sample}. Fix $J=b$ and
+put $W=H^{-1}(B)$. Then $W$ is a uniform affine $(n-m+b)$-flat. Given
+$W$, the kernel of $H$ is a uniform codimension-$b$ subspace of its
+direction.
+
+To verify these assertions, first fix a kernel $C$. For any map with
+this kernel the preimage operation bijects the affine $b$-flats in the
+output with the $(n-m+b)$-flats whose direction contains $C$. Hence
+all eligible pairs $(C,W)$ have equal probability. The number of possible
+$C$ is the same for each $W$, proving both assertions. Translating $W$
+to its direction and choosing coordinates on $B$ only relabels the
+fibers. We can therefore apply Lemma~\ref{lem:max} to $S\cap W$ given
+$W$.
+
+Let $\mu_W=|S\cap W|/q^b$. The two-point calculation in
+Lemma~\ref{lem:sample}, applied in the input space, gives
+$\E\mu_W=\mu$ and $\Var\mu_W\le\mu/q^b$. By the triangle inequality
+and concavity of the square root,
+\[
+ \E_{H,B}\left[\max_{y\in B}|C_S(y)-\mu|\,\middle|\,J=b\right]
+ \le 4608q^2 b+336q\sqrt{b\mu}+\sqrt{\mu/q^b}.
+\]
+Apply Lemma~\ref{lem:sample} to $|C_S-\mu|$ for each fixed $H$.
+Average the last display over $J$ and use
+$\E\sqrt J\le\sqrt{2p}$. This gives the claimed constants.
+\end{proof}
+
+Only the proof samples an affine flat. The extractor still applies
+one linear map. The crucial point is that the cost of the maximum in
+Lemma~\ref{lem:max} now depends on the sampled dimension and hence,
+after averaging, on $p$.
+
+\section{Passing from sets to arbitrary distributions}\label{sec:weights}
+
+Normalize the input weights and entropy deficit by
+\[
+ v_x=NP(x),\qquad h=q^{m-H_p(Z)},\qquad D=h^{1-1/p}.
+\]
+Thus $\sum_xv_x=N$ and $\sum_xv_x^p=ND^p=Nh^{p-1}$.
+Let $A=\{x:v_x>qD\}$. The moment identity gives $|A|\le Nq^{-p}$.
+Write $L_H=U+V$, where $U$ sums the weights in $A$ and $V$ sums the
+remaining weights in each fiber. A bar denotes the uniform mean over
+output bins, so $\bar U+\bar V=1$. Both means are deterministic.
+
+\begin{lemma}\label{lem:sparse}
+For a set $A$ of size $s$ and any fixed point $x$, put
+$K_H(x)=|\{z\in A:Hz=Hx\}|$. For every positive integer $r$,
+\[
+ \E_H K_H(x)^r\le \big(1+(s/N)q^{r-1}\big)^r .
+\]
+For the set of large weights defined above,
+\begin{equation}\label{eq:heavy}
+ \E_H\norm{U}_p^p\le D^p(1+q^{-2})^{p-1},
+ \qquad
+ \big(\E_H\norm{U-\bar U}_p^2\big)^{1/2}\le (1+q^{-2})D .
+\end{equation}
+\end{lemma}
+\begin{proof}
+Expand $K_H(x)^r$ into ordered lists $z_1,\ldots,z_r$ of points
+in $A$. If the differences $z_i-x$ span a $j$-space, all must belong
+to the kernel. For $j\le n-m$ the probability is
+\[
+ \prod_{i=0}^{j-1}\frac{q^{n-m}-q^i}{q^n-q^i}\le N^{-j}
+\]
+by counting ordered independent frames. For $j>n-m$ it is zero.
+Choose $j$ positions for a basis and fill them in at most $s^j$ ways.
+The remaining positions have at most $q^j$ choices each. Consequently
+\[
+ \E_H K_H(x)^r
+ \le\sum_{j=0}^r\binom rj (s/N)^j q^{j(r-j)}
+ \le \big(1+(s/N)q^{r-1}\big)^r .
+\]
+When $s\le Nq^{-p}$ and $r=p-1$ this is at most $(1+q^{-2})^{p-1}$.
+Convexity within each fiber gives
+\[
+ \E_H\norm U_p^p\le N^{-1}\sum_{x\in A} v_x^p\E_H K_H(x)^{p-1},
+\]
+proving the first bound in~\eqref{eq:heavy}.
+
+For $z,a\ge0$ and $p\ge2$,
+$|z-a|^p\le z^p-a^p-pa^{p-1}(z-a)$.
+Indeed the difference of the right and left sides decreases up to $a$
+and increases thereafter, by superadditivity of the power $p-1$ on
+nonnegative arguments. Average with $a=\bar U$ to get
+$\norm{U-\bar U}_p\le\norm U_p$. Monotonicity of probability norms
+over maps proves the second bound.
+\end{proof}
+
+\begin{proof}[Proof of the general upper bound in Theorem~\ref{thm:main}]
+Suppose first that $p\ge3$. For $0<t<qD$ let
+$S_t=\{x:t<v_x\le qD\}$ and $\mu_t=|S_t|/N$. The first and $p$-th
+moments of the weights give $\mu_t\le\min\{1/t,h^{p-1}/t^p\}$. Hence
+\begin{align*}
+ \int_0^{qD}\sqrt{\mu_t}\,dt
+ &\le \int_0^h t^{-1/2}\,dt+
+       h^{(p-1)/2}\int_h^\infty t^{-p/2}\,dt\\
+ &=\left(2+\frac{2}{p-2}\right)\sqrt h\le4\sqrt h .
+\end{align*}
+The contribution $V-\bar V$ is the integral of $C_{S_t}-\mu_t$.
+These are step functions with finitely many values. Integrating
+Proposition~\ref{prop:count} and adding~\eqref{eq:heavy} yields
+\[
+ \E_H\norm{L_H-1}_p
+ \le 18432q^3pD+4096q\sqrt{ph}+(1+q^{-2})D .
+\]
+For $ph\le1$ we have $pD=p^{1/p}(ph)^{1-1/p}\le2\sqrt{ph}$.
+For $p=2$ a direct expansion suffices, since any two distinct points
+collide with probability at most $1/N$. It gives
+$\E_H\norm{L_H-1}_2^2\le N\sum_xP(x)^2=h$.
+In both cases
+\begin{equation}\label{eq:all}
+ \Delta_p(P)\le\E_H\norm{L_H-1}_p\le40000q^3\sqrt{ph}
+ \qquad (ph\le1).
+\end{equation}
+Substituting the stated sufficient gap proves the claim.
+\end{proof}
+
+\pa{The maximum bucket}
+One can also apply Lemma~\ref{lem:max} directly to the level sets
+of all the weights. With $u=N\max_xP(x)$ this gives
+\[
+ \E_H\norm{L_H-1}_\infty\le
+ 4608q^2 m u+336q\sqrt{m u}.
+\]
+Indeed the level-set means integrate to one over $[0,u]$, so their
+square roots integrate to at most $\sqrt u$. Thus the expected
+maximum relative discrepancy tends to zero over each fixed field
+whenever $H_\infty(Z)-m-\log_q m\to+\infty$, where
+$H_\infty(Z)=-\log_q\max_xP(x)$. This conclusion uses a bound on the
+largest weight. For finite orders, the separation in
+Lemma~\ref{lem:sparse} avoids such a hypothesis.
+
+\section{The sharper binary estimate}\label{sec:binary}
+
+Here $q=2$. We first control the output of a bounded collection of
+weights. The key fact is that every extension of a binary subspace by
+one dimension merges cosets in pairs. The following is the weighted
+form of Kumar's log-potential argument~\cite[Lemma~2 and Theorem~7]{Kumar}.
+All logarithms of potentials are natural.
+
+\begin{lemma}\label{lem:binary}
+Let $w_x\ge0$, $V(y)=\sum_{x:Hx=y} w_x$ and $t>0$. Then
+\begin{equation}\label{eq:mgf}
+ \E_H\ln\E_y e^{t V(y)}
+ \le N^{-1}\sum_x(e^{tw_x}-1).
+\end{equation}
+If $\bar V\le1$ and $w_x\le b$ for every $x$, then
+\begin{equation}\label{eq:light}
+ \E_H\big(\norm{V+1-\bar V}_p-1\big)
+ \le \frac{p}{2N}e^{pb}\sum_x w_x^2.
+\end{equation}
+\end{lemma}
+\begin{proof}
+Start with the zero subspace and choose a uniform vector outside the
+current span at each of $n-m$ steps. Every ordered independent
+$(n-m)$-tuple has the same probability, and every subspace of that
+dimension has the same number of ordered bases. Thus the final span
+is a uniform kernel.
+
+On the current quotient let $f(x)$ be the exponential of $t$ times
+the sum of the weights in coset $x$. Write $\Phi$ for its average.
+The next vector projects to a uniform nonzero element $u$ of the
+quotient. After adjoining it, the new average is $\E_x f(x)f(x+u)$,
+since each pair occurs twice in the old quotient. Averaging also over
+the zero shift would give $\Phi^2$, while the zero shift contributes
+$\E_x f(x)^2\ge\Phi^2$. Hence the conditional mean of the new average
+is at most $\Phi^2$. Concavity of $\ln$ bounds its expected logarithm
+by $2\ln\Phi$. Iterating gives
+\[
+ \E_H\ln\E_y e^{tV(y)}
+ \le 2^{n-m}\ln\!\left(2^{-n}\sum_x e^{tw_x}\right)
+ \le N^{-1}\sum_x (e^{tw_x}-1).
+\]
+
+For any nonnegative $X$ of mean one, let $s=\norm X_p\ge1$.
+The inequality $u\le e^{u-1}$ gives
+$e^{p(X-s)}\ge((X/s)^p)^s$. The latter has expectation at least one
+by convexity, since $\E (X/s)^p=1$. It follows that
+$p\norm X_p\le\ln\E e^{pX}$. Apply this inequality to $V+1-\bar V$
+for each map, use~\eqref{eq:mgf}, and subtract the mean term. The
+result is bounded by
+\[
+ \frac1{pN}\sum_x(e^{p w_x}-1-p w_x)
+ \le \frac p{2N}e^{pb}\sum_x w_x^2 ,
+\]
+using the exponential remainder on $[0,pb]$.
+\end{proof}
+
+\pa{Direct upper bound at 243 bits}
+Suppose $H_{128}(Z)\ge256$ bits and $m=243$. Then
+$\max_x P(x)^{128}\le\sum_xP(x)^{128}\le 2^{-127\cdot256}$, so
+$v_x\le2^{-11}$. Moreover $N^{-1}\sum_x v_x^2=N\sum_xP(x)^2
+\le2^{-13}$ by $H_2(Z)\ge H_{128}(Z)$. Apply~\eqref{eq:light}
+to all the weights to obtain
+\begin{equation}\label{eq:243}
+ \Delta_{128}(P)\le \frac{128}{2}\,2^{-13}e^{1/16}
+ \le\frac1{128}\frac{16}{15}=\frac1{120}.
+\end{equation}
+The bound on the largest weight here uses the output length as well
+as the entropy gap. To obtain a guarantee for arbitrarily long outputs
+we must also control the weights exceeding $2D$.
+
+\begin{proposition}\label{prop:binary}
+For $q=2$, arbitrary $P$ and every integer $p\ge2$,
+\begin{equation}\label{eq:sharp}
+ \Delta_p(P)\le\frac{ph}{2}
+ \left(e^{pD}+\frac54 h^{1/2-1/p}\right)^2 .
+\end{equation}
+\end{proposition}
+\begin{proof}
+Use the split of Section~\ref{sec:weights}. Let $X_0=V+\bar U$.
+Since $N^{-1}\sum_x v_x^2\le h$ by monotonicity of R\'enyi entropy,
+Lemma~\ref{lem:binary} with $b=2D$ gives
+$\E_H(\norm{X_0}_p-1)\le ph e^{2pD}/2$.
+
+For each map put $d=U-\bar U$, $X_t=X_0+td$ and
+$F(t)=\norm{X_t}_p-1$ for real $t$. The mean stays one, so $F(t)\ge0$.
+The norm never vanishes. Twice differentiating the finite sum and
+dropping a nonpositive square gives
+\[
+ F''(t)\le (p-1)\norm{X_t}_p^{1-p}\E_y |X_t|^{p-2}d^2
+ \le(p-1)\norm d_p^2=:K .
+\]
+The last step uses H\"older's inequality and $\norm{X_t}_p\ge1$.
+For $p=2$ the expectation in the middle expression means $\E_y d^2$.
+The upper bound $F(0)+tF'(0)+Kt^2/2$ is nonnegative for every real $t$,
+so $|F'(0)|\le\sqrt{2KF(0)}$. Hence
+$\sqrt{F(1)}\le\sqrt{F(0)}+\sqrt{K/2}$. The triangle inequality in
+$L_2$ over maps and~\eqref{eq:heavy} give
+\[
+ \sqrt{\Delta_p(P)}\le
+ \sqrt{ph/2}\,e^{pD}+\sqrt{(p-1)/2}\,(5/4)D.
+\]
+Replacing $p-1$ by $p$ proves~\eqref{eq:sharp}.
+\end{proof}
+
+\begin{proof}[Proof of the binary upper bound in Theorem~\ref{thm:main}]
+If $ph\le1/16$, then $pD=p^{1/p}(ph)^{1-1/p}\le(3/2)\sqrt{ph}
+\le3/8$. Here $p^{1/p}\le3/2$ for integers $p\ge2$, by induction.
+Using $e^{3/8}<3/2$ in~\eqref{eq:sharp} gives
+$\Delta_p(P)\le4ph$. The asserted gap implies $ph\le\eps/4\le1/16$.
+\end{proof}
+
+\pa{An integer gap independent of the dimensions}
+At $p=128$ and $h=1/8192$, we have $h^{-1/128}\le9/8$ and
+$\sqrt h<1/90$. Thus $128D\le9/512$, $e^{128D}\le512/503$ and
+$(5/4)h^{1/2-1/128}\le1/64$. The right side of~\eqref{eq:sharp}
+is nondecreasing in $h$, so for every gap of at least 13 bits,
+\begin{equation}\label{eq:13}
+ \Delta_{128}(P)\le\frac1{128}
+ \left(\frac{512}{503}+\frac1{64}\right)^2<0.00835 .
+\end{equation}
+
+\section{Lower bounds from random supports}\label{sec:lower}
+
+The lower bound uses only equal fiber sizes. First fix any balanced
+map on a set of $q^n$ points with $N=q^m$ outputs. Draw $s$ independent
+uniform input points, initially allowing repetitions. Their outputs are
+independent uniform draws. Write $\lambda=s/N$, $X_y$ for the number
+of draws in bucket $y$, and
+\[
+ W_y=(X_y/\lambda)^p,\qquad A=N^{-1}\sum_y W_y,\qquad
+ M_p(\lambda)=\sum_{\pi}\lambda^{|\pi|-p},
+\]
+where $\pi$ runs over the partitions of $\{1,\ldots,p\}$ and $|\pi|$
+counts blocks. Equivalently $M_p(\lambda)$ is the normalized $p$-th
+moment of a Poisson variable of mean $\lambda$.
+
+\begin{lemma}\label{lem:balls}
+With the notation above,
+\begin{align}
+ \E A &\ge\left(1-\frac{\binom p2}{s}\right)M_p(\lambda),
+ \label{eq:mean}\\
+ \Var A &\le N^{-1}\exp\!\left(\lambda(e^{2p/\lambda}-1-2p/\lambda)\right).
+ \label{eq:variance}
+\end{align}
+\end{lemma}
+\begin{proof}
+Write $(s)_j=s(s-1)\cdots(s-j+1)$. In the expansion of $X_y^p$,
+group ordered choices of draw indices by their equality partition.
+A partition with $j$ blocks contributes $(s)_j/N^j$ in expectation.
+After normalization, its contribution is
+$\lambda^{j-p}(s)_j/s^j$. The last factor is the chance that $j$
+independent labels from $s$ possibilities are distinct, at least
+$1-\binom p2/s$. This proves~\eqref{eq:mean}.
+
+For distinct $y,z$, a pair of partitions with $i,j$ blocks requires
+disjoint draw indices between the two buckets. Its contribution to
+$\E X_y^p X_z^p$ is $(s)_{i+j}/N^{i+j}$, at most the corresponding
+product $(s)_i(s)_j/N^{i+j}$. Thus the covariance is nonpositive.
+Also $x^{2p}\le e^{2p(x-1)}$ for $x\ge0$, so the binomial generating
+function gives
+\[
+ \E W_y^2\le e^{-2p}
+ \left(1+\frac{e^{2p/\lambda}-1}{N}\right)^s
+ \le\exp\!\left(\lambda(e^{2p/\lambda}-1-2p/\lambda)\right).
+\]
+Summing the variance and covariance terms gives~\eqref{eq:variance}.
+\end{proof}
+
+\begin{proof}[Proof of the lower bound in Theorem~\ref{thm:main}]
+Fix $p,q$ and a sufficient gap $g$. Let $m$ tend to infinity, take
+$s=\lceil q^g N\rceil$ and choose $n$ so that $q^n\ge s^2$.
+Then $\lambda\to q^g$. The chance of distinct input points is greater
+than $1/2$ by the union bound. Conditioning on distinctness converts
+the list to a uniform random support of size $s$ and can increase any
+failure probability by at most a factor of two.
+
+For any $0<c<M_p(q^g)$, Lemma~\ref{lem:balls} and Chebyshev's inequality
+give $\Prob(A<c)=o(1)$, also after conditioning. This holds uniformly
+in the fixed balanced map, hence also for an independent uniform
+surjection. On distinctness the uniform source on the sampled support
+has entropy $\log_q s\ge m+g$ and $\norm{L_H}_p=A^{1/p}$.
+For every fixed support, sufficiency bounds the expectation over
+maps by $1+\eps$. Averaging also over supports yields
+$1+\eps\ge (1-o(1))c^{1/p}$. Taking the limit and increasing $c$
+to $M_p(q^g)$ proves $1+\eps\ge M_p(q^g)^{1/p}$.
+
+Let $k=\lfloor(p+1)/3\rfloor\ge p/4$. Pair any $j$ of the first $k$
+positions injectively with positions among the remaining $p-k$, leaving
+all others single. There are at least $\binom kj(p/3)^j$ such partitions,
+as $p-2k+1\ge p/3$. Their contributions give
+\[
+ M_p(\lambda)\ge (1+p/(3\lambda))^k.
+\]
+Thus $1+\eps\ge(1+p/(3q^g))^{1/4}$. Solving for $g$ gives the
+claim, for every $\eps>0$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:finite}]
+Equations~\eqref{eq:243} and~\eqref{eq:13} give the upper bounds.
+For the converse take $n=512$, $m=244$, $s=2^{256}$ and $p=128$.
+Here $\lambda=4096$. Count just the partitions with zero, one or two
+disjoint pairs and all other blocks single. They give
+\[
+ M_{128}(4096)\ge 1+\frac{\binom{128}2}{4096}
+             +\frac{3\binom{128}4}{4096^2}
+ =\frac{2564797}{524288}.
+\]
+Consequently $\E A\ge(1-8128/s)2564797/524288>4.8$.
+Using $e^{1/16}\le16/15$ in~\eqref{eq:variance} gives
+$\Var A<e^{18}/N<2^{29}/N$. Conditional on distinct input points
+the probability that $A<4$ is thus at most
+\[
+ 2\frac{2^{29}}{2^{244}(4/5)^2}<\frac1{100}.
+\]
+The bound holds for every fixed surjection. Average over the map
+and then fix one support for which $A\ge4$ on at least $99\%$ of
+the maps. The source uniform on this support has $H_{128}=256$
+bits. Since $\norm{L_H}_{128}\ge1$ always, and
+$4^{1/128}>2021/2000$, its expected error exceeds
+$(99/100)(2021/2000-1)>0.01$.
+
+Thus a gap of 12 bits fails. Projecting a uniform surjection with
+more than 244 output bits onto its first 244 coordinates gives a
+uniform surjection by symmetry. Averaging over discarded coordinates
+can only decrease the norm, so the same source fails at all longer
+lengths as well.
+\end{proof}
+
+\section{Conclusion and Open Questions}
+
+Random linear hashes lose only logarithmically many symbols in the
+R\'enyi order at fixed error. The leading coefficient agrees with the
+obstruction from a random support, which applies to every ensemble of
+balanced maps.
+
+Over fields larger than two, does a gap of
+$\log_q(p/\eps)+O_q(1)$ suffice uniformly for small $\eps$?
+The proof of~\eqref{eq:all} bounds a centered norm, whereas the binary
+argument estimates the excess above one directly. Another question
+is whether a substantially smaller family of linear maps can realize
+the same loss with a shorter public seed.
+
+\begingroup
+\small
+\setlength{\parskip}{0pt}
+\begin{thebibliography}{10}
+\setlength{\itemsep}{2pt}
+\bibitem{BenDaniel}
+S.~Ben Daniel.
+\newblock The exact extremes of binary linear hashing.
+\newblock \href{https://hexagonmath.org/2612.05566v1}{Hexagon 2612.05566v1}, 2026.
+
+\bibitem{DLM}
+D.~Doron, T.~Leonov, J.~Mosheiff, H.~Navas, N.~Resch and J.~Ribeiro.
+\newblock Discrepancy for random linear codes.
+\newblock \href{https://arxiv.org/abs/2606.24471v3}{arXiv:2606.24471v3}, 2026.
+
+\bibitem{JKZ}
+M.~Jaber, V.~M.~Kumar and D.~Zuckerman.
+\newblock Linear hashing is optimal.
+\newblock \href{https://arxiv.org/abs/2505.14061}{arXiv:2505.14061}, 2025.
+
+\bibitem{Kumar}
+V.~M.~Kumar.
+\newblock Linear hashing is Poissonesque.
+\newblock \href{https://arxiv.org/abs/2610.34750v1}{arXiv:2610.34750v1}, 2026.
+
+\bibitem{KM}
+V.~M.~Kumar and G.~Mon.
+\newblock List decoding, linear hashing, and Furstenberg over $\F_q$.
+\newblock \href{https://arxiv.org/abs/2609.17020v1}{arXiv:2609.17020v1}, 2026.
+
+\bibitem{Lund}
+B.~Lund.
+\newblock Two-sided linear hashing and quadratic density bounds for smooth lattice coverings.
+\newblock \href{https://arxiv.org/abs/2609.20351v1}{arXiv:2609.20351v1}, 2026.
+
+\bibitem{PB}
+M.~Pathegama and A.~Barg.
+\newblock R\'enyi divergence guarantees for hashing with linear codes.
+\newblock \href{https://doi.org/10.1109/TIT.2025.3577765}{\emph{IEEE Transactions on Information Theory}, 71(8), 5809--5819, 2025}.
+\newblock \href{https://arxiv.org/abs/2405.04406v2}{Preprint}, Theorem~III.1 and Remark~4.
+
+\bibitem{PBk}
+M.~Pathegama and A.~Barg.
+\newblock R\'enyi divergence-based uniformity guarantees for $k$-universal hash functions.
+\newblock \href{https://doi.org/10.1109/TIT.2025.3619440}{\emph{IEEE Transactions on Information Theory}, 71(12), 9203--9214, 2025}.
+\end{thebibliography}
+\endgroup
+\clearpage
+
+\appendix
+\section{Formal verification}\label{sec:lean}
+\raggedright
+\setlength{\parindent}{1.3em}
+
+The \href{https://github.com/guyz/papers/tree/main/2026/linear-hashing}{companion repository}
+contains Lean 4.36.0 sources, the pinned Mathlib revision and instructions
+for replay. The results below are separate from the written proofs.
+No formal result assumes the truth of a hashing conjecture.
+
+\pa{Binary upper bound}
+\texttt{Threshold.at243} assumes a finite abelian group $G$ of size
+$2^{512}$ with $x+x=0$, a nonnegative mass function $P$ of sum one
+and $\sum_xP(x)^{128}\le2^{-127\cdot256}$. It proves the upper bound
+$1/120$ for the expected excess norm under \texttt{Binary.draw}.
+Starting from $\{0\}$ with array $2^{243}P$, each of 269 steps averages
+over vectors $v$ outside the current span $S$, replaces $S$ by
+$S\cup(S+v)$ and replaces $f(x)$ by $f(x)+f(x+v)$. The terminal norm
+uses uniform measure on $G$. Each coset sum is repeated equally often,
+so it has the output norm. The equal-basis count identifying this sampler
+with the uniform kernel law is given in Section~\ref{sec:binary}.
+
+\texttt{Binary.run\_bound} proves the iterated potential estimate for
+positive integer order, a nonnegative array constant on translates by
+$S$, and $r$ steps with $2^r|S|\le|G|$ and $2^r\E f=1$.
+It uses \texttt{Binary.log\_step}, the power mean inequality in Mathlib
+and \texttt{Potential.norm\_to\_log}. The finite calculation invokes
+\texttt{Threshold.second\_moment}, \texttt{Threshold.cap} and
+\texttt{Threshold.exp\_small}, the last using Mathlib's
+\texttt{Real.exp\_bound'}.
+
+\pa{General fields}
+\texttt{Bucket.sparse\_anchor} and \texttt{Bucket.sparse\_weighted}
+prove the anchored count estimate and the sum of powers bound in
+Lemma~\ref{lem:sparse}. The law on subspaces must be invariant under
+linear automorphisms and supported on subspaces of index $N$.
+Labels must identify exactly the cosets. The cardinality hypothesis is
+$q^j|A|\le Nu$ for each $0\le j<r$, with $r=p-1$ and $u=q^{-2}$
+in the application. The proof uses \texttt{Bucket.stepBound} to
+bound the cost of extending a span.
+
+\texttt{Sampling.hit\_half} gives the hitting probability from the two
+intersection moments. \texttt{Sampling.from\_hits} proves the passage
+from indicators to arbitrary nonnegative functions under a weighted
+hitting inequality, using Mathlib's finite Minkowski inequality.
+\texttt{Potential.finite\_threshold} and
+\texttt{Potential.finite\_support\_constants} check rational comparisons
+in the binary example.
+
+\pa{Binary lower bound}
+\texttt{Lower.at244} assumes nonnegative weights on lists and maps,
+map weights summing to one, and admissible lists of mass at least $1/2$
+with norm at least one. For each map it assumes a number $M\ge24/5$
+with $\E(A-M)^2\le2^{29}/2^{244}$ over lists, where $A$ is the
+128th power of the norm. It proves that some admissible list has
+expected norm excess above $1/100$ by averaging a quadratic lower
+bound from \texttt{Lower.point}. The integer check in
+\texttt{checks/occupancy.py} evaluates the moments using Stirling numbers.
+
+The written proofs supply the affine incidence laws, the application
+of Lund's theorem, the level-set integral, the perturbation argument
+and the occupancy estimates, including the asymptotic lower bound.
+\end{document}

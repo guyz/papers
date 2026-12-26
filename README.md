@@ -4,6 +4,12 @@
 
 ## 2026
 
+### Logarithmic Symbol Loss for Random Linear Hashing
+
+[Paper](2026/linear-hashing/main.pdf) · [LaTeX](2026/linear-hashing/main.tex) · [Lean proofs and checks](2026/linear-hashing/Verification.md)
+
+[Pathegama and Barg](https://arxiv.org/pdf/2405.04406v2#page=7) asked whether random linear hashing can lose fewer than a linear number of symbols in the Rényi order $p$. For their expected norm criterion, the optimal loss is **$\log_q p+O(1)$ symbols** at fixed field size and error. For a 512-bit source with 256 bits of order-128 entropy and error 0.01, the earlier bound guarantees 121 output bits. The exact answer is **243 bits**.
+
 ### Parallel Evaluation of Threshold Programs with One Integer Register
 
 [Paper](2026/threshold-programs/main.pdf) · [LaTeX](2026/threshold-programs/main.tex) · [Algorithms and Lean proofs](2026/threshold-programs/)
