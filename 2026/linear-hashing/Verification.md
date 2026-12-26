@@ -16,6 +16,8 @@ The script first runs both Python programs. It then uses [the Lake manifest](Lea
 
 The script builds all eight local modules in a temporary directory with warnings treated as errors. It audits the dependencies of 36 named theorems, replays the modules in `leanchecker`, exports the proofs and checks the export with Lean and Nanoda. The allowed axioms are `propext`, `Classical.choice` and `Quot.sound`. These checks concern the stated Lean propositions. The correspondence between those propositions and the paper also requires mathematical review.
 
+The [replay log](checks/replay.txt) for [commit db0c65e](https://github.com/guyz/papers/commit/db0c65e156e872357f464f5b3814bb9b8008e2f9) records the results on December 26, 2026. Both kernels accepted the export. Nanoda counted 23,640 declarations including dependencies.
+
 ## What the formal statements say
 
 ### Binary hashing

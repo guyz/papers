@@ -1,0 +1,32 @@
+F_2, n=3, m=2, b=1 | 42 surjections | 42 pairs (W,C) | 6 occurrences each | 3 kernels per W
+F_2, n=4, m=2, b=1 | 210 surjections | 210 pairs (W,C) | 6 occurrences each | 7 kernels per W
+F_3, n=3, m=2, b=1 | 624 surjections | 156 pairs (W,C) | 48 occurrences each | 4 kernels per W
+F_3, n=4, m=2, b=1 | 6240 surjections | 1560 pairs (W,C) | 48 occurrences each | 13 kernels per W
+F_4, n=3, m=2, b=1 | 3780 surjections | 420 pairs (W,C) | 180 occurrences each | 5 kernels per W
+Full enumeration agrees with both one-bin moments and the mixed moment.
+For 244 output bits, the exact unconditioned mean of A lies in [6992/1000, 6993/1000).
+The conditional probability of A below 4 is less than 1/100.
+A fixed support exists with expected norm excess above 1/100.
+The numerical upper bounds for 13 bits of loss and length 243 pass.
+Lean (version 4.36.0, arm64-apple-darwin24.6.0, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
+Checking Contain
+Checking Moment
+Checking Sparse
+Checking Sampling
+Checking Potential
+Checking Binary
+Checking Threshold
+Checking Lower
+Checking Results
+Checked dependencies of 36 named theorems.
+replaying Contain
+replaying Moment
+replaying Sparse
+replaying Sampling
+replaying Potential
+replaying Binary
+replaying Threshold
+replaying Lower
+Lean default kernel accepts the solution
+Checked 23640 declarations with no errors
+All checks passed.

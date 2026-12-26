@@ -2,6 +2,8 @@
 
 **Guy Zyskind** · University of Miami
 
+Submitted to Hexagon on December 26, 2026, as `2612.08510`.
+
 [Paper](main.pdf) · [LaTeX](main.tex) · [Lean proofs](Lean/) · [Verification guide](Verification.md)
 
 How much of a source’s Rényi entropy can a random linear hash retain? [Pathegama and Barg](https://arxiv.org/pdf/2405.04406v2#page=7) gave a sufficient loss linear in the order $p$ and asked in Remark 4 whether a sublinear loss suffices.
