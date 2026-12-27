@@ -2,6 +2,8 @@
 
 **Guy Zyskind** · University of Miami
 
+Submitted to Hexagon on December 27, 2026, as `2612.09654`. The manuscript is licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
 [Paper](main.pdf) · [LaTeX](main.tex) · [Lean proofs](Lean/) · [Verification guide](Verification.md)
 
 How many nearly uniform bits can one extract with a fixed Reed–Muller parity-check matrix? For independent Bernoulli$(p)$ bits, [Pathegama and Barg](https://arxiv.org/pdf/2405.04406v2#page=8) proved vanishing relative entropy for output rates below $4p(1-p)$. They [asked](https://arxiv.org/pdf/2405.04406v2#page=9) whether the same family reaches binary entropy.
