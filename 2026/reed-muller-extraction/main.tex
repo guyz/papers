@@ -1,0 +1,818 @@
+% Single-file source. Compile twice with pdfLaTeX, or run Tectonic.
+\documentclass[11pt,letterpaper]{article}
+\usepackage[letterpaper,margin=1.02in,top=.92in,bottom=.98in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,amsthm,microtype}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Reed-Muller Hashing Achieves the Shannon Rate for Bernoulli Sources},
+  pdfauthor={Guy Zyskind},pdfsubject={Information theory and randomness extraction}}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newcommand{\F}{\mathbb F}
+\newcommand{\E}{\mathbb E}
+\newcommand{\Prob}{\mathbb P}
+\newcommand{\RM}{\operatorname{RM}}
+\newcommand{\wt}{\operatorname{wt}}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\KL}{D}
+\newcommand{\norm}[1]{\lVert #1\rVert}
+\newcommand{\pa}[1]{\par\medskip\noindent\textbf{#1.}\enspace}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\ax}[1]{\href{https://arxiv.org/abs/#1}{arXiv:#1}}
+\setlength{\emergencystretch}{2em}
+\clubpenalty=9000
+\widowpenalty=9000
+\raggedbottom
+\numberwithin{equation}{section}
+\title{\bfseries\fontsize{17}{20}\selectfont Reed--Muller Hashing Achieves the Shannon Rate\\[3pt]for Bernoulli Sources}
+\author{Guy Zyskind\\[-1pt]\normalsize University of Miami\\[-1pt]
+\normalsize\href{mailto:guyzyskind@miami.edu}{\texttt{guyzyskind@miami.edu}}}
+\date{}
+\IfFileExists{lmmi5.pfb}{}{\DeclareMathSizes{10}{10}{7}{6}\DeclareMathSizes{10.95}{10.95}{8}{6}\DeclareMathSizes{9}{9}{7}{6}}
+\DeclareMathSizes{17}{14}{10.95}{9}
+\begin{document}
+\pagenumbering{roman}
+\maketitle
+\thispagestyle{plain}
+\vspace{0.25em}
+\begingroup
+\renewenvironment{abstract}{\begin{center}\bfseries Abstract\end{center}
+  \begin{list}{}{\setlength{\leftmargin}{1.1em}\setlength{\rightmargin}{1.1em}
+                 \setlength{\listparindent}{1.3em}\setlength{\parsep}{0pt}}
+  \item\relax}{\end{list}}
+\begin{abstract}
+How many nearly uniform bits can a fixed Reed--Muller parity-check matrix
+extract from independent Bernoulli$(p)$ bits? Pathegama and Barg proved
+vanishing relative entropy at output rates below $4p(1-p)$ and asked
+whether one can reach the binary entropy $h_2(p)$. We prove that every
+rate below $h_2(p)$ is attainable. For block length $n=2^m$ and a fixed
+positive gap to this limit, the total relative entropy in bits is at most
+$\exp(-2^{\Omega(\sqrt m)})$. The map uses $O(n\log n)$ binary additions
+and no random seed.
+
+We first bound how well a test can distinguish a syndrome from its
+translate by one column. A decomposition of the Bernoulli law controls
+the low-degree part of such tests on random hyperplanes. We then
+approximate the square root of the syndrome density by characters of low
+weight and bound their Gram matrix under the syndrome law. Signed
+projections associated with partitions into parallel affine subspaces
+amplify the resulting variation bound. The theorem gives strong secrecy
+at all rates below the secrecy capacity of the binary symmetric wiretap
+channel with nested Reed--Muller codes. It also gives vanishing block
+error below capacity on binary pure-state channels.
+\end{abstract}
+\endgroup
+\clearpage
+\section*{Statement on AI Use}
+\pdfbookmark[1]{Statement on AI Use}{ai-use}
+The author directed a search for open questions in information theory
+and privacy. He asked how new techniques might overcome limitations in
+earlier work and selected the Reed--Muller extraction question for a
+complete proof, with publication conditional on checking the argument.
+
+OpenAI's Codex (GPT-6) identified the question of Pathegama and Barg
+through CryptoFrontierAtlas. It proposed adapting the amplification
+strategy of Abbe and Sandon to syndrome distributions. It developed
+the projection, Gram matrix and parallel slice arguments, derived the
+channel consequences, and wrote the manuscript, Lean proofs and exact
+finite checks. Appendix~\ref{sec:formal} describes the scope of the
+formal verification.
+
+\clearpage
+\pagenumbering{arabic}
+\section{Introduction}
+
+Let $X$ consist of $n$ independent bits with probability $p$ of being one.
+Can a fixed Reed--Muller parity-check matrix extract nearly $nh_2(p)$
+uniform bits from $X$ with a total entropy deficit tending to zero?
+Pathegama and Barg~\cite[Theorem IV.2 and Section V]{PB} proved a sufficient
+output rate condition of $R<4p(1-p)$ and posed the question for Shannon
+entropy. We prove that $R<h_2(p)$ suffices.
+
+Write $\log=\log_2$ and $h_2(p)=-p\log p-(1-p)\log(1-p)$, with the usual
+convention at zero. For a law $P$ on $k$ bits and the uniform law $U_k$,
+the error is $\KL(P\Vert U_k)=k-H(P)$ in bits. We measure the deficit
+of the entire output. For example, at $p=0.1$ the earlier sufficient
+threshold is $0.36$, whereas $h_2(p)=0.468995\ldots$. The result thus
+includes a limiting rate of $0.45$ for this source.
+
+Index the $n=2^m$ coordinates by the points of $\F_2^m$. Let $H_{m,r}$
+have as rows the evaluations of all squarefree monomials of degree at
+most $r$, and set
+\[
+ C_{m,r}=\RM(m,r)=\operatorname{row}(H_{m,r}),\qquad
+ k(m,r)=\sum_{j=0}^r\binom mj .
+\]
+The full monomial evaluation matrix is triangular in an order extending
+inclusion, with ones on the diagonal. Thus $H_{m,r}$ has rank $k(m,r)$.
+Two monomials whose degrees sum to less than $m$ have orthogonal
+evaluation vectors, since the sum of their product is even. Counting
+dimensions shows that $\ker H_{m,r}=C_{m,m-r-1}$ for $r<m$. Throughout,
+the rate refers to the output dimension divided by $n$. The code whose
+parity checks we use has the complementary rate.
+
+\begin{theorem}\label{th:main}
+Fix $0<p<1$ and let $X$ have independent Bernoulli$(p)$ coordinates.
+If $0\le r=r(m)<m$ and
+\[
+ \limsup_{m\to\infty} \frac{k(m,r)}{2^m}<h_2(p),
+\]
+then for some $c>0$ and all sufficiently large $m$, with $k=k(m,r)$,
+\[
+ \KL(P_{H_{m,r}X}\Vert U_k)\le \exp(-2^{c\sqrt m}).
+\]
+The conclusion holds for every full-rank parity-check matrix of
+$C_{m,m-r-1}$.
+\end{theorem}
+
+Two full-rank parity-check matrices of the same code differ by an
+invertible row transformation. The largest increment in $k(m,r)/2^m$
+is $O(m^{-1/2})$ by the central binomial coefficient estimate, so one
+can approach any fixed rate below $h_2(p)$. Conversely, a deterministic
+map cannot increase entropy. If its deficit vanishes, then
+$k\le nh_2(p)+o(1)$. The particular matrix above computes the subset
+sums $\bigoplus_{T\supseteq S}X_T$ for $|S|\le r$, identifying points
+with their supports. Adding the entry for $S\cup\{j\}$ to that for $S$
+whenever $j\notin S$, one coordinate $j$ at a time, evaluates all sums
+in $mn/2$ XORs and $n$ bits of storage.
+
+\pa{Prior work}
+Pathegama and Barg~\cite{PBsmooth,PB} proved smoothing results for
+binary linear codes, including the Shannon bound above and optimal
+Reed--Muller rates for integer R\'enyi orders at least two. Their
+smoothing formulation adds noise to a uniform codeword. The resulting
+law is constant on cosets, so its divergence from uniform is exactly
+the divergence of the noise syndrome. Our question concerns the
+degree-ordered Reed--Muller family. Other explicit families, including
+suitable polar codes, already give Shannon smoothing~\cite{PBsmooth}.
+
+Reeves and Pfister~\cite{RP} proved vanishing bit error below capacity
+on binary memoryless symmetric channels. Abbe and Sandon~\cite{AS}
+obtained vanishing block error. We use their strategy of passing from
+restrictions to low weights and then to a grid of affine subspaces.
+The decoding theorem by itself does not supply the required smoothing
+statement. A remark after Theorem~1 of~\cite{AS} mentions secrecy for
+both binary symmetric and pure-state channels. The dual of reliable
+classical binary symmetric transmission gives secrecy on the pure-state
+side. For secrecy on the binary symmetric side one needs the reverse
+pairing~\cite{Renes,Reng}. Pathegama and Barg~\cite[Remark 6]{PBsmooth}
+discuss this distinction. Mandal and Pfister~\cite{MP} establish recovery
+of any prescribed $2^{o(\sqrt m)}$ bits below capacity on symmetric
+binary-input classical--quantum channels and single out the pure-state
+block question. Section~\ref{sec:apps} gives both consequences directly
+from the syndrome law.
+
+\pa{Proof idea}
+We omit one input bit and compare the resulting syndrome distribution
+with its shift by the missing column. A positive conditional entropy
+per bit puts a uniform bound on the quality of any test for the shift.
+On a random hyperplane through the omitted point, a smaller test can
+replace the global test in an inner product. Averaging these replacements
+attenuates all nonconstant Fourier coefficients. Splitting the bias
+into two independent sources of flips makes this contraction much
+stronger at low degrees.
+
+The shift estimate concentrates the Fourier energy of the square root
+of the output density on low-weight codewords. Their characters are
+almost orthogonal even under the actual output law. We use this fact
+to control variation. Finally, in a partition into parallel slices, the
+input bits on different slices are independent. Terms that use the
+deviation from uniform on many slices are therefore very small. By
+retaining only terms that use few slices in each of several partitions,
+we restrict the remaining spectrum to low weights and obtain an error
+small enough for total relative entropy.
+
+
+\section{A test for a single shift}\label{sec:shift}
+
+Complementing all input bits translates the output. When $p=1/2$ the
+output is uniform by full rank. We may therefore take $0<p<1/2$.
+We vary the dimension $d$ while keeping $r$ fixed. Write $h_x$ for the
+column of $H_{d,r}$ at $x\in\F_2^d$ and $e=h_0$. With independent
+Bernoulli$(v)$ inputs, put
+\[
+ Y=\sum_{x\ne0} h_x X_x,\qquad G=\F_2^{k(d,r)} .
+\]
+We call a real function $f$ on $G$ antisymmetric if $f(y+e)=-f(y)$.
+Define
+\begin{equation}\label{eq:test}
+ a_d(v)=\sup_f\frac{(\E f(Y))^2}{\E[f(Y)^2]},
+\end{equation}
+where $f$ ranges over antisymmetric functions with positive denominator.
+The dependence on $r$ is suppressed. A value close to zero expresses
+insensitivity to the shift by $e$.
+
+\begin{lemma}\label{lem:pair}
+For the law $P$ of $Y$, set
+\[
+ A(y)=\frac{P(y)-P(y+e)}{P(y)+P(y+e)},
+\]
+taking zero on null pairs. Then $\E[f(Y)A(Y)]=\E f(Y)$ for every
+antisymmetric $f$, and $\E A(Y)=\E[A(Y)^2]=a_d(v)$.
+If $k(d,r)/2^d\le h_2(v)-\delta$ for $\delta>0$, then
+\[
+ a_d(v)\le 1-2h_2^{-1}(\delta),
+\]
+where the inverse takes values in $[0,1/2]$.
+\end{lemma}
+
+\begin{proof}
+Sum over the pairs $\{y,y+e\}$. A pair of masses $u,w$ contributes
+$(u-w)f(y)$ to each side of the first identity. Taking $f=A$ gives the
+moment identity, and Cauchy--Schwarz gives the supremum, including the
+case when $A$ vanishes almost surely.
+
+The full syndrome leaves conditional entropy
+\[
+ H(X\mid H_{d,r}X)=2^dh_2(v)-H(H_{d,r}X)\ge 2^d\delta .
+\]
+Every affine bijection of the evaluation points acts on the rows by an
+invertible change of basis, since substitution preserves the degree
+bound. The conditional entropies of the individual bits are thus equal.
+Conditional subadditivity gives $H(X_0\mid Y+eX_0)\ge\delta$.
+
+In the binary channel $b\mapsto Y+eb$, the conditional entropy of the
+input given the output is concave in the prior and symmetric about the
+uniform prior. Symmetry follows from translation by $e$. Hence for an
+independent fair bit $B$ we have $H(B\mid Y+eB)\ge\delta$. Its posterior
+sign mean at output $y$ is $A(y)$. Since $A^2$ is invariant under the
+shift, the minimum probability of a wrong decision satisfies
+\[
+ h_2^{-1}(\delta)\le P_{\rm err}
+   =\tfrac12(1-\E|A(Y+eB)|)\le\tfrac12(1-a_d(v)).
+\]
+The first inequality is the binary entropy bound on the error, obtained
+by conditioning on the output and applying concavity of $h_2$.
+\end{proof}
+
+\subsection{Restriction to a hyperplane}
+
+Let $S$ be a linear hyperplane through $0$ in $\F_2^d$ and identify
+it linearly with $\F_2^{d-1}$. The restricted evaluation matrix has the
+same row space as $H_{d-1,r}$. Indeed, restriction preserves degree,
+and every polynomial in the smaller space extends by composing with
+a linear projection. Thus its column map has the form
+$H_{d,r}|_S=L_SH_{d-1,r}$ with $L_S$ injective. In particular, $L_S$
+takes the smaller origin column to $e$. This row-space argument also
+applies to affine subspaces of any dimension, using affine coordinates.
+
+Write $A_S$ for the smaller extremizer of Lemma~\ref{lem:pair} evaluated
+on the bits indexed by $S\setminus\{0\}$. It is a random variable on the
+whole input space. Given all bits outside $S$, a global test $f(Y)$
+becomes an antisymmetric test on the smaller syndrome, since the outside
+contribution is fixed. Consequently $\E[f(Y)A_S]=\E f(Y)$. Averaging
+over a uniform hyperplane and applying Cauchy--Schwarz gives
+\begin{equation}\label{eq:projection}
+ a_d(v)\le \norm{\E_S A_S}_2^2 .
+\end{equation}
+Here the norm uses the product input law of bias $v$.
+
+For a subset $I$ of the nonzero points, use the orthonormal product basis
+\[
+ \psi_{I,v}(X)=\prod_{x\in I}\frac{X_x-v}{\sqrt{v(1-v)}} .
+\]
+The coefficient $\widehat A_S(I)$ vanishes unless $I\subseteq S$.
+Cauchy--Schwarz therefore implies
+\begin{equation}\label{eq:support}
+ \big(\E_S\widehat A_S(I)\big)^2
+ \le \Prob_S(I\subseteq S)\,\E_S\widehat A_S(I)^2 .
+\end{equation}
+If $I$ spans dimension $b$, a uniform nonzero linear form defining
+$S$ vanishes on $I$ with probability $(2^{d-b}-1)/(2^d-1)\le 2^{-b}$.
+This is at most $1/2$ for nonempty $I$. With $a=a_{d-1}(v)$, the
+constant coefficient of $A_S$ is $a$ and its squared norm is $a$.
+Parseval and~\eqref{eq:projection} give the first contraction
+\begin{equation}\label{eq:coarse}
+ a_d(v)\le a^2+\tfrac12(a-a^2)=\tfrac12(a+a^2).
+\end{equation}
+
+\subsection{A stronger contraction at fixed bias}
+
+Large sets $I$ span many dimensions, so~\eqref{eq:support} gives a
+stronger bound on their contribution. To handle small sets we bound their Fourier
+mass using a second bias.
+
+\begin{lemma}\label{lem:split}
+Let $0<u<v<1/2$ and
+\[
+ \theta=\frac{v-u}{1-2u},\qquad
+ \rho^2=\frac{(1-2u)^2\theta(1-\theta)}{v(1-v)}
+       =\frac{(v-u)(1-u-v)}{v(1-v)} .
+\]
+Then $0<\rho<1$ and for every integer $D\ge0$,
+\begin{equation}\label{eq:fine}
+ a_d(v)\le a_{d-1}(v)
+       \left(\rho^{-2D}a_{d-1}(u)+\frac{1}{D+2}\right).
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+On the nonzero points of the smaller space write $X=B+Z$ over $\F_2$,
+with independent product vectors of biases $u$ and $\theta$. The resulting
+bias is $v$. For any function $F$ obtained by applying an antisymmetric
+test to the smaller punctured syndrome, fixing $Z$ leaves an antisymmetric
+test of the syndrome of $B$. By~\eqref{eq:test},
+\[
+ \E_Z\big[(\E_B F(B+Z))^2\big]\le a_{d-1}(u)\E[F(X)^2].
+\]
+For each coordinate, $\E_B[X_x-v\mid Z]=(1-2u)(Z_x-\theta)$.
+Independence gives
+$\E_B[\psi_{I,v}(B+Z)\mid Z]=\rho^{|I|}\psi_{I,\theta}(Z)$.
+The variance identity $v(1-v)=u(1-u)+(1-2u)^2\theta(1-\theta)$
+gives $0<\rho<1$. Parseval now yields
+\[
+ \rho^{2D}\sum_{|I|\le D}\widehat F(I)^2
+ \le \sum_I \rho^{2|I|}\widehat F(I)^2
+ \le a_{d-1}(u)\norm{F}_2^2 .
+\]
+Use this with $F=A_S$ for each hyperplane. For $|I|>D$ the span
+contains at least $D+2$ points, counting zero. Its dimension is at least
+$\log(D+2)$, so the probability in~\eqref{eq:support} is at most
+$1/(D+2)$. Sum~\eqref{eq:support} over the two ranges and use
+$\norm{A_S}_2^2=a_{d-1}(v)$ in~\eqref{eq:projection}.
+\end{proof}
+
+\begin{lemma}\label{lem:boost}
+Under the assumptions of Theorem~\ref{th:main} with $p<1/2$, there
+are constants $b,c_0>0$ such that, for $L=\lfloor b\sqrt m\rfloor$
+and $B_m=\sqrt m\log m$, all sufficiently large $m$ satisfy
+\begin{equation}\label{eq:boost}
+ a_d(p)\le 2^{-c_0 B_m}\qquad(m-L\le d\le m).
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Choose a fixed $u<p$ with $h_2(u)>\limsup_m k(m,r)/2^m$ and $u>0$.
+At fixed $r$, decreasing $d$ by one increases the rate by
+$2^{-d}\binom{d-1}{r}=O(d^{-1/2})$. Thus we can choose $b$ small enough
+that throughout $m-3L\le d\le m$ the rate is at most $h_2(u)-\delta$
+for a fixed $\delta>0$. In particular $r<d$ throughout this interval.
+
+By Lemma~\ref{lem:pair}, $a_d(u)\le 1-\eta$ for
+$\eta=2h_2^{-1}(\delta)>0$. By~\eqref{eq:coarse},
+$a_d(u)\le(1-\eta/2)a_{d-1}(u)$ whenever both dimensions lie in
+the interval. Starting at $m-3L$, we obtain
+$a_d(u)\le\exp(-\eta L/2)$ throughout $[m-2L,m]$.
+
+In~\eqref{eq:fine} take $v=p$ and
+$D=\lfloor m^{1/4}\rfloor$. Since $\rho$ is fixed,
+\[
+ \rho^{-2D}\exp(-\eta L/2)+(D+2)^{-1}\le m^{-1/5}
+\]
+for all sufficiently large $m$. For each $d\in[m-L,m]$, iterate from
+$d-L$ to $d$, always at bias $p$. This gives $a_d(p)\le m^{-L/5}$,
+which implies~\eqref{eq:boost}.
+\end{proof}
+
+
+\section{From one shift to the whole syndrome}\label{sec:whole}
+
+We need a count of words whose weight is a very small fraction of the
+block length. We include the argument to specify the uniformity in $d$
+and the range of cutoffs used twice below.
+
+\begin{lemma}\label{lem:weights}
+Suppose $d=m-O(\sqrt m)$, $0\le r\le m/2+O(\sqrt m)$, and
+$\lambda>0$, $0<z<1$ are fixed. For $B_m=\sqrt m\log m$,
+\begin{equation}\label{eq:weights}
+ \sum_{\substack{c\in C_{d,r}\\0<\wt(c)\le 2^{d-\lambda B_m}}}
+ z^{\wt(c)}
+ \le \exp(-2^{\Omega(m)}).
+\end{equation}
+The estimate is uniform for fixed constants in the bounds on $d,r$.
+\end{lemma}
+
+\begin{proof}
+We use the derivative method of Kaufman, Lovett and Porat~\cite{KLP}
+and Sberlo and Shpilka~\cite{SS}, in the range of low weights used
+by Abbe and Sandon~\cite{AS}. A nonzero polynomial of degree at most
+$r$ has weight at least $2^{d-r}$. Indeed write it as $f_0+x_d f_1$.
+If $f_1\ne0$, the weight is at least that of $f_1$, of degree at most
+$r-1$ on $d-1$ variables. Otherwise the weight doubles from $f_0$.
+This proves the bound by induction, starting at $r=0$ or $r=d$.
+
+Fix $\lfloor\lambda B_m\rfloor\le\ell\le r$. If the range is empty
+there is nothing to count. Let $f$ have weight at most $2^{d-\ell}$,
+and take $j=\ell-2$ directions $v_1,\ldots,v_j$ sampled
+independently and uniformly from $\F_2^d$. The order-$j$ additive derivative at $x$ is
+\[
+ \sum_{A\subseteq\{1,\ldots,j\}} f\Big(x+\sum_{i\in A}v_i\Big)
+ \quad\text{in }\F_2 .
+\]
+Every nonempty subset sum is uniform. By a union bound the derivative
+agrees with $f(x)$ except with probability at most
+$(2^j-1)2^{-\ell}\le1/4$. Take the majority of an odd number $N$
+of independent such derivatives. The probability of a wrong majority
+at a point is at most $\exp(-N/8)$ by Hoeffding's inequality.
+Taking $N$ between $8d+1$ and $8d+3$ and summing over the $2^d$
+points shows that some list recovers $f$ everywhere.
+
+Each difference lowers degree by at least one. A derivative vanishes
+if the chosen directions are linearly dependent, since each sum appears
+an even number of times. Otherwise it is invariant under their span.
+In fixed coordinates on the quotient it has degree at most $r-j$ in
+$d-j$ variables. Describing a derivative takes at most
+$1+dj+k(d-j,r-j)$ bits including the directions. Hence the logarithm
+of the number of possible $f$ is at most
+\[
+ O(d)\big(1+dj+k(d-j,r-j)\big)=o(2^{d-\ell})
+\]
+uniformly in $\ell$. Indeed $d-2r+j\ge j/2$ for all sufficiently large
+$m$, so a binomial tail bound gives
+$k(d-j,r-j)\le 2^{d-j}\exp(-\Omega(j^2/d))$.
+Here $j^2/d=\Omega((\log m)^2)$ and $d-\ell\ge d-r\ge m/3$ eventually.
+On $2^{d-\ell-1}<\wt(c)\le 2^{d-\ell}$ each summand is at most
+$z^{2^{d-\ell-1}}$. The count just obtained and summation over these
+intervals give~\eqref{eq:weights}.
+\end{proof}
+
+The rate bound in Theorem~\ref{th:main} implies $r\le m/2+O(\sqrt m)$
+by binomial concentration, since the rate stays bounded away from one.
+We write $\norm{\mu}_1=\sum_y|\mu(y)|$ for a signed measure. For functions
+on a syndrome group, the inner product and $L_2$ norm in the rest of
+this section use the uniform law $U$ on that group.
+
+\begin{lemma}\label{lem:variation}
+With $L,B_m$ as in Lemma~\ref{lem:boost}, there is a constant $\gamma>0$
+such that for all sufficiently large $m$ and $m-L\le d\le m$,
+\begin{equation}\label{eq:variation}
+ \norm{P_{H_{d,r}X}-U}_1\le 2^{-\gamma B_m},
+\end{equation}
+where $X$ has $2^d$ independent Bernoulli$(p)$ coordinates.
+\end{lemma}
+
+\begin{proof}
+Let $P$ now be the law of the \emph{full} syndrome on
+$G=\F_2^{k(d,r)}$ and put $g=\sqrt{|G|P}$. Each character is indexed
+by a word $c=wH_{d,r}$ of $C_{d,r}$ via $\chi_c(y)=(-1)^{w\cdot y}$.
+In particular $\chi_c(h_x)=(-1)^{c_x}$. We use
+$\widehat g(c)=\E_U[g\chi_c]$, so $\sum_c\widehat g(c)^2=1$.
+
+\pa{Energy at high weights}
+For each $x$, Parseval applied to translation by $h_x$ gives
+\begin{equation}\label{eq:affinity}
+ 2\sum_{c:c_x=1}\widehat g(c)^2
+   =1-\sum_y\sqrt{P(y)P(y+h_x)}\le a_d(p).
+\end{equation}
+To see the inequality, first omit the bit at $x$. For each pair of
+masses $u,w$ in the punctured law, the deficit in affinity is
+$(\sqrt u-\sqrt w)^2\le(u-w)^2/(u+w)$, with zero on a null pair.
+The upper bounds sum to $a_d(p)$ by Lemma~\ref{lem:pair} and affine
+symmetry. Restoring the bit replaces the two masses by
+$(1-p)u+pw$ and $(1-p)w+pu$. Their product increases by
+$p(1-p)(u-w)^2$, so the deficit can only decrease.
+
+Take $W=2^{d-\lambda B_m}$ for a fixed $0<\lambda<c_0$. Summing
+\eqref{eq:affinity} over $x$ and using Lemma~\ref{lem:boost} bounds the
+omitted energy
+\[
+ \tau=\sum_{\wt(c)>W}\widehat g(c)^2
+ \le \frac{2^d}{2W}a_d(p)\le 2^{-(c_0-\lambda)B_m}.
+\]
+Let $u$ be the orthogonal projection of $g$ onto the characters indexed
+by $\mathcal L=\{c:\wt(c)\le W\}$. We have
+$\E_U[gu]=\norm{u}_2^2=1-\tau$ and $\norm{g-u}_2^2=\tau$.
+
+\pa{A second moment under the output law}
+Uniform orthogonality alone would leave the product $gu$ uncontrolled.
+Under $P$ the Gram matrix of the retained characters is explicit.
+For $c,c'\in\mathcal L$,
+\[
+ K_{c,c'}=\E_P[\chi_c\chi_{c'}]=(1-2p)^{\wt(c+c')},
+\]
+by independence of the inputs. It has unit diagonal. Each off-diagonal
+row sum is at most
+\[
+ \xi=\sum_{0<\wt(b)\le 2W,\ b\in C_{d,r}}(1-2p)^{\wt(b)}
+ \le \exp(-2^{\Omega(m)}).
+\]
+Indeed, for fixed $c$ the sums $c+c'$ are distinct, and
+Lemma~\ref{lem:weights} applies with $\lambda/2$ for large $m$.
+Using $2|xy|\le x^2+y^2$ on the cross terms gives
+\[
+ \E_U[(gu)^2]=\E_P[u^2]\le(1+\xi)\norm{u}_2^2=(1+\xi)(1-\tau).
+\]
+It follows that $\E_U[(gu-1)^2]\le\tau+\xi$. We conclude by
+Cauchy--Schwarz that
+\begin{equation}\label{eq:gram}
+ \norm{P-U}_1=\E_U|g^2-1|
+ \le \norm{g}_2\norm{g-u}_2+\norm{gu-1}_2
+ \le \sqrt\tau+\sqrt{\tau+\xi}.
+\end{equation}
+This gives~\eqref{eq:variation}, uniformly in $d$.
+\end{proof}
+
+\section{Amplification by parallel slices}\label{sec:slices}
+
+The variation estimate~\eqref{eq:variation} tends to zero, but an entropy
+continuity bound would multiply it by a quantity of order $2^m$.
+We strengthen the estimate by separating the contributions of independent
+sets of input bits. The main point is to retain the same distribution
+as the input to each error estimate, even when many partitions are used.
+
+\subsection{One partition}
+
+Return to $d=m$, write $P=P_{H_{m,r}X}$ and let $G=\F_2^k$.
+Set $t=L$ and fix a block of $t$ of the $m$ coordinates specifying
+an evaluation point. Fixing their values in all possible ways partitions
+the evaluation points into $B=2^t$ parallel affine slices $S$. Write
+$P_S$ for the law of $\sum_{x\in S}h_xX_x$, $V_S$ for the span of the
+columns on $S$, and $U_S$ for the uniform law on $V_S$. Independence
+and the affine restriction argument in Section~\ref{sec:shift} yield
+\begin{equation}\label{eq:small}
+ P=\mathop{\ast}_{S}P_S,\qquad
+ \norm{P_S-U_S}_1\le\eps,\qquad \eps=2^{-\gamma B_m}.
+\end{equation}
+Here $\ast$ denotes convolution. The smaller syndrome group maps
+isomorphically onto $V_S$, so~\eqref{eq:variation} applies on that span.
+
+On signed measures define $E_S\mu=U_S\ast\mu$. These are commuting
+projections of $\ell_1$ operator norm one. For a measure $\mu$ write
+$\widehat\mu(c)=\sum_y\mu(y)\chi_c(y)$.
+The Fourier multiplier of $E_S$ is one if $c$ vanishes on $S$ and
+zero otherwise, since a character averages to zero on a subgroup
+unless it is trivial there. Set $a=\lfloor2^{t/2}\rfloor$ and define
+\[
+ T=\sum_{\substack{J\ \mathrm{a\ set\ of\ slices}\\ |J|\le a}}
+      \prod_{S\in J}(I-E_S)\prod_{S\notin J} E_S .
+\]
+For each character exactly one term of the unrestricted expansion
+acts as the identity, namely the term indexed by the slices on which
+the codeword is nonzero somewhere. Thus $T$ keeps exactly the
+characters whose words meet at most $a$ slices. We have
+\begin{equation}\label{eq:norm}
+ \norm{T}_{1\to1}\le\sum_{j=0}^{a}\binom Bj2^j\le 3(2B)^a=:M.
+\end{equation}
+For the last bound write $2^j=B^{-j}(2B)^j$ and use $(1+1/B)^B<3$.
+
+The complementary operator applied to $P$ obeys a much smaller bound.
+The terms for all $J$ sum to the identity by expanding
+$\prod_S((I-E_S)+E_S)$. In the term for $J$ applied to~\eqref{eq:small},
+each convolution operator can act on its own factor. Since
+$U_S\ast P_S=U_S$, the term equals
+\[
+ \left(\mathop{\ast}_{S\in J}(P_S-U_S)\right)
+ \ast\left(\mathop{\ast}_{S\notin J} U_S\right).
+\]
+The norm of this signed measure is at most $\eps^{|J|}$ by
+submultiplicativity. The spans $V_S$ may overlap. Only the input
+coordinates in different slices have to be independent. For $B\eps<1$,
+\begin{equation}\label{eq:discard}
+ \norm{(I-T)P}_1\le \sum_{j>a}\binom Bj\eps^j
+ \le 3(B\eps)^{a+1},
+\end{equation}
+using $\eps^j=B^{-j}(B\eps)^j$.
+
+\subsection{Several partitions and the entropy bound}
+
+\begin{proof}[Proof of Theorem~\ref{th:main}]
+Choose $\alpha>0$ so small that $\alpha b<\gamma/8$. Use
+$s=\lfloor\alpha\log m\rfloor$ disjoint blocks of $t$ coordinate
+indices. This is possible since $st=O(\sqrt m\log m)=o(m)$.
+Let $T_1,\ldots,T_s$ be their projections and $Q=T_1\cdots T_s$.
+The telescoping identity
+\[
+ I-Q=\sum_{i=1}^s T_1\cdots T_{i-1}(I-T_i)
+\]
+allows us to apply~\eqref{eq:discard} to the original $P$ in every term.
+The preceding factors cost at most $M^s$ in norm. Therefore
+\begin{equation}\label{eq:tel}
+ \norm{P-QP}_1\le 3s M^s(B\eps)^{a+1}
+ \le \exp(-2^{\Omega(\sqrt m)}).
+\end{equation}
+Indeed $\log M\le 2at$ for large $m$, so $s\log M\le 2\alpha b\, aB_m$.
+Also $\log(B\eps)=t-\gamma B_m\le-\gamma B_m/2$ eventually.
+The logarithm of the bound is at most $\log(3s)-\gamma aB_m/4$,
+and $a=2^{\Omega(\sqrt m)}$. No independence between partitions was used.
+
+Every word retained by $Q$ has its support in at most $a$ patterns of
+each block of $t$ coordinates. The blocks use disjoint coordinate
+indices, so the number of possible positions in that support is at most
+\[
+ a^s 2^{m-st}\le 2^{m-st/2}\le 2^{m-\lambda' B_m}
+\]
+for some fixed $\lambda'>0$. The signed measure $QP$ has mass one,
+and its nonconstant Fourier coefficients are either zero or
+$(1-2p)^{\wt(c)}$. Fourier inversion with the above normalization gives
+\[
+ \norm{QP-U_k}_1
+ \le\sum_{c\ne0}|\widehat{QP}(c)|\le \exp(-2^{\Omega(m)})
+\]
+by Lemma~\ref{lem:weights}. Indeed each inverse character has absolute
+value $1/|G|$ at every point after normalization. The triangle
+inequality and~\eqref{eq:tel} now give
+$\eta=\tfrac12\norm{P-U_k}_1\le\exp(-2^{\Omega(\sqrt m)})$.
+
+Couple the output and a uniform string so that they differ with
+probability $\eta$, by first matching their common mass. The conditional
+entropy of the uniform string given the output is at most
+$h_2(\eta)+\eta k$, by revealing whether they differ. Thus
+\[
+ \KL(P\Vert U_k)=k-H(P)\le h_2(\eta)+\eta k .
+\]
+Since $k\le 2^m$, $h_2(x)=O(\sqrt x)$ near zero and $2^{c\sqrt m}$
+dominates $m$ for every fixed $c>0$, the bound follows with a possibly
+smaller exponent constant.
+\end{proof}
+
+
+\section{Two channel consequences}\label{sec:apps}
+
+\subsection{Strong secrecy on the binary symmetric wiretap channel}
+
+Consider a memoryless channel with binary input, a receiver observing a
+binary symmetric channel of crossover $p_b$, and an eavesdropper observing
+one of crossover $p_e$, where $0\le p_b<p_e\le1/2$. Only the marginal
+channels matter for the two criteria. A nested encoder assigns messages
+to cosets of a smaller code $C_e$ in a larger code $C_b$ and transmits
+a uniformly random word from the chosen coset.
+
+\begin{corollary}\label{cor:secrecy}
+Nested Reed--Muller codes achieve every limiting message rate strictly
+between zero and $h_2(p_e)-h_2(p_b)$ with vanishing maximal message
+error and $\sup_{P_M} I(M;Z)\to0$, where $Z$ is the eavesdropper's output.
+\end{corollary}
+
+\begin{proof}
+For a desired rate in this interval choose limiting code rates
+\[
+ 1-h_2(p_e)<R_e<R_b<1-h_2(p_b)
+\]
+with the prescribed difference. Choose Reed--Muller codes at these
+rates, nested by degree for all sufficiently large $m$. Use a decoder
+for $C_b$ that chooses a most likely noise representative for each
+syndrome. It has the same word error probability on every codeword.
+The block theorem of Abbe and Sandon~\cite[Theorem 1]{AS} gives vanishing
+word error when $p_b>0$, which suffices for message recovery. At $p_b=0$
+recovery is exact.
+
+Let $H_e$ check $C_e$, let $N_e$ be the eavesdropper's noise vector,
+and choose the representative $x_w$ for message $w$. Conditional on $w$,
+the output law is constant on each coset of $C_e$ and
+its syndrome is distributed as $H_ex_w+H_eN_e$. Uniform measure on the
+whole space is also uniform within each coset. Grouping by syndrome,
+with $k_e=n-\dim C_e$, yields
+\[
+ \KL(P_{Z\mid w}\Vert U_n)=\KL(P_{H_eN_e}\Vert U_{k_e}) .
+\]
+This tends to zero by Theorem~\ref{th:main}, uniformly in $w$. For
+every message prior the average of the left side is
+$I(M;Z)+\KL(P_Z\Vert U_n)$, proving the claim.
+\end{proof}
+
+For completeness, the upper endpoint is the secrecy capacity in
+Wyner's degraded model~\cite{Wyner}. Couple the outputs by passing
+the receiver's output $Y$ through a further independent binary
+symmetric channel to generate $Z$. For a uniform message, reliability,
+secrecy and data processing give
+$H(M)\le I(X;Y\mid Z)+o(n)$, where $X$ is the transmitted word.
+Indeed, $H(M\mid Y)=o(n)$ by the binary error event bound at bounded
+rate. The right-hand information term equals
+$H(Y)-H(Z)+n(h_2(p_e)-h_2(p_b))$. Since averaging translates can only
+increase entropy, $H(Z)\ge H(Y)$.
+
+\subsection{Block recovery on binary pure-state channels}
+
+We give the short measurement argument underlying the
+duality~\cite{Renes,Reng}. Up to phases and an isometry, two pure
+output states with overlap of magnitude $1-2p$ have the form
+\[
+ |\psi_b\rangle=\sqrt{1-p}\,|0\rangle+(-1)^b\sqrt p\,|1\rangle,
+ \qquad b\in\F_2,\quad 0<p\le1/2 .
+\]
+Indeed the two pairs have identical Gram matrices. The symmetric
+Holevo information is $h_2(p)$, since the equal mixture has eigenvalues
+$1-p,p$ and each output is pure. The uniform prior maximizes the
+mixture entropy by symmetry and concavity.
+
+\begin{corollary}\label{cor:pure}
+For a memoryless channel with the two pure states above, the codes
+$C_{m,r}$ of Theorem~\ref{th:main} admit collective measurements with
+maximal block error at most $\exp(-2^{\Omega(\sqrt m)})$.
+\end{corollary}
+
+\begin{proof}
+Put $H=H_{m,r}$ and $k=k(m,r)$. The codeword $wH$ produces the state
+\[
+ \sum_{x\in\F_2^n}(-1)^{w\cdot Hx}\sqrt{\Prob(X=x)}\,|x\rangle
+   =\sum_{y\in\F_2^k}(-1)^{w\cdot y}\sqrt{P(y)}\,|v_y\rangle ,
+\]
+where $X$ has independent Bernoulli$(p)$ entries, $P=P_{HX}$, and
+$|v_y\rangle$ is the normalized positive superposition on the fiber
+$Hx=y$ with amplitudes proportional to $\sqrt{\Prob(X=x)}$.
+All fibers have positive mass and they are disjoint. The $|v_y\rangle$
+are therefore orthonormal. Measure in the orthonormal basis of their
+span given by
+\[
+ |b_w\rangle=2^{-k/2}\sum_y(-1)^{w\cdot y}|v_y\rangle .
+\]
+The outcome corresponding to the orthogonal complement has probability
+zero. Since $\sqrt{uv}\ge\min(u,v)$ for nonnegative $u,v$, every $w$
+has success probability
+\[
+ \left(\sum_y\sqrt{P(y)U_k(y)}\right)^2
+ \ge \left(1-\tfrac12\norm{P-U_k}_1\right)^2.
+\]
+Thus the error is at most $\norm{P-U_k}_1$, which has the claimed
+bound by the proof of Theorem~\ref{th:main}.
+\end{proof}
+
+The $O(n\log n)$ cost applies to extraction. The channel results give
+no efficiency guarantee for the two decoders.
+
+\begin{thebibliography}{99}
+\small
+\bibitem{AS} E. Abbe and C. Sandon.
+A proof that Reed--Muller codes achieve Shannon capacity on symmetric
+channels. \ax{2304.02509}, 2023.
+\bibitem{KLP} T. Kaufman, S. Lovett and E. Porat.
+\href{https://doi.org/10.1109/TIT.2012.2184841}{Weight distribution and list-decoding size of Reed--Muller codes}.
+\emph{IEEE Transactions on Information Theory} 58(5), 2012.
+\bibitem{MP} A. Mandal and H. D. Pfister.
+Reed--Muller codes on CQ channels via a new correlation bound for
+quantum observables. \ax{2502.03785v3}, 2026.
+\bibitem{PBsmooth} M. Pathegama and A. Barg.
+\href{https://doi.org/10.3390/e25111515}{Smoothing of binary codes,
+uniform distributions, and applications}.
+\emph{Entropy} 25(11), 1515, 2023. \ax{2308.11009v2}.
+\bibitem{PB} M. Pathegama and A. Barg.
+\href{https://doi.org/10.1109/TIT.2025.3577765}{R\'enyi divergence
+guarantees for hashing with linear codes}.
+\emph{IEEE Transactions on Information Theory} 71(8), 2025.
+We use the numbering of \ax{2405.04406v2}.
+\bibitem{RP} G. Reeves and H. D. Pfister.
+Reed--Muller codes on BMS channels achieve vanishing bit-error
+probability for all rates below capacity. \ax{2110.14631}, 2021.
+\bibitem{Renes} J. M. Renes.
+Duality of channels and codes. \emph{IEEE Transactions on Information Theory}
+64(1), 577--592, 2018. \ax{1701.05583}.
+\bibitem{Reng} N. Rengaswamy and H. D. Pfister.
+A semiclassical proof of duality between the classical BSC and the
+quantum PSC. \ax{2103.09225}, 2021.
+\bibitem{SS} O. Sberlo and A. Shpilka.
+On the performance of Reed--Muller codes with respect to random
+errors and erasures. \emph{SODA}, 2020. \ax{1811.12447}.
+\bibitem{Wyner} A. D. Wyner.
+\href{https://doi.org/10.1002/j.1538-7305.1975.tb02040.x}{The wire-tap channel}.
+\emph{Bell System Technical Journal} 54(8), 1355--1387, 1975.
+\end{thebibliography}
+
+\clearpage
+\appendix
+\section{Scope of formal verification}\label{sec:formal}
+
+The accompanying \href{https://github.com/guyz/papers/tree/main/2026/reed-muller-extraction}{proof files}
+use Lean 4.36.0 and Mathlib. They verify the following finite inequalities
+in the argument. Each paragraph gives a namespace followed by its
+theorem names. The imports supply finite sums and products,
+Cauchy--Schwarz, elementary real algebra, square roots and logarithms.
+
+\pa{\code{Shift} and \code{Boost}}
+For a pair of nonnegative masses with positive sum, \code{Shift.pair}
+and \code{Shift.affinity} give the reproducing identity and the
+square-root inequality. Theorems \code{cauchy}, \code{averagedTest}
+and \code{support} in \code{Shift} handle weighted finite averages
+given the cross moments or support probabilities.
+\code{Shift.splitBias} is the scalar variance identity.
+\code{Shift.lowEnergy} and \code{Boost.diagonal} bound energy where
+the squared multipliers have a positive lower bound, assuming the
+diagonal Parseval equalities and conditional second-moment inequality.
+\code{Boost.coarse} and \code{Shift.restriction} sum the coefficient
+bounds given the local energies and support bounds.
+\code{Boost.decay} iterates a fixed nonnegative contraction starting
+at most at one.
+
+\pa{\code{Density}}
+\code{tail} bounds discarded energy from a weighted moment.
+\code{expansion} and \code{gram} expand the second moment and bound a
+symmetric quadratic form given absolute row sums. \code{variation}
+proves~\eqref{eq:gram} for finite probability weights from the stated
+norm, cross moment and Gram estimate.
+
+\pa{\code{Slices} and \code{Boost}}
+In a commutative ring, \code{Slices.expansion} and \code{Slices.factor}
+give the partition expansion and its factorization assuming
+$u_i p_i=u_i$. Given a nonnegative subadditive, submultiplicative
+mass taking $0,1$ to $0,1$, the theorems \code{sumMass},
+\code{productMass}, \code{massBound}, \code{discarded} and
+\code{telescope} in \code{Slices} bound the sums, products and composition
+using the individual factor bounds. \code{Slices.mask} evaluates the
+projection on scalar zero-one multipliers. \code{Boost.tilt},
+\code{Boost.upper}, \code{Boost.lower} and \code{Boost.balance} give
+the binomial and product estimates under the indicated scalar bounds.
+
+\pa{\code{FiniteLaw}}
+\code{convolution} gives the $\ell_1$ product inequality on a finite
+abelian group. \code{synthesis} bounds a finite expansion with functions
+bounded by one. \code{affinityError} bounds one minus squared affinity
+for two probability laws. \code{mixture} proves the information identity
+for positive laws and a specified mixture, in natural logarithms.
+
+The written proof supplies the code and character identifications, the
+entropy arguments, the probabilistic and Fourier hypotheses, the
+low-weight count, the asymptotic choices, and the channel constructions.
+Theorem~\ref{th:main} and its corollaries have no end-to-end Lean
+derivation. The separate exact finite computations test examples only.
+
+\end{document}

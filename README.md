@@ -4,6 +4,12 @@
 
 ## 2026
 
+### Reed–Muller Hashing Achieves the Shannon Rate for Bernoulli Sources
+
+[Paper](2026/reed-muller-extraction/main.pdf) · [LaTeX](2026/reed-muller-extraction/main.tex) · [Lean proofs and checks](2026/reed-muller-extraction/Verification.md)
+
+A fixed Reed–Muller parity-check matrix extracts nearly uniform bits from independent Bernoulli$(p)$ inputs at **every rate below the binary entropy $h_2(p)$**. The total entropy deficit tends to zero. At $p=0.1$ the [previous sufficient threshold](https://arxiv.org/pdf/2405.04406v2#page=8) was 0.36. The theorem raises it to approximately 0.469. The transform needs no seed and uses $O(n\log n)$ XORs.
+
 ### Logarithmic Symbol Loss for Random Linear Hashing
 
 [Paper](2026/linear-hashing/main.pdf) · [LaTeX](2026/linear-hashing/main.tex) · [Lean proofs and checks](2026/linear-hashing/Verification.md)

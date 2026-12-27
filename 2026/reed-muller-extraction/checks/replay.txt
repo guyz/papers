@@ -1,0 +1,19 @@
+Projection identities on 177 hyperplanes and 15 exact bias splits passed.
+35 rational Gram and variation tests passed on synthetic laws.
+27 exact slice tests passed. Nonconstant frequencies survived in 6.
+Lean (version 4.36.0, arm64-apple-darwin24.6.0, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
+Checking Shift
+Checking Boost
+Checking Density
+Checking Slices
+Checking Finite
+Checking Results
+Checked dependencies of 31 named theorems.
+replaying Shift
+replaying Boost
+replaying Density
+replaying Slices
+replaying Finite
+Lean default kernel accepts the solution
+Checked 17452 declarations with no errors
+All checks passed.
