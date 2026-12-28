@@ -1,0 +1,802 @@
+% Single-file source. Compile twice with pdfLaTeX, or run Tectonic.
+\documentclass[11pt,letterpaper]{article}
+\usepackage[letterpaper,margin=1.02in,top=.92in,bottom=.98in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,amsthm,microtype}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Reed-Muller Codes for Block Decoding and Privacy Amplification with Quantum Side Information},
+  pdfauthor={Guy Zyskind},pdfsubject={Quantum information theory and coding}}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newcommand{\F}{\mathbb F}
+\newcommand{\E}{\mathbb E}
+\newcommand{\Prob}{\mathbb P}
+\newcommand{\RM}{\operatorname{RM}}
+\newcommand{\wt}{\operatorname{wt}}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\KL}{D}
+\newcommand{\norm}[1]{\lVert #1\rVert}
+\newcommand{\pa}[1]{\par\medskip\noindent\textbf{#1.}\enspace}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\ax}[1]{\href{https://arxiv.org/abs/#1}{arXiv:#1}}
+\setlength{\emergencystretch}{2em}
+\clubpenalty=9000
+\widowpenalty=9000
+\raggedbottom
+\numberwithin{equation}{section}
+\newcommand{\Tr}{\operatorname{Tr}}
+\newcommand{\id}{\mathrm{id}}
+\newcommand{\ket}[1]{\lvert #1\rangle}
+\newcommand{\bra}[1]{\langle #1\rvert}
+\newcommand{\err}{\operatorname{err}}
+\title{\bfseries\fontsize{17}{20}\selectfont Reed--Muller Codes for Block Decoding and\\Privacy Amplification with Quantum Side Information}
+\author{Guy Zyskind\\[-1pt]\normalsize University of Miami\\[-1pt]
+\normalsize\href{mailto:guyzyskind@miami.edu}{\texttt{guyzyskind@miami.edu}}}
+\date{}
+\IfFileExists{lmmi5.pfb}{}{\DeclareMathSizes{10}{10}{7}{6}\DeclareMathSizes{10.95}{10.95}{8}{6}\DeclareMathSizes{9}{9}{7}{6}}
+\DeclareMathSizes{17}{14}{10.95}{9}
+\begin{document}
+\pagenumbering{roman}
+\maketitle
+\thispagestyle{plain}
+\vspace{0.25em}
+\begingroup
+\renewenvironment{abstract}{\begin{center}\bfseries Abstract\end{center}
+  \begin{list}{}{\setlength{\leftmargin}{1.1em}\setlength{\rightmargin}{1.1em}
+                 \setlength{\listparindent}{1.3em}\setlength{\parsep}{0pt}}
+  \item\relax}{\end{list}}
+\begin{abstract}
+Do Reed--Muller codes attain capacity with vanishing block error on
+binary-input symmetric classical--quantum channels? We prove this for
+every fixed finite-dimensional memoryless channel, including mixed
+noncommuting outputs. At any fixed positive gap below capacity, the
+maximum error of the pretty-good measurement at length $N=2^m$ is at
+most $\exp(-2^{\Omega(\sqrt m)})$. Mandal and Pfister established a
+bit-error guarantee. We control the low-degree part of a positive
+estimation error operator, then resolve a short-radius list using
+outputs set aside before the first measurement.
+
+The same bound holds in trace norm for extracting uniform bits from
+any independent and identically distributed binary source with quantum
+side information, at all rates below the conditional entropy. The
+extractor is a fixed Reed--Muller matrix. We give an exact Gram matrix
+identification and amplify the initial error estimate on parallel
+slices. Nested codes with shaped amplitudes attain the coherent
+information of any prescribed qubit input without entanglement assistance.
+For general finite input alphabets we give a multilevel construction
+with a separate initialization step.
+\end{abstract}
+\endgroup
+\clearpage
+\section*{Statement on AI Use}
+\pdfbookmark[1]{Statement on AI Use}{ai-use}
+The author directed the search for open questions that could be
+addressed using the earlier Reed--Muller hashing work. He asked for
+a solution at the level of the original channel problem, for extensions
+of the argument to its natural scope, and for adversarial checks of
+the proofs.
+
+OpenAI's Codex (GPT-6) developed the weighted fourth-moment estimate
+and the decoding argument. It derived the matrix form of the dual
+source, extended the slice proof and developed the quantum coding
+applications. It wrote the paper, finite checks and Lean lemmas.
+Separate model passes reviewed the mathematical arguments. The scope
+of machine checking is specified in Appendix~\ref{sec:check}.
+
+\clearpage
+\pagenumbering{arabic}
+\section{Introduction}
+Can one recover an entire Reed--Muller word from quantum outputs when
+the rate is below capacity? A small error on any one specified bit
+leaves two obstacles. The best measurements for different bits
+may be incompatible, and even the sum of their errors may diverge.
+Mandal and Pfister~\cite[Theorem 22 and Section IX]{MP} obtained bit
+error $\exp(-\Omega(\sqrt{\log N}))$ and posed the block problem.
+The classical result of Abbe and Sandon~\cite{AS} and the pure-state
+consequence of Bernoulli extraction~\cite[Corollary 5.2]{Z} do not
+cover two general mixed states.
+
+Write $C_{m,r}=\RM(r,m)$ for evaluations of multilinear polynomials
+of degree at most $r$ on $\F_2^m$. Its length is $N=2^m$ and its
+dimension $k=\sum_{i=0}^r\binom mi$. Include the zero code at $r=-1$.
+Let $H$ have as rows the monomial evaluations, ordered by degree.
+All entropies and logarithms are in bits. All one-letter systems are
+finite dimensional and fixed as $m$ grows. We write
+$\mathcal E_m$ for a bound of the form $\exp(-2^{c\sqrt m})$ with
+some $c>0$ for all sufficiently large $m$. The constant can decrease
+at each occurrence. This convention absorbs fixed positive powers
+and polynomial factors in $N$.
+
+\begin{theorem}[Block decoding]\label{t:block}
+Suppose that $W(x)=U^x\rho U^x$ for a unitary involution $U$ and
+$x\in\F_2$. If
+\[
+ \limsup_m k/N < C(W)=S((\rho+U\rho U)/2)-S(\rho),
+\]
+the pretty-good measurement of the uniform code on $W^{\otimes N}$
+has maximum word error at most $\mathcal E_m$.
+\end{theorem}
+The uniform input maximizes the Holevo information by symmetry and
+concavity. The formula is the memoryless classical capacity with
+classical inputs. The converse also follows by subadditivity of output
+entropy, data processing and Fano's inequality. The binomial point
+masses are $O(m^{-1/2})$, so the available rates approach every
+number in $[0,1]$.
+
+\begin{theorem}[Extraction]\label{t:source}
+Let $\omega_{XE}$ be any binary classical--quantum source, with
+subnormalized states $\sigma_0,\sigma_1$ on $E$ and
+$\sigma=\sigma_0+\sigma_1$. If $\limsup_m k/N<H(X|E)$, then for
+$N$ independent copies and $Y=HX^N$,
+\[
+ \norm{\omega_{YE^N}-U_k\otimes\sigma^{\otimes N}}_1\le\mathcal E_m,
+ \qquad k-H(Y|E^N)\le\mathcal E_m ,
+\]
+where $U_k$ denotes $k$ uniform classical bits. The norm is the full
+trace norm.
+\end{theorem}
+Since $Y$ is a function of $X^N$, the chain rule and nonnegativity
+of conditional entropy for classical labels give the converse.
+The map uses $O(N\log N)$ binary additions by applying the two-point
+subset sum transform along each coordinate and retaining the desired
+rows. A change of basis on the rows leaves the guarantees unchanged.
+
+\pa{Proof outline}
+We follow the mean-square approach of~\cite{RP,MP}. On the all-zero
+word the error of a covariant estimator is a positive operator $R$.
+Positivity lets us pay for the low-degree part of $R$ with a power
+strictly greater than one of the risk. Hyperplane averaging then
+drives the bit error below the scale needed for a small-weight count.
+One measurement places the word in a Hamming ball, and untouched
+outputs distinguish the candidates. This first bound is weaker than
+Theorem~\ref{t:block}. We pass to extraction using the duality
+of channels and codes~\cite{Renes,Reng}. In this representation the
+signed projections of~\cite{Z} act by ordinary translations of the
+classical register even in the presence of quantum memory. This proves
+the stronger bound in both directions.
+
+\pa{Quantum transmission}
+Sections~\ref{s:quantum} and~\ref{s:chain} use the two theorems for
+information reconciliation and privacy amplification, following the
+coding principles in~\cite{RR,Dev}. At the maximally mixed qubit input
+the code is a nested Reed--Muller CSS code with chosen signs. For
+general input spectra we shape the amplitudes. The hashing rate for
+Pauli channels was already attained using Reed--Muller codes
+in~\cite{AASU}. Our qubit result allows an arbitrary output channel.
+The further multilevel extension gives a structure theorem at
+regularized rates. It uses a fixed auxiliary inner code when the
+binary levels have conflicting requirements. None of these arguments
+bounds the cost of a collective decoder.
+
+\section{Estimating a missing bit}
+Suppose the hypothesis of Theorem~\ref{t:block} holds. Ignore zero
+codes and choose small constants $\theta,\eta>0$ so the rate still has
+a fixed gap below capacity for the channel
+\[
+ V(x)=\nu_x=(1-\theta)((1-\eta)W(x)+\eta I/q)
+       \oplus\theta\ket{\perp}\bra{\perp},
+\]
+where $q$ is the output dimension. This uses continuity. Extend the
+flip by the identity on the flag. The states are full rank. Independently
+at each site reserve the original output with probability $\theta$
+and pass a flag in its place. Depolarize the other sites as indicated.
+The reserved outputs are available later.
+
+For uniform $X$ in $C_{d,r}$ with $r$ fixed while $d$ varies, put
+\[
+ a_d=\min_{M=M^*}\E_X\Tr\nu_{X_{\ne0}}
+       \big((-1)^{X_0}I-M\big)^2 .
+\]
+Here $0$ denotes the origin of the evaluation space and a string
+subscript means a tensor product. Clipping the spectrum to $[-1,1]$
+can only decrease the loss for either sign. A minimizing contraction
+exists. Average over translations by codewords $c$, conjugating by
+the flips on $c_{\ne0}$ and multiplying by $(-1)^{c_0}$. Convexity
+of the risk and invariance give a covariant minimizer, with equal
+risk on every word. Write
+\[
+ \tau=\nu_0^{\otimes(2^d-1)},\qquad R=I-M,\qquad
+ \langle A,B\rangle_\tau=\Tr\tau A^*B.
+\]
+Then $R\ge0$, and differentiating the unconstrained risk at $M$ along
+$tM$ gives $\Tr\tau M=\Tr\tau M^2$. Thus
+\begin{equation}\label{e:moment}
+ \Tr\tau R=\Tr\tau R^2=a_d .
+\end{equation}
+
+\begin{lemma}\label{l:gap}
+If the rate in dimension $d$ is at most $C(V)-\delta$, then
+$a_d\le1-(2^\delta-1)^2$.
+\end{lemma}
+\begin{proof}
+Here is the entropy argument behind the starting gap in~\cite{MP}.
+For the full output $Y$, conditional independence and uniform bits give
+\[
+ \dim C_{d,r}\ge I(X;Y)
+ =\sum_i\big(C(V)-I(Y_i;Y_{<i})\big).
+\]
+Since $Y_i$ can be prepared from $X_i$ independently of $Y_{\ne i}$,
+$I(Y_i;Y_{<i})\le I(X_i;Y_{\ne i})$. The latter is constant by
+transitivity, so $H(X_0|Y_{\ne0})\le1-\delta$.
+Let $A_0,A_1$ be the two conditional states on the remaining sites
+weighted by $1/2$. Optimal guessing succeeds with probability
+$p=\Tr Z$, where $Z=A_1+(A_0-A_1)_+$, by the projection on the
+positive part. The joint state $\omega$ obeys $\omega\le I\otimes Z$.
+Monotonicity of the matrix logarithm implies
+\[
+ 0\ge\Tr\omega(\log\omega-\log(I\otimes Z))
+ =-H(X_0|Y_{\ne0})+D(\omega_{Y_{\ne0}}\|Z/p)-\log p .
+\]
+Consequently $p\ge2^{\delta-1}$. Scaling the guessed sign by $2p-1$
+gives risk $1-(2p-1)^2$.
+\end{proof}
+
+\section{A degree bound for the error operator}
+Let $\tau=\nu^{\otimes n}$ for a fixed full-rank state of dimension
+$h$. Choose a one-site complex orthonormal matrix basis for
+$\langle\cdot,\cdot\rangle_\nu$ starting with $I$. Every other
+element has weighted trace zero. Tensor the basis and define degree
+by the number of nonidentity sites. Write $P_{\le D}$ for orthogonal
+projection on the terms of degree at most $D$.
+
+\begin{lemma}\label{l:low}
+For some $K$ depending only on the one-site state and basis, any
+$R\ge0$ with $\Tr\tau R=\Tr\tau R^2=a$ satisfies
+$\norm{P_{\le D}R}_\tau^2\le K^D a^{3/2}$.
+\end{lemma}
+\begin{proof}
+Take any $A$ of degree at most $D$ with $\norm A_\tau=1$. Pairing
+$R^{1/2}A$ with $R^{1/2}$, and then using cyclicity and a second
+Cauchy--Schwarz inequality, gives
+\[
+ |\Tr\tau A^*R|^2\le a\Tr\tau A^*RA
+ =a\langle A\tau A^*\tau^{-1},R\rangle_\tau
+ \le a^{3/2}\norm{A\tau A^*\tau^{-1}}_\tau .
+\]
+The squared norm on the right is
+\[
+ \Tr\tau\,(\tau^{-1}A\tau)A^* A(\tau A^*\tau^{-1}).
+\]
+For each support $S$ let $b_S$ be the sum of absolute coefficients
+of $A$ with that support. There are at most $h^{2D}$ terms per
+support, giving $\sum_S b_S^2\le h^{2D}$. Bound the operator norms
+of all one-site basis elements $B$ and their transforms
+$B^*,\nu^{-1}B\nu,\nu B^*\nu^{-1}$ by $L\ge1$. Each transform
+preserves centering. In the fourfold expansion any site occurring
+exactly once forces its trace factor to vanish. Otherwise the product
+of the local traces has absolute value at most $L^{4D}$.
+
+Let independent $\xi_i$ equal $2$ with probability $1/5$ and $-1/2$
+otherwise. Their first four moments are $0,1,3/2,13/4$. Each tuple
+of supports surviving the preceding test has scalar moment at least
+one. Therefore
+\[
+ \norm{A\tau A^*\tau^{-1}}_\tau^2
+ \le L^{4D}\E\left(\sum_S b_S\prod_{i\in S}\xi_i\right)^4 .
+\]
+Direct expansion gives $\E(u+\xi v)^4\le(u^2+5v^2)^2$ for real
+$u,v$. Conditioning on the other variables and using the $L_2$
+triangle inequality gives
+$\norm{u+\xi v}_4^2\le\norm u_4^2+5\norm v_4^2$
+for real polynomials in those variables. Iterating bounds the square
+root of the fourth moment by $\sum_S5^{|S|}b_S^2\le5^Dh^{2D}$.
+Take $K=5h^2L^2$ and the supremum over $A$.
+\end{proof}
+
+\begin{lemma}\label{l:risk}
+Writing $B_m=\sqrt m\log m$, we have $a_m\le2^{-\gamma B_m}$ for
+some $\gamma>0$.
+\end{lemma}
+\begin{proof}
+Embed a covariant estimator for dimension $d-1$ on each linear
+hyperplane through the origin in dimension $d$. Restriction maps
+onto the smaller code by choosing coordinates and extending the
+polynomial. Each estimator is covariant for the larger code. Average
+the observables before measuring. In the expansion of its error at
+zero a coefficient with support $S$ receives contributions only from
+hyperplanes containing $S$. Cauchy--Schwarz bounds its squared
+modulus by the mean squared modulus times
+\[
+ \frac{2^{d-\dim\operatorname{span}(S)}-1}{2^d-1}
+ \le 2^{-\dim\operatorname{span}(S)} .
+\]
+For nonempty $S$ this is at most $1/2$. For $|S|>D$ the span has
+at least $D+2$ points including zero. The constant coefficient is
+$a=a_{d-1}$ by~\eqref{e:moment}. Parseval, first isolating the
+constant and then applying Lemma~\ref{l:low} on the smaller code, gives
+\[
+ a_d\le (a+a^2)/2,\qquad a_d\le K^D a^{3/2}+a/(D+2).
+\]
+For sufficiently small $b>0$ the rate stays below $C(V)-\delta$
+on $m-2\ell\le d\le m$ with $\ell=\lfloor b\sqrt m\rfloor$.
+Indeed each step changes it by $O(m^{-1/2})$ from the binomial
+point-mass bound. Lemma~\ref{l:gap} and $\ell$ steps of the first
+recursion give $a_{m-\ell}\le\exp(-c\sqrt m)$ for some $c>0$.
+The risks cannot increase. With $D=\lfloor m^{1/4}\rfloor$ each
+remaining step contracts by at most
+$K^D\exp(-c\sqrt m/2)+1/(D+2)\le m^{-1/5}$ for large $m$,
+as claimed.
+\end{proof}
+
+\section{A first block estimate}
+
+\begin{lemma}[Small weights {\cite[Lemma 3.1]{Z}}]\label{l:weights}
+For $r\le m/2+O(\sqrt m)$, fixed $\lambda>0$ and $0\le z<1$,
+\[
+ \sum_{\substack{c\in C_{m,r}\\0<\wt(c)\le2^{m-\lambda B_m}}}
+ z^{\wt(c)}\le\exp(-2^{\Omega(m)}).
+\]
+\end{lemma}
+\begin{proof}
+We recall the derivative count~\cite{KLP,SS,AS,Z} to specify the
+scale. Nonzero words have weight at least $2^{m-r}$ by induction
+on the decomposition $f=f_0+x_m f_1$. If $f_1\ne0$, each point of
+its support contributes at least once, and otherwise weight doubles.
+Group the weights in $(2^{m-j-1},2^{m-j}]$. Here
+$\lambda B_m-1\le j\le r$. Put $l=j-2$. At each fixed point the
+$l$-fold binary derivative in independent uniform directions equals
+$f$ with probability at least $3/4$. Indeed it is the sum of the
+$2^l$ translates indexed by subsets of the directions, and every
+nonempty subset sum is uniform. An odd number $O(m)$ of independent
+derivatives suffices for their majority to recover $f$ everywhere by
+a Chernoff bound and union bound.
+
+A derivative with dependent directions vanishes by pairing equal
+translates. Otherwise it has degree at most $r-l$ and is invariant
+along their span. Choose quotient coordinates given the directions.
+The binary logarithm of the number of possible majorities is at most
+\[
+ O(m)\left(1+ml+\sum_{i=0}^{r-l}\binom{m-l}{i}\right)
+ =o(2^{m-j})
+\]
+uniformly in $j$. Here $m-2r+l\ge l/2$ eventually, and the
+binomial sum is at most $2^{m-l}\exp(-\Omega(l^2/m))$ with
+$l^2/m=\Omega((\log m)^2)$. Each group contributes at most
+$\exp(-\Omega(2^{m-j}))$ and $m-j\ge m/3$ for large $m$.
+\end{proof}
+
+\begin{lemma}\label{l:first}
+Under the rate hypothesis of Theorem~\ref{t:block} the pretty-good
+measurement has maximum word error $\le2^{-\gamma' B_m}$ for some
+$\gamma'>0$.
+\end{lemma}
+\begin{proof}
+For weighted states $A_x$ summing to $T$, the pretty-good effects are
+$T^{-1/2}A_xT^{-1/2}$ on the support of $T$, with any completion
+off that support. Their success is at least the square of optimal
+success~\cite{BK}. Indeed, for competing effects $E_x$, Hilbert--Schmidt
+Cauchy--Schwarz gives
+\[
+ \left(\sum_x\Tr A_x E_x\right)^2\le
+ \sum_x\Tr (T^{-1/4}A_x T^{-1/4})^2
+ \ \sum_x\Tr(T^{1/4} E_x T^{1/4})^2 .
+\]
+The first sum is pretty-good success. Each $D_x=T^{1/4}E_xT^{1/4}$
+lies between zero and $T^{1/2}$, so the second sum is at most
+$\sum_x\Tr D_x T^{1/2}=1$.
+
+Apply this measurement to the uniform ensemble for $V$. Summing
+the effects by the value of a bit gives the pretty-good effects for
+that bit. The sign of the estimator in Lemma~\ref{l:risk} errs with
+probability at most $a_m$ since a wrong sign incurs unit loss or
+more. Thus one word outcome $\widehat X$ satisfies
+$\E d_H(X,\widehat X)\le2Na_m$ by transitivity and the comparison
+above. Except with probability $2^{1-\gamma B_m/2}$ the true word
+lies in the list within radius $s=\lfloor N2^{-\gamma B_m/2}\rfloor$
+of $\widehat X$.
+
+Measure each reserved output by a fixed binary measurement giving
+distinct laws $p_0,p_1$ on $W(0),W(1)$. Such a measurement exists
+since $C(W)>0$. Its affinity $z=\sum_y\sqrt{p_0(y)p_1(y)}$ is less
+than one. Choose a maximum-likelihood word in the list using only
+these observations. For the true word $x$ and fixed reserved set
+$J$ the reserved state is independent of the first measurement.
+The chance that $x+c$ ties or beats $x$ is at most
+$z^{|\operatorname{supp}(c)\cap J|}$ by summing the geometric
+mean of the two likelihoods. Sum over \emph{all} differences of
+weight at most $2s$ before averaging over $J$, since the list
+depends on $J$. Total error is at most
+\[
+ 2^{1-\gamma B_m/2}
+ +\sum_{\substack{c\in C_{m,r}\\0<\wt(c)\le2s}}
+ (1-\theta+\theta z)^{\wt(c)} .
+\]
+The rate stays bounded away from one, implying
+$r\le m/2+O(\sqrt m)$ by the binomial tail bound. Apply
+Lemma~\ref{l:weights}. This constructs a measurement on the original
+outputs. The pretty-good measurement on those outputs has at most
+twice its average error and equal error on every word by covariance.
+\end{proof}
+
+\section{A matrix representation of the dual source}
+We give the finite-length comparison in both directions. Write
+$\rho=AA^*$ and $\Pi_x=(I+(-1)^xU)/2$. Define
+$\sigma_x=A^*\Pi_x A$. Then
+\begin{equation}\label{e:duality}
+ H(X|E)=S(\sigma_0\oplus\sigma_1)-S(A^*A)
+ =S((\rho+U\rho U)/2)-S(\rho).
+\end{equation}
+Indeed $\Pi_x AA^*\Pi_x$ and $A^*\Pi_x A$ have the same nonzero
+eigenvalues. Conversely, from any subnormalized pair of total trace
+one take $A$ to be the vertical stack of $\sqrt{\sigma_0}$ and
+$\sqrt{\sigma_1}$ and $U=I\oplus(-I)$. This convention uses
+the conjugate space for the purifying register.
+
+\begin{lemma}\label{l:gram}
+For any full row rank binary $k$ by $N$ matrix $H$, let $p$ be
+the pretty-good error of the uniform row code on $W$. For its dual
+source let $d=\norm{\omega_{HX^N E^N}-U_k\otimes\sigma^{\otimes N}}_1$.
+Then $p\le d\le2\sqrt p+p$.
+\end{lemma}
+\begin{proof}
+Form the block row $L=[L_w]_{w\in\F_2^k}$ where
+$L_w=2^{-k/2}(\bigotimes_i U^{(wH)_i})A^{\otimes N}$.
+Let $G=L^*L$, let $\Delta$ delete off-diagonal blocks, and put
+$D=\Delta G=2^{-k} I\otimes\sigma^{\otimes N}$. Now
+\[
+ G_{w,v}=2^{-k}\bigotimes_i
+  (\sigma_0+(-1)^{((w+v)H)_i}\sigma_1).
+\]
+Expanding the product gives one term for each $x$ with character
+$(-1)^{(w+v)\cdot Hx}$. Walsh conjugation on the block index sends
+$G$ to the block diagonal state with block $y$ equal to
+$\sum_{Hx=y}\bigotimes_i\sigma_{x_i}$, leaving $D$ invariant.
+Thus $d=\norm{G-D}_1$.
+
+The probability of sending $w$ and decoding $v$ is the squared
+Hilbert--Schmidt norm of block $(v,w)$ of $L^*(LL^*)^{-1/2}L=\sqrt G$
+by singular value decomposition. With $T=\Delta\sqrt G$,
+\[
+ p=\norm{\sqrt G-T}_2^2\le\norm{\sqrt G-\sqrt D}_2^2\le d .
+\]
+For the last inequality put $A'=\sqrt G$, $B'=\sqrt D$,
+$Z=A'-B'$. Pair $G-D=A'Z+ZB'$ with $\operatorname{sign}Z$ to get
+$\Tr |Z|(A'+B')\ge\Tr Z^2$, by evaluating diagonals in an eigenbasis
+of $Z$. Conversely, trace Hölder applied to
+$G-T^2=\sqrt G(\sqrt G-T)+(\sqrt G-T)T$ gives norm at most $2\sqrt p$.
+The diagonal blocks of $D-T^2$ are sums of positive products of
+off-diagonal blocks with their adjoints and have total trace $p$.
+The triangle inequality proves the claim.
+\end{proof}
+
+\section{Amplification on affine slices}
+\begin{proof}[Proof of Theorems~\ref{t:source} and~\ref{t:block}]
+Use~\eqref{e:duality} and the channel associated with the given
+source. Put $t=\lfloor b\sqrt m\rfloor$ for a sufficiently small
+$b>0$ that the rate in dimension $m-t$ still has a fixed gap.
+By Lemmas~\ref{l:first} and~\ref{l:gram} the trace defect for this
+smaller dimension is at most $\eps=2^{-\beta B_m}$ for some $\beta>0$.
+
+View the syndrome state $P$ as a function of $y\in\F_2^k$ taking
+matrix values with norm $\sum_y\norm{P(y)}_1$. Convolve functions
+on distinct registers by summing their tensor products over additive
+decompositions of $y$, retaining the registers in a fixed order.
+The norm is submultiplicative by the triangle inequality and
+multiplicativity on tensor products. Scalar convolution acts on
+the classical register alone.
+
+Fix $t$ of the $m$ coordinates specifying an evaluation point.
+Their values partition the positions into $B=2^t$ slices $S$.
+Write $P_S$ for the syndrome contribution of slice $S$ with its own
+side register, $V_S$ for the span of the columns on $S$ and $U_S$
+for its uniform law. Then
+\[
+ P=\mathop{\ast}_S P_S,\qquad
+ \norm{P_S-U_S\otimes\sigma^{\otimes |S|}}_1\le\eps .
+\]
+Indeed restriction gives exactly the smaller row code, so the
+smaller syndrome embeds isomorphically onto $V_S$.
+
+The commuting contractions $E_S$ given by convolution with $U_S$
+have multiplier one on characters whose words vanish on $S$ and
+zero otherwise. With $a=\lfloor2^{t/2}\rfloor$, put
+\[
+ T=\sum_{|J|\le a}\prod_{S\in J}(I-E_S)\prod_{S\notin J}E_S ,
+\]
+where $J$ runs over sets of slices. The only surviving characters
+are those whose words meet at most $a$ slices. As in~\cite{Z},
+\[
+ \norm T_{1\to1}\le\sum_{j\le a}\binom Bj2^j\le3(2B)^a=:M,\qquad
+ \norm{(I-T)P}_1\le\sum_{j>a}\binom Bj\eps^j\le3(B\eps)^{a+1}.
+\]
+For the second bound, expand the complementary sum and move each
+operator to its own convolution factor. There
+$E_SP_S=U_S\otimes\sigma^{\otimes |S|}$, so each selected difference
+costs at most $\eps$. Both estimates use $(1+1/B)^B<3$ and the
+second uses $B\eps<1$. No disjointness of the column spans is needed.
+
+Choose $s=\lfloor\alpha\log m\rfloor$ disjoint blocks of $t$
+coordinate indices with $\alpha b<\beta/8$. For their operators let
+$Q=T_1\cdots T_s$. Expanding $I-Q$ as a sum of
+$T_1\cdots T_{i-1}(I-T_i)$ applies the error bound to the original
+$P$ each time. Thus
+\[
+ \norm{P-QP}_1\le3s M^s(B\eps)^{a+1}\le\mathcal E_m ,
+\]
+since $\log M\le2at$, $\log(B\eps)\le-\beta B_m/2$ eventually
+and $a=2^{\Omega(\sqrt m)}$.
+
+Each retained word has weight at most $a^s2^{m-st}\le
+2^{m-\lambda B_m}$ for some $\lambda>0$ by the disjointness of the
+coordinate blocks. Its unnormalized Fourier coefficient is a tensor
+product of $\sigma$ and $\sigma_0-\sigma_1$ with trace norm
+$z^{\wt(c)}$, $z=\norm{\sigma_0-\sigma_1}_1<1$. Equality $z=1$
+would give perfect discrimination and zero conditional entropy.
+The constant coefficient is $\sigma^{\otimes N}$. Each inverse
+character has scalar $\ell_1$ norm one with our normalization.
+Fourier inversion and Lemma~\ref{l:weights} now bound
+$\norm{QP-U_k\otimes\sigma^{\otimes N}}_1$ by
+$\exp(-2^{\Omega(m)})$. This proves the trace bound. Entropy
+continuity gives the entropy bound since the log dimension is
+$O(N)$ and the two environment marginals coincide. Applying the
+other direction of Lemma~\ref{l:gram} and covariance proves the
+block theorem.
+\end{proof}
+
+\section{From a syndrome to a quantum code}\label{s:quantum}
+
+\begin{corollary}[Reconciliation]\label{c:reconcile}
+For any binary source with quantum side information $B$, the
+syndrome $FX^N$ of a Reed--Muller row code of limiting lower rate
+greater than $H(X|B)$ permits recovery of $X^N$ from the syndrome
+and $B^N$ with average error $\mathcal E_m$. The identity matrix
+always gives exact recovery.
+\end{corollary}
+\begin{proof}
+Use the symmetric channel with input $c$ and output $(c+X,B)$.
+For uniform $c$ its Holevo information is $1-H(X|B)$ by the
+chain rule. The kernel of $F$ is the dual Reed--Muller code
+$C_{m,m-r-1}$, since products of monomials of total degree less
+than $m$ have even evaluation weight and dimensions add to $N$.
+For a uniform word $c$ in the kernel, $y=c+X^N$ is uniform on the
+coset specified by $FX^N$, conditionally independent of the source
+and its side register given this syndrome. Generate that $y$
+locally and apply the word decoder, reading its classical input
+register in the standard basis. Return $y+\widehat c$.
+Theorem~\ref{t:block} gives the claim.
+\end{proof}
+
+Consider orthonormal input vectors with distinct binary labels $x$,
+a probability law $P(x)$, and a channel isometry taking the vectors
+to $\ket{\psi_x}_{BE}$. Labels may be strings. Write $F,J$ for
+functions of the label, with $J$ taking values in $\F_2^j$.
+Here $F$ denotes the classical information used by the decoder.
+We record a quantitative form of the coherent private coding
+argument~\cite{Dev}.
+
+\begin{lemma}\label{l:coherent}
+Suppose a measurement on $B$ given $F$ recovers $x$ with average
+error at most $\eps$, and for some state $\zeta_{FE}$ classical on $F$,
+\[
+ \norm{\omega_{FJE}-U_j\otimes\zeta_{FE}}_1\le\eps .
+\]
+For sufficiently small $\eps$, a fixed value $f$ and a fixed binary
+string $u$ give an unassisted code with entanglement infidelity
+$O(\sqrt\eps)$ and at least $2^{j-1}$ labels. Its basis vectors are
+\begin{equation}\label{e:enc}
+ \ket{v_l}=\sum_{x:F(x)=f,\,J(x)=l}
+   (-1)^{u\cdot x}\sqrt{P(x|f,l)}\ket{x}.
+\end{equation}
+If all fibers have positive mass for every possible $f$, all $2^j$
+labels can be used.
+\end{lemma}
+\begin{proof}
+Replace $\zeta_{FE}$ by the actual marginal at cost at most $\eps$.
+Averaging over $f$ gives some positive-mass $f$ with conditional
+error plus trace defect at most $3\eps$. Dropping $E$ shows that
+missing labels have uniform probability at most $3\eps$. Keep all
+positive labels for now. Replacing their law by uniform costs at
+most $6\eps$ in $\ell_1$, including normalization on the retained set.
+The new decoding error and the trace defect from a product with the
+uniform retained label are $O(\eps)$ by the triangle inequality.
+One may keep an arbitrary subset of size a power of two at least
+$2^{j-1}$, at cost at most another factor two by restricting the
+block sums. The vectors in~\eqref{e:enc} are orthonormal by their
+disjoint supports.
+
+Send half a maximally entangled state on the retained labels.
+Implement the measurement $(M_z)$ coherently by
+$\sum_z\ket z\otimes\sqrt{M_z}$. Compare its output with the
+ideal vector obtained by simply appending $\ket x$ on the receiver
+side to each term $\ket{\psi_x}$. For an individual $x$, squared
+distance is $2-2\langle\sqrt{M_x}\rangle_{\psi_x}$, at most twice
+the error since $\sqrt{M_x}\ge M_x$. Averaging squared distance of
+the superpositions over uniform $u$ removes every cross term with
+distinct labels $x$. Fix a phase string giving squared distance
+$O(\eps)$. Tracing the ideal vector over the receiver including the
+copy of $x$ gives exactly the classical label and environment
+state just bounded. Thus the actual reference and environment are
+within $O(\sqrt\eps)$ in trace norm of a product with maximally mixed
+reference. The purification characterization of fidelity and the
+trace distance bound on infidelity yield a recovery isometry on the
+receiver, with an ancilla if needed. This proves the entanglement
+claim.
+\end{proof}
+
+\begin{theorem}[Qubit input]\label{t:qubit}
+For a channel $\mathcal N$ with a qubit input and a prescribed input
+state $\xi$, any positive rate below
+$I_c(\xi,\mathcal N)=S(\mathcal N(\xi))-S(\mathcal N^c(\xi))$
+is achieved by~\eqref{e:enc} with two nested Reed--Muller matrices
+and entanglement infidelity $\mathcal E_m$. Here $\mathcal N^c$
+is the complementary channel. For $\xi=I/2$ these are CSS codes.
+\end{theorem}
+\begin{proof}
+Label eigenvectors of $\xi$ by the bit $X$ with the eigenvalue
+law. Conditioned on $X$, the joint state of receiver and environment
+is pure. Thus $I_c=H(X|E)-H(X|B)$. Take the rows of $F$ up to a
+rate just above $H(X|B)$ and extend them with rows $J$ up to a rate
+just below $H(X|E)$, with fixed positive margins. Theorem~\ref{t:source}
+and Corollary~\ref{c:reconcile} give both hypotheses of
+Lemma~\ref{l:coherent}. Positive coherent information implies full
+input support and row independence gives every label. The margins
+can realize any stated limiting rate. For uniform input,
+\eqref{e:enc} is the uniform signed superposition on each coset of
+$\ker(F,J)$ in one translate of $\ker F$. Its $Z$ checks have rows
+from $F$ and its $X$ checks have vectors from $\ker(F,J)$, with signs
+specified by $f,u$.
+\end{proof}
+
+\section{Several binary levels}\label{s:chain}
+In higher dimension, a binary label of an eigenvector can have
+some levels where the receiver needs more check bits than can be
+extracted privately. We show explicitly how to pay for these levels
+using other blocks. This also specifies where a general coding
+theorem enters the construction.
+
+\begin{theorem}\label{t:general}
+Let $\xi$ be an input state for a finite-dimensional memoryless
+channel with $I_c>0$. For every $0<R<I_c$ there are unassisted
+codes of rate at least $R$ for large $m$ with entanglement infidelity
+$\mathcal E_m$. Their label constraints consist of binary
+Reed--Muller transforms on a fixed number of length $2^m$ blocks,
+row selections and pairwise additions of check bits across successive
+blocks. Amplitudes are given by~\eqref{e:enc}. Initialization may
+use a fixed pair of orthogonal inputs to a fixed tensor power of
+the channel, on an arbitrarily small fraction of the channel uses.
+\end{theorem}
+\begin{proof}
+Represent the eigenvector index by $h$ bits $X_1,\dots,X_h$ and
+consider a block of $N$ independent indices. At level $i$ choose
+two initial row segments $F_i,D_i$ of the same Reed--Muller
+transform. The respective rates approach
+\[
+ \min\{1,H(X_i|BX_{<i})+\delta\},\qquad
+ \max\{0,H(X_i|EX_{<i})-\delta\}.
+\]
+At the upper endpoint take all rows of the invertible transform
+and recover the bits by inversion. At zero use the empty segment.
+Given all $F_i$ values, the receiver recovers all indices with
+error $\mathcal E_m$. To see this, implement the level measurements
+coherently, controlled by the earlier decoded bits. Compare with
+the vector appending the true label at each step in a purification
+with a classical label copy in an inaccessible register. The norm
+increment on the ideal previous vector is at most the square root
+of twice the level error by the argument of Lemma~\ref{l:coherent}.
+The triangle inequality over fixed $h$ bounds the total disturbance.
+On the environment side the concatenation of $D_i$ values is within
+$\mathcal E_m$ of uniform independent of $E^N$. Replace the last
+level first using Theorem~\ref{t:source} conditioned on all earlier
+bits, then compute their row values and repeat in reverse order.
+
+Separate the row values into the common part $C$, the $F$-only
+part $A$ of length $q$ and the $D$-only part $S$ of length $p$.
+Here $F,D$ refer to the lists across levels. By the chain rule
+\[
+ (p-q)/N\ge I_c-2h\delta-o(1).
+\]
+Choose $\delta$ small so this exceeds $R$ with a fixed margin.
+If $q=0$ use $C$ as decoder information and $S$ as label.
+Otherwise write $S=(K,J')$ with $|K|=q$.
+
+We first require a block providing $q$ private bits $K_0$ in addition
+to its own decoder information $F_0$. For this step alone one may
+invoke the ordinary direct quantum coding theorem~\cite{Dev}.
+Positive coherent information gives a fixed finite inner isometry
+of one qubit whose maximally mixed input has positive coherent
+information after transmission. Indeed take a sufficiently accurate
+isometric entanglement transmission code on a register of qubits,
+retaining one logical
+qubit and fixing the other logical inputs in a suitable basis state.
+Averaging the fixed inputs gives the original reduced entanglement
+test on that qubit with success at least the full fidelity. Some
+choice succeeds at least as well. Entropy continuity on the recovered
+qubit and data processing before recovery give positivity.
+Apply the two syndrome choices of Theorem~\ref{t:qubit} to this
+binary inner alphabet, before fixing any syndromes, on enough
+independent length-$N$ blocks. A fixed number suffices since $q\le hN$.
+The resulting $K_0$ is uniform up to $\mathcal E_m$ jointly with
+$F_0$ and independent of the corresponding environment up to this
+error. The receiver can reconstruct the initialization indices
+given $F_0$.
+
+Use $L$ independent ordinary blocks and form the decoder information
+and message functions
+\[
+ \mathcal F=(F_0,(C_i,A_i+K_{i-1})_{i=1}^L),\qquad
+ \mathcal J=(J'_i)_{i=1}^L ,
+\]
+where the subscript now denotes a block. Given $\mathcal F$ the
+receiver first reconstructs the initialization indices, then proceeds
+in order, subtracting the previous $K$ to get $A_i$. Measurements
+on different blocks act on separate systems, so a union bound on
+the first error gives $\mathcal E_m$ for fixed $L$.
+
+For secrecy, replace $K_0$ by independent uniform bits jointly with
+the previous decoder information and environment. Adding it to
+$A_1$ and forgetting it gives a uniform string independent of the
+entire first block, even when $A_1$ is correlated with $S_1$.
+Now replace $(C_1,K_1,J'_1)$ by independent uniform bits relative to
+that block's environment. Continue in this order. At each step the
+old mask has disappeared before the next replacement, so no
+independence of $S_i$ from $A_i$ is required. Contractivity and the
+triangle inequality bound total trace defect by $\mathcal E_m$.
+Apply Lemma~\ref{l:coherent} to all input indices at once. No
+classical information has to be sent separately since $\mathcal F$
+is fixed in the code. With initialization cost at most $c_0N$ uses,
+rate is at least $(L(p-q)-1)/((L+c_0)N)$. Choose a sufficiently
+large fixed $L$ to obtain the stated rate and initialization fraction.
+\end{proof}
+
+Applying Theorem~\ref{t:general} to an arbitrary fixed tensor power
+and its chosen input gives every rate below regularized coherent
+information, by first choosing the tensor power and dividing the
+rate by its size. The auxiliary inner code above is an existence
+input from the direct theorem. This last consequence describes
+the allowed outer transforms. It gives no finite bound on the
+tensor power needed to approximate quantum capacity.
+
+\begin{thebibliography}{99}
+\small\raggedright
+\bibitem{AS} E. Abbe and C. Sandon. A proof that Reed--Muller codes
+achieve Shannon capacity on symmetric channels. \ax{2304.02509}.
+\bibitem{AASU} D. Abdelhadi, C. Sandon, E. Abbe and R. Urbanke.
+Reed--Muller codes for quantum Pauli and multiple access channels.
+\ax{2506.08651}.
+\bibitem{BK} H. Barnum and E. Knill. Reversing quantum dynamics with
+near-optimal quantum and classical fidelity. \ax{quant-ph/0004088}.
+\bibitem{Dev} I. Devetak. The private classical capacity and quantum
+capacity of a quantum channel. \ax{quant-ph/0304127}.
+\bibitem{KLP} T. Kaufman, S. Lovett and E. Porat.
+\href{https://doi.org/10.1109/TIT.2012.2184841}{Weight distribution and
+list-decoding size of Reed--Muller codes}. IEEE Trans. Inf. Theory, 2012.
+\bibitem{MP} A. Mandal and H. D. Pfister. Reed--Muller codes on CQ channels
+via a new correlation bound for quantum observables. \ax{2502.03785v3}.
+\bibitem{RP} G. Reeves and H. D. Pfister. Reed--Muller codes on BMS
+channels achieve vanishing bit-error probability for all rates below
+capacity. \ax{2110.14631}.
+\bibitem{Renes} J. M. Renes. Duality of channels and codes. \ax{1701.05583}.
+\bibitem{RR} J. M. Renes and R. Renner. Noisy channel coding via privacy
+amplification and information reconciliation. \ax{1012.4814}.
+\bibitem{Reng} N. Rengaswamy and H. D. Pfister. A semiclassical proof of
+duality between the classical BSC and the quantum PSC. \ax{2103.09225}.
+\bibitem{SS} O. Sberlo and A. Shpilka. On the performance of Reed--Muller
+codes with respect to random errors and erasures. \ax{1811.12447}.
+\bibitem{Z} G. Zyskind. Reed--Muller hashing achieves the Shannon
+rate for Bernoulli sources. \href{https://hexagonmath.org/2612.09654v1}{Hexagon 2612.09654v1}, 2026.
+\end{thebibliography}
+
+\appendix
+\section{Scope of formal verification}\label{sec:check}
+The file \code{checks/Block.lean} uses Lean 4.36.0 with Mathlib's
+finite Cauchy--Schwarz inequality, matrix trace and conjugate
+transpose identities and algebraic tactics. In namespace \code{Block},
+\code{weighted\_trace}, \code{ordered\_fourth} and \code{centered}
+check the matrix identities in Lemma~\ref{l:low} over commutative
+star rings. The first uses self-adjoint weights with the indicated
+inverse identity, the second self-adjoint weights and the third the
+inverse identity and a vanishing weighted trace.
+
+\code{fourth\_step} proves the scalar inequality over the reals and
+\code{fourth\_tensor} the induction step for finite nonnegative
+weights given both smaller bounds. \code{mass} uses the two scalar
+inequalities and a nonnegative square root of the risk.
+\code{contract} iterates a nonnegative sequence bound assuming a
+common nonnegative upper bound on the multipliers.
+\code{grouping} distributes fixed matrix factors over a finite sum.
+The operator inequalities, support estimates, information theory,
+code properties, asymptotics and quantum transmission results rely
+on the written proofs. Numerical tests on small systems are separate
+from these formal checks.
+\end{document}

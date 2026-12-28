@@ -4,6 +4,12 @@
 
 ## 2026
 
+### Reed–Muller Codes for Block Decoding and Privacy Amplification with Quantum Side Information
+
+[Paper](2026/reed-muller-quantum/main.pdf) · [LaTeX](2026/reed-muller-quantum/main.tex) · [Proofs and checks](2026/reed-muller-quantum/)
+
+At every fixed rate below capacity, Reed–Muller codes have **vanishing maximum block error** on finite-dimensional symmetric binary-input classical–quantum channels, including channels with mixed outputs. The same family of matrices extracts private bits up to the conditional entropy rate for i.i.d. binary data with quantum side information. The decoder uses a collective measurement.
+
 ### Reed–Muller Hashing Achieves the Shannon Rate for Bernoulli Sources
 
 [Paper](2026/reed-muller-extraction/main.pdf) · [LaTeX](2026/reed-muller-extraction/main.tex) · [Lean proofs and checks](2026/reed-muller-extraction/Verification.md)
