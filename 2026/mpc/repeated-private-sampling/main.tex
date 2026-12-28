@@ -1,0 +1,732 @@
+% Single-file source. Compile twice with pdfLaTeX, or run Tectonic.
+\documentclass[11pt,letterpaper]{article}
+\usepackage[letterpaper,margin=1.02in,top=.92in,bottom=.98in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,amsthm,microtype}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Arbitrary Repetition Thresholds for Perfectly Private Sampling},
+  pdfauthor={Guy Zyskind},pdfsubject={Private computation and probability}}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newcommand{\F}{\mathbb F}
+\newcommand{\E}{\mathbb E}
+\newcommand{\Prob}{\mathbb P}
+\newcommand{\RM}{\operatorname{RM}}
+\newcommand{\wt}{\operatorname{wt}}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\KL}{D}
+\newcommand{\norm}[1]{\lVert #1\rVert}
+\newcommand{\pa}[1]{\par\medskip\noindent\textbf{#1.}\enspace}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\ax}[1]{\href{https://arxiv.org/abs/#1}{arXiv:#1}}
+\setlength{\emergencystretch}{2em}
+\clubpenalty=9000
+\widowpenalty=9000
+\raggedbottom
+\numberwithin{equation}{section}
+\newcommand{\Law}{\mathcal L}
+\newcommand{\mass}{\operatorname{mass}}
+\newcommand{\C}{\mathcal C}
+\newcommand{\one}{\mathbf 1}
+\newcommand{\TV}{\operatorname{TV}}
+\title{\bfseries\fontsize{17}{20}\selectfont Arbitrary Repetition Thresholds\\for Perfectly Private Sampling}
+\author{Guy Zyskind\\[-1pt]\normalsize University of Miami\\[-1pt]
+\normalsize\href{mailto:guyzyskind@miami.edu}{\texttt{guyzyskind@miami.edu}}}
+\date{}
+\IfFileExists{lmmi5.pfb}{}{\DeclareMathSizes{10}{10}{7}{6}\DeclareMathSizes{10.95}{10.95}{8}{6}\DeclareMathSizes{9}{9}{7}{6}}
+\DeclareMathSizes{17}{14}{10.95}{9}
+\begin{document}
+\pagenumbering{roman}
+\maketitle
+\thispagestyle{plain}
+\vspace{0.25em}
+\begingroup
+\renewenvironment{abstract}{\begin{center}\bfseries Abstract\end{center}
+  \begin{list}{}{\setlength{\leftmargin}{1.1em}\setlength{\rightmargin}{1.1em}
+                 \setlength{\listparindent}{1.3em}\setlength{\parsep}{0pt}}
+  \item\relax}{\end{list}}
+\begin{abstract}
+Can two parties privately draw twice from a distribution that they
+cannot privately draw from once? For each integer $r\ge2$ we give a
+strictly positive rational table with two inputs per party and ten
+common answers. On the same input pair, $k$ conditionally independent
+draws admit a perfectly private protocol precisely when $k\ge r$.
+At and above the threshold, six messages and $O(k)$ bits suffice. Below it, even protocols with almost-sure termination
+cannot approach perfect privacy arbitrarily closely. The parties
+have independent private coins, no setup and passive security.
+
+Varying the probability of one input-independent answer already
+realizes every threshold with bounded communication. We construct exact protocols for two and
+three repetitions of a nine-answer table. Each protocol leaves a
+small part of the output law available for completing unfinished
+branches. We show that the critical odds of using the nine-answer
+table decrease strictly with the number of draws and are of order
+$1/k$. A second construction gives explicit probabilities of bit length
+$O(\log r)$ and constant interaction.
+\end{abstract}
+\endgroup
+\clearpage
+\section*{Statement on AI Use}
+\pdfbookmark[1]{Statement on AI Use}{ai-use}
+The author directed the investigation of whether repeated private
+sampling on the same inputs can be easier than a single draw. He
+asked that the original privacy model be retained, that the argument
+be generalized where possible, and that the proofs be tested against
+alternative protocols.
+
+OpenAI's Codex (GPT-6) found the nine-answer table and the two
+speaking-order decompositions. It developed the argument for
+arbitrary thresholds, the completion of a truncated protocol and
+the quantitative estimates. It developed the six-message formula and wrote the manuscript, rational
+arithmetic tests and Lean certificates. Separate model passes
+reviewed the arguments. Appendix~\ref{a:check} describes the formal
+coverage.
+
+\clearpage
+\pagenumbering{arabic}
+\section{Introduction}
+Alice and Bob want to roll a die whose law depends on their two
+private inputs. Both see every roll. Each party must learn only what
+its input and the rolls reveal. If they can roll twice independently
+on the same inputs, can they roll once? Running the protocol and
+discarding the second roll leaves that roll in both parties' views.
+We show that this distinction can force an arbitrarily large
+minimum number of rolls.
+
+For a common-output table $G$, let $G^{[k]}$ denote the law
+$\prod_{i=1}^k G(z_i|a,b)$ of the ordered tuple conditional on a
+single input pair $(a,b)$. A protocol uses independent private
+randomness, discrete messages and no setup. Both parties follow
+the protocol. Perfect privacy means that each party's view, including
+its private tape and the transcript, can be simulated from its own
+input and the common output, jointly with that output for every
+input pair. Local rational coins can be sampled from independent
+fair bits almost surely. Bounded communication refers to transmitted
+bits on every branch, with no information conveyed by timing.
+
+\begin{theorem}\label{t:main}
+For every integer $r\ge2$ one can compute a strictly positive rational
+table $G$ on two binary inputs with ten common answers such that
+\begin{enumerate}
+\item for $1\le k<r$, $G^{[k]}$ has no perfectly private protocol
+terminating almost surely on all inputs, even with unbounded cost,
+\item for $k\ge r$, $G^{[k]}$ has a perfectly private protocol with
+at most six messages, $O(k)$ bits and rational transitions.
+\end{enumerate}
+For every fixed $k<r$ the infimum statistical simulation error is
+positive. For $r=2$ nine answers suffice.
+\end{theorem}
+
+The geometry of private randomized computation in
+\cite{DP,BKMN,Grid} tracks how one party at a time changes the
+two input posteriors, as in the bi-martingales of~\cite{AH}.
+The distinction between a deterministic bound and eventual
+termination is important in this setting~\cite{Und}. Statistical
+and perfect privacy can also differ on larger input alphabets
+\cite{Stat}. Here the privacy requirement stays fixed and the
+terminal experiment changes with $k$.
+
+First, a finite grid describes eventual
+feasibility for binary inputs. Second, a one-draw obstruction
+disappears for two and three draws by assigning different parts of
+the target law to different speaking orders. Finally, dilution by
+a neutral answer introduces a scalar parameter. Comparing consecutive
+binomial mixtures separates every two successive thresholds. An
+explicit completion argument upgrades the positive results to
+bounded communication. Section~\ref{s:explicit} then gives the
+six-message formula by adjusting five entries of the original table.
+
+\section{Posterior laws for two binary inputs}\label{s:grid}
+Use independent uniform inputs $a,b\in\{-1,1\}$. The tables we need
+have the form
+\begin{equation}\label{e:table}
+ G(z|a,b)=m_z(1+a x_z)(1+b y_z),\qquad
+ m_z>0,\quad |x_z|,|y_z|<1 .
+\end{equation}
+Thus $m_z$ is the prior output mass and $(x_z,y_z)$ the posterior
+means. Normalization on the four inputs says that these masses sum
+to one and that $x,y,xy$ all have mean zero. Conversely these
+identities suffice. We call $\mu=\sum_z m_z\delta_{(x_z,y_z)}$
+the posterior law. Labels with coincident posteriors can be split
+at the end in proportion to their prior masses.
+
+At any fixed transcript prefix, the two records consisting of input
+and private tape remain independent. The consistency event factors
+into a condition on each record. An Alice message therefore changes
+only $x$ and preserves it in expectation. A Bob message does the
+same for $y$. We call these moves splits. Conversely an Alice split
+from $x$ to $x_i$ with prior probabilities $p_i$ can be sent with
+probabilities
+\[
+                 p_i(1+a x_i)/(1+a x)
+\]
+on input $a$. The Bob formula is identical with the other coordinate.
+These formulas apply at interior points, which suffice here. They
+telescope to~\eqref{e:table} on every path. At a given label the
+conditional path law is independent of both inputs. A simulator
+draws this path, then the party's private tape conditional on its
+own input and consistency with the path. This gives the complete
+view since the two tape constraints factor.
+
+For necessity append the common answer as one final Alice message.
+Perfect privacy makes the conditional transcript law given the
+answer a function of Alice's input and the answer, and also a
+function of Bob's input and the answer. Full support makes it
+independent of both inputs. The terminal posterior is therefore
+exactly the point assigned to the answer.
+
+\begin{lemma}[Finite grid criterion]\label{l:grid}
+For a finitely supported nonnegative measure $\mu$ on interior points of
+$[-1,1]^2$, of mass $M$, let $\mu\in\C$ mean that splits from mass
+$M$ at $o=(0,0)$ can produce $\mu$ with almost-sure termination.
+Include the zero measure. On the rectangular grid of all coordinates
+in the support together with zero, this is equivalent to
+\begin{equation}\label{e:test}
+ \sum_v\mu(v)\phi(v)\ge M\phi(o)
+ \quad\text{for every separately convex grid function }\phi .
+\end{equation}
+In particular the cone on a fixed grid is closed and polyhedral.
+Rational measures in it admit rational protocols of finite expected
+communication.
+\end{lemma}
+\begin{proof}
+Discrete convexity means nondecreasing successive slopes along
+each grid line. Bilinear interpolation is separately convex on the
+rectangle since between grid lines each sequence of slopes is a
+convex combination of nondecreasing sequences. All reached posterior
+points lie in this rectangle by conditional expectation of the
+bounded terminal means. Separate Jensen at each step and bounded
+convergence give~\eqref{e:test}. One may enlarge the grid in this
+test, in particular to include the endpoints $-1,1$.
+
+For each vertex $v$ and each axis on which it has two neighbors,
+write $s$ for the probability on these neighbors with mean $v$.
+The finitely many vectors $s-\delta_v$ define the discrete
+convexity inequalities by pairing with $\phi$. By finite cone
+duality~\eqref{e:test} says
+\[
+             \mu-M\delta_o=\sum_{v,s} f_{v,s}(s-\delta_v),
+             \qquad f_{v,s}\ge0.
+\]
+Define $b_v=\mu(v)+\sum_s f_{v,s}$. This is also initial mass plus
+incoming split mass. At $v$ with $b_v>0$, stop with probability
+$\mu(v)/b_v$ and use split $s$ with probability $f_{v,s}/b_v$,
+announcing the choice with an input-independent message.
+For the substochastic continuation matrix $P$ the row vector $b$
+satisfies $b=M\delta_o+bP$. Hence the cumulative expected visits
+through any finite depth are coordinatewise at most $b$ in units
+of mass. The finite total gives almost-sure termination, and the
+stopped mass is at most $\mu$ at each vertex. Equality follows
+from total mass. A rational feasible flow exists for rational data.
+Any artificial boundary vertices outside the terminal rectangle
+are unreachable by the same conditional expectation argument.
+There are finitely many messages per step, and the uniform input
+average bounds each of the four conditional costs up to a factor
+four.
+\end{proof}
+
+\begin{corollary}\label{c:gap}
+If a table of the form~\eqref{e:table} is infeasible, its statistical
+simulation error is bounded away from zero, even allowing sequences
+of almost surely terminating protocols with vanishing correctness error.
+\end{corollary}
+\begin{proof}
+Compare each party's view jointly with both outputs to the ideal
+outputs and its simulated view in total variation, uniformly over
+input pairs. Suppose both errors tend to zero. Append Alice's output
+to the transcript as above. At each fixed label the real conditional
+transcript laws at any two inputs in one row approach each other
+in variation by Alice's simulation, and likewise in each column by
+Bob's. Conditioning costs a bounded factor because all target
+probabilities are positive and disagreement probability tends to
+zero. Connecting a row and a column shows that the joint law of
+inputs, label and transcript is within $o(1)$ of the target input
+and label law followed by an input-independent transcript kernel
+given the label.
+
+Consequently the expected distance of the terminal means from
+$(x_z,y_z)$ tends to zero. For example the sum over transcripts
+and labels of the absolute signed mass of $a-x_z$ is at most twice
+the $\ell_1$ error in the joint law, since the comparison signed
+masses vanish. The same holds for $b$. Test on a grid enlarged to
+$[-1,1]^2$. The interpolant is Lipschitz, so separate Jensen along
+the real processes gives~\eqref{e:test} in the limit. The lemma
+contradicts infeasibility.
+\end{proof}
+
+For any fixed rational table of this form the test for $k$ draws
+has size polynomial in $k$. Likelihood ratios depend only on the
+counts of the fixed set of labels. Enumerate these count vectors,
+multiply the four likelihoods and the multinomial coefficient to
+obtain the mass and the two posterior means, then solve the rational
+flow problem. There are polynomially many coordinates of polynomial
+bit length. This statement concerns deciding eventual feasibility.
+It does not bound the size of a shortest protocol.
+
+\section{Two speaking orders}
+Let $I=\{-2,-1,2\}$ and set
+\[
+ t_i=\frac{2^i-1}{2^i+1},\qquad
+ P=\frac1{11596}
+ \begin{pmatrix}8&231&1\\231&4185&2730\\1&2730&1479\end{pmatrix}.
+\]
+In the displayed order the biases are $-3/5,-1/3,3/5$. Define the
+nine-answer table $H$ by
+$H(ij|a,b)=P_{ij}(1+a t_i)(1+b t_j)$.
+Direct multiplication gives zero means for $t_i,t_j,t_it_j$
+and total mass one. Write $\mu_k$ for the posterior law of $H^{[k]}$,
+with $\mu_0=\delta_o$. For
+$\Phi(x,y)=(x+1/3)_+(y+1/3)_+$, a separately convex function, we have
+\begin{equation}\label{e:hinge}
+ \int\Phi\,d\mu_1=\frac{1479}{11596}(14/15)^2
+                =\Phi(o)-\frac4{652275}.
+\end{equation}
+This excludes even eventual one-draw protocols.
+
+For $k$ draws write $u=\sum i_l,v=\sum j_l$ for the index sums.
+Likelihood ratios multiply and $(1+t_i)/(1-t_i)=2^i$. Thus the
+posterior means are $(t_u,t_v)$. Let $V_{uv}$ be the prior mass
+of all tuples with these sums. This symmetric matrix has the three
+zero moments in Section~\ref{s:grid}. Suppose
+\begin{equation}\label{e:Q}
+ Q\ge0,\qquad Q+Q^\top=V,\qquad \sum_v Q_{uv}t_v=0\quad(\text{all }u).
+\end{equation}
+The row masses $r_u=\sum_v Q_{uv}$ sum to $1/2$ and satisfy
+$\sum_u r_u t_u=0$ by symmetry and the last equation. With probability
+$1/2$ Alice goes first, sending $u$ with probability
+$2r_u(1+a t_u)$. Bob sends $v$ with probability
+$Q_{uv}(1+b t_v)/r_u$ on reached rows. Otherwise Bob goes first with
+the transposed roles. The last speaker samples a tuple in the cell
+in proportion to its prior mass and sends it. This protocol has the
+required law. The conditional chance of Alice first given the tuple
+is $Q_{uv}/V_{uv}$ independently of the inputs.
+
+\begin{lemma}\label{l:corners}
+For each $k\ge2$ let $c_k$ be uniform on the four points
+$(\pm t_{2k},\pm t_{2k})$ with independent signs. There exists rational
+$\lambda_k>0$ such that $\mu_k-\lambda_k c_k$ is implementable by
+a bounded split tree of mass $1-\lambda_k$.
+\end{lemma}
+\begin{proof}
+First take $k=2,3$. On the nonzero sums put $W_{uv}=V_{uv}t_ut_v$
+and $d_u=-\sum_v W_{uv}$. The demands sum to zero by the mixed
+moment. An antisymmetric flow of net outflow $d_u$ and capacities
+$|W_{uv}|$ exists precisely when every subset $A$ satisfies
+\begin{equation}\label{e:cut}
+ \left|\sum_{u\in A}d_u\right|\le
+                 \sum_{u\in A,v\notin A}|W_{uv}|.
+\end{equation}
+This is the max-flow min-cut theorem with opposite directed edges
+and a source and sink for the positive and negative demands. From
+the net flow $f$ set $Q_{uv}=(V_{uv}+f_{uv}/(t_ut_v))/2$ for nonzero
+indices. Set $Q_{u0}=V_{u0}$ and $Q_{0u}=0$ for $u\ne0$ and
+$Q_{00}=V_{00}/2$, adjoining zero masses if necessary. Net outflow
+is exactly the row identity in~\eqref{e:Q}.
+
+For reproducibility the full cut calculation is given below. Entries
+in the last column are the minimum right side minus left side over
+nonempty proper subsets.
+\[
+\begin{array}{c|c|r|c}
+ k&\text{nonzero sums}&\text{cuts}&\text{minimum slack}\\ \hline
+ 2&-4,-3,-2,1,4&30&129/84042010\\
+ 3&-6,-5,-4,-3,-2,-1,2,3,6&510&24759/761368084343750
+\end{array}
+\]
+The following loops specify an exact arithmetic check. Initialize
+unlisted cells to zero.
+\begin{quote}\small
+For each of the $9^k$ ordered tuples, compute $u,v$ and add
+$\prod_l H(i_l j_l|-1,-1)/((1-t_u)(1-t_v))$ to $V_{uv}$,
+where the denominator divides the whole product.
+For masks $1$ through $2^n-2$ on the $n$ listed indices, let
+$A$ be the selected set. Minimize
+$\sum_{u\in A,v\notin A}|V_{uv}t_ut_v|
+ -|\sum_{u\in A,v}V_{uv}t_ut_v|$.
+\end{quote}
+Both minima are positive. Each corner cell exceeds $10^{-12}$
+(the smallest for $k=3$ is $1/360410927500$). Subtracting
+$10^{-16}c_k$ preserves all three zero moments and changes each
+slack by at most $2\cdot10^{-16}$. Renormalize and use the same
+flow construction. This proves both base cases.
+
+Every $k\ge2$ is a sum of twos and threes. Compose the corresponding
+experiments independently conditional on the inputs. In each block
+use the corner component with its indicated probability and the
+normalized remainder otherwise. These component choices are
+input-independent because both laws have the zero moments. On the
+positive-probability event of choosing corners in every block the
+experiment factors into one experiment per party. Each has symmetric
+posterior law, since flipping its input and all its signs preserves
+the joint law. Its extreme posterior means are $\pm t_{2k}$, both
+with positive mass, by multiplication of likelihood ratios. Split
+each one-dimensional law into this symmetric endpoint pair and
+its centered remainder. Both pieces can be sampled by one split
+after the component choice. Selecting the pair on both sides gives
+a positive multiple of $c_k$ and leaves a bounded implementation of
+the remainder. All choices are rational. Aggregating and refining
+labels with equal posterior means preserves privacy by the path
+calculation in Section~\ref{s:grid}.
+\end{proof}
+
+\section{Completing a protocol in bounded communication}
+Let $c$ be uniform on the four corners of $[-h,h]^2$, $0<h<1$.
+For a finitely supported nonnegative measure $\nu$ in the square let $B\nu$ be the corner
+law obtained by interpolating both coordinates independently to
+the endpoints. At $(x,y)$ the weights are
+$(1\pm x/h)(1\pm y/h)/4$ with the respective signs. These four
+functions span $1,x,y,xy$. Thus $B\nu$ is the unique corner measure
+with those four moments, and $B$ preserves every split.
+
+\begin{lemma}\label{l:repair}
+For any finitely supported nonnegative measure $\nu$ in the square and $e\ge4\mass(\nu)$,
+a bounded tree of mass $e$ produces
+\begin{equation}\label{e:repair}
+                   \nu+e c-B\nu .
+\end{equation}
+If $\mu\in\C$ is supported there, then $\mu+e c$ has a bounded
+tree for every $e>0$. The constructions can be rational for
+rational masses, coordinates, $h$ and $e$.
+\end{lemma}
+\begin{proof}
+For each requested point $(x,y)$ offer Alice a split from zero to
+$x$ or the opposite endpoint. She reaches $x$ with probability
+$h/(h+|x|)$, with certainty at zero. Upon success Bob does the same
+for $y$. A failed trial ends at a corner by splitting any unfinished
+coordinate to the endpoints. The chance $p$ of reaching the requested
+point is at least $1/4$. Allocate it initial mass $\nu(x,y)/p$,
+choosing the trial at the root. Send any unallocated mass to the
+corners. The successful part is exactly $\nu$. Preservation of the
+four moments forces the remaining corner measure to be $ec-B\nu$.
+This proves~\eqref{e:repair} and its nonnegativity.
+
+Take an eventual tree for $\mu$, using the finite grid policy for
+rational data. Stop it at a finite depth so the still unfinished
+mass is at most $e/4$. Write $\nu$ for the terminal submeasure
+that those branches would eventually produce. At the unfinished
+vertices interpolate instead to the corners. This contributes
+$B\nu$ since all four interpolating weights are bounded martingales.
+The resulting finite tree produces $\mu-\nu+B\nu$. Run the first
+construction on the extra root mass $e$ to obtain~\eqref{e:repair}.
+Adding the two trees proves the claim. In the rational case $\nu$
+is $\mu$ less the already stopped measure, hence is computable
+without evaluating an infinite sum.
+\end{proof}
+
+\section{Separating consecutive thresholds}
+For odds $u>0$, use $H$ with probability $u/(1+u)$ and give a new
+neutral answer with the remaining probability. Call the resulting
+ten-answer table $G_u$. The number of nonneutral answers in $k$
+draws is binomial and their locations carry no information about the
+inputs. Its posterior law is
+\[
+           (1+u)^{-k}\sum_{j=0}^k\binom kj u^j\mu_j .
+\]
+The neutral term cancels from every Jensen test. Dividing the
+remaining measure by $ku$ shows that feasibility is equivalent to
+\begin{equation}\label{e:mix}
+ L_k(u)=\mu_1+\sum_{j=2}^k b_{kj}(u)\mu_j\in\C,
+ \qquad b_{kj}(u)=\binom kj u^{j-1}/k .
+\end{equation}
+This is an equivalence for eventual feasibility. When constructing
+bounded protocols we will directly implement the displayed measure
+and add the neutral mass. The components of~\eqref{e:mix} need
+not be revealed. A sample of the aggregate posterior point is
+refined to an ordered tuple in proportion to its prior probability.
+
+\begin{theorem}\label{t:odds}
+Set $u_1=+\infty$. For $k\ge2$ there are effectively computable
+positive algebraic numbers $u_k$ such that eventual feasibility of
+$G_u^{[k]}$ holds exactly for $u\ge u_k$. For $u>u_k$ bounded
+communication suffices. Moreover,
+\[
+        0<u_{k+1}\le(1-1/k)u_k,\qquad
+        (k-1)u_k\longrightarrow c_*\in(0,\infty).
+\]
+\end{theorem}
+\begin{proof}
+Every $\mu_j$ for $j\ge2$ is feasible by Lemma~\ref{l:corners}.
+Thus the feasible set in~\eqref{e:mix} is upward closed. It is
+closed on $[0,\infty)$ by the finite grid criterion on the union
+of all coordinates through $k$. The strict deficit~\eqref{e:hinge}
+excludes a neighborhood of zero. For large $u$ the coefficient
+of $\mu_2$ suffices to supply four units of $c_2$ while leaving
+a feasible remainder. Since $B\mu_1=c_2$ in this square,
+Lemma~\ref{l:repair} implements $\mu_1+3c_2$ with four units of
+root mass. This proves finiteness. The finitely generated rational
+cone can be expressed by rational linear inequalities by elimination.
+Substitution gives univariate polynomial inequalities, proving the
+algebraicity and effectiveness assertion.
+
+At $u>u_k$, subtract $L_k(u_k)$ from $L_k(u)$. The difference
+is a positive combination of feasible powers, with strictly positive
+coefficient of $\mu_k$. By Lemma~\ref{l:corners} it supplies a
+positive multiple of $c_k$ in addition to a feasible remainder.
+All points lie in $[-t_{2k},t_{2k}]^2$. Lemma~\ref{l:repair} now
+gives a bounded tree. For rational $u$, a rational feasible point
+strictly between $u_k$ and $u$ can be used instead of $u_k$.
+
+For $2\le j\le k$ put $u'=u(1-1/k)$. Bernoulli's inequality gives
+\[
+ \frac{b_{k+1,j}(u')}{b_{kj}(u)}
+     =\frac{k}{k+1-j}(1-1/k)^{j-1}\ge1 .
+\]
+The extra term is feasible as well, giving
+$u_{k+1}\le(1-1/k)u_k$. Thus $(k-1)u_k$ is nonincreasing.
+To bound it away from zero, let $d=4/652275$ and
+$M=\max_{[-1,1]^2}\Phi$. At feasibility~\eqref{e:hinge} forces
+\[
+ d\le M\sum_{j=2}^k b_{kj}(u)
+   \le M\sum_{j=2}^\infty (ku)^{j-1}/j! .
+\]
+The right side tends to zero as $ku$ tends to zero. This proves
+the claimed positive limit.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{t:main} with a finite communication bound]
+Choose rational $u_r<u<u_{r-1}$ and take $G_u$. Theorem~\ref{t:odds}
+and Corollary~\ref{c:gap} prove the feasibility assertions. The uniform six-message bound follows in Section~\ref{s:explicit}. For $r=2$ one may
+use $H$ directly by~\eqref{e:hinge} and Lemma~\ref{l:corners}.
+\end{proof}
+
+Polynomial elimination is unnecessary to select a rational table.
+When $r>2$, bisect the feasibility test for $r$ draws until an
+infeasible $l$ and feasible $h$ satisfy $h<l(r-1)/(r-2)$. Take
+any rational $u$ strictly between those two bounds. The ratio
+inequality gives $u<u_{r-1}$. This procedure uses only rational
+linear programs.
+
+
+\section{Explicit tables with six messages}\label{s:explicit}
+We now bound communication uniformly in the threshold. The preceding
+single-parameter argument establishes strict monotonicity for a fixed
+nonneutral table. Here a small additional change to its weights
+yields explicit probabilities with a short protocol.
+
+\begin{theorem}\label{t:explicit}
+The ten-answer table in Theorem~\ref{t:main} can be specified by
+rational numbers of bit length $O(\log r)$. For every $k\ge r$
+at most six alternating messages and $O(k)$ bits suffice, with
+absolute constants. Any prefix-free binary protocol requires at least
+$\lceil k\log 10\rceil$ bits in the worst case.
+\end{theorem}
+
+\subsection{Four finite experiments}
+Put $d=4/652275$, $P_1=P$ and, in the index order $-2,-1,2$,
+let $v=(7,-9,2)$ and
+\[
+ (P_0)_{ij}=P_{ij}+
+       \frac{v_i\one_{\{j=2\}}+v_j\one_{\{i=2\}}}{49\cdot11596}.
+\]
+The correction preserves normalization and all three zero moments
+since $\sum v_i=\sum v_i t_i=0$. All entries remain positive.
+Write $H_b$ for the table using $P_b$ in place of $P$. For a
+binary string $b$ let $V_b$ be the posterior law of independent
+conditional draws from the corresponding tables, using index sums
+as before. In particular $V_1=\mu_1$ and $V_{11}=\mu_2$. Write
+$\Delta(V)=\int\Phi\,dV-\Phi(o)$ for probability laws. By direct
+substitution,
+\[
+ \Delta(V_0)=0,\quad \Delta(V_1)=-d,\quad
+ .09<D_{ij}:=\Delta(V_{ij})<.10\quad (i,j\in\{0,1\}).
+\]
+The two mixed orders give the same posterior measure.
+
+\begin{lemma}\label{l:five}
+The four laws
+\[
+        V_0,\qquad
+        R_{ij}=\frac{D_{ij}V_1+dV_{ij}}{D_{ij}+d}
+        \quad (ij=00,01,11)
+\]
+admit an input-independent choice of orientation followed by at
+most five alternating posterior splits. Use $R_{10}=R_{01}$. The mixed law $V_{01}$
+alone admits the two-order protocol of~\eqref{e:Q}.
+\end{lemma}
+\begin{proof}
+For $V_{01}$ the $30$ cuts in~\eqref{e:cut} have minimum slack
+$2493/1470735175$, using $H_0$ and $H_1$ in the product calculation.
+For the other four laws we give a rational certificate, including
+a compact specification of all the linear equations needed to
+reconstruct it. Use grid indices $(-2,-1,0,2)$ for $V_0$ and
+$(-4,-3,-2,-1,0,1,2,4)$ for each $R_{ij}$. Their values are $t_i$.
+Start from a unit point mass at $(0,0)$. In stages $1,3,5$ move
+the first coordinate and in stages $2,4$ the second. In each
+stage with previous law $m$ take
+\[
+ m'=m+\sum_{p} f_p(s_p-\delta_p),
+\]
+where $p$ ranges over the indicated grid cells, $s_p$ is the
+split to the two nearest neighbors in the moving coordinate
+preserving its mean, and $f_p\ge0$. Require $m'\ge0$ at every
+stage, including the last.
+
+Each such transition is one message. To see this, use the
+visit-count construction of Lemma~\ref{l:grid} with initial
+measure $m$ in place of $M\delta_o$, separately for each fixed
+coordinate. It gives an almost surely terminating transition to
+$m'$ changing only the moving coordinate. The conditional mean of
+the final coordinate equals its starting value at each initial
+cell. Thus the speaker can sample the final cell directly by one
+split. The finite chain has rational absorption probabilities
+by solving its linear equations on reachable transient states.
+This use of the flow permits $f_p>m(p)$.
+
+The two masks per stage below specify the allowed cells of $f$
+and of $m'$, respectively. Index the grid in increasing order from
+zero in both directions. For side length $q$ the cell at row $a$,
+column $b$ uses bit $qa+b$ of the hexadecimal integer, counting
+from its least significant bit. All cells outside each indicated
+mask are zero. Indices always refer to the original axes.
+\begin{center}\small
+\begin{tabular}{ccll}
+Law & Stage & Split coefficients & Resulting mass\\ \hline
+$V_0$ &1&\code{0400}&\code{4440}\\
+ &2&\code{4460}&\code{aa90}\\
+ &3&\code{0b30}&\code{b0a3}\\[2pt]
+$R_{ij}$&1&\code{0000001000000000}&\code{0000101010000000}\\
+ &2&\code{0000301038000000}&\code{0000483844000000}\\
+ &3&\code{00006c6c0c080800}&\code{006c241860040808}\\
+ &4&\code{007626003c001e08}&\code{00eb7b184e043514}\\
+ &5&\code{00a7cc4e06020700}&\code{a74cb7944c073217}
+\end{tabular}
+\end{center}
+To check the certificate, substitute the successive expressions
+for $m'$ starting with the unit mass. Set every excluded mass to
+zero at its stage. For the last law $m_*$ append the equalities
+$m_*+m_*^\top=2V$ with $V$ the desired law. Rational elimination
+gives rank $10$ in $10$ unknowns for $V_0$, and $55$ in $55$
+unknowns for each $R_{ij}$. All equations hold, the allowed
+coefficients are strictly positive and the displayed mass supports
+are exact. The smallest positive coefficient exceeds $10^{-12}$
+in each case. The accompanying \code{flows.json} supplies the
+fractions directly. The checker also constructs each one-message
+coupling and verifies its row means and both marginals. Choosing
+the given order or the exchanged order with equal probabilities
+gives exactly $V$.
+\end{proof}
+
+\subsection{The closed formula}
+\begin{proof}[Proof of Theorem~\ref{t:explicit}]
+Set $\lambda=1/r$, $\pi_1=\lambda$, $\pi_0=1-\lambda$, and
+$\bar P=\pi_0P_0+\pi_1P_1$. For the nonneutral answer use
+$\bar P$ with the same biases as previously. Let $\nu_j$ denote
+the posterior law of $j$ nonneutral draws. In particular
+$\nu_1=\pi_0 V_0+\pi_1V_1$ and
+$\nu_2=\sum_{i,j}\pi_i\pi_jV_{ij}$. Use odds
+\begin{equation}\label{e:explicit}
+       D=\sum_{i,j}\pi_i\pi_jD_{ij},\qquad
+       u=\frac{2\lambda d}{(r-1)D}\left(1+\frac1{2r}\right).
+\end{equation}
+Thus the neutral mass is $1/(1+u)$ and the other nine probabilities
+are $u\bar P_{ij}(1+a t_i)(1+b t_j)/(1+u)$. These rational
+expressions have bit length $O(\log r)$.
+
+Each $\nu_j$ for $j\ge2$ can be sampled in parallel in boundedly
+many messages. Choose the binary types independently with law
+$\pi$. Zero types individually use $V_0$. Two or more one types
+can be grouped into pairs and triples as before. If exactly one
+type is one, group it with a zero using $V_{01}$. These independent
+experiments are composed conditionally on the two inputs, so the
+posterior of the resulting tuple has the required index sums.
+In particular we are using the component protocols for the
+corresponding tables, refining equal posteriors if necessary.
+
+For $k\ge r$ the coefficient $a_k=(k-1)u/2$ in~\eqref{e:mix}
+is at least $\lambda d/D$. The first two measures in that
+unnormalized expression satisfy
+\[
+ \nu_1+a_k\nu_2
+ =\pi_0 V_0+
+ \frac{\lambda}{D}\sum_{i,j}\pi_i\pi_j(D_{ij}+d)R_{ij}
+ +(a_k-\lambda d/D)\nu_2 .
+\]
+All terms have nonnegative coefficients. Use Lemma~\ref{l:five},
+add the higher powers and the neutral term and normalize.
+Alice announces all independent choices of components and orders
+in her first message. The only five-split case is a single
+$R_{ij}$, which starts with Alice in message one or Bob in message
+two. In the other cases run all component protocols in parallel,
+likewise starting each at its first scheduled speaker. Conditional
+on earlier choices, independent splits by one speaker combine into
+a single message by the product of the input-conditional kernels.
+The last speaker refines the final posterior to the desired ordered
+tuple within that same message, using the conditional prior masses
+of the full target law. Extra choices and paths reveal nothing
+more by Section~\ref{s:grid}. The number of choices and grid
+moves to encode is $O(k)$ over fixed alphabets, plus a count of
+at most $k$ and the tuple itself. This proves the six-message
+upper bound. Conversely the $10^k$ possible common tuples require
+at least that many terminal transcripts, since agreement forces a
+unique output at each leaf. This proves the bit lower bound.
+
+For $k<r$ use the same hinge as in~\eqref{e:hinge}. In the
+unnormalized expression~\eqref{e:mix} with the new powers, the
+first two terms contribute
+\[
+ -\lambda d+(k-1)uD/2\le-\lambda d/(2r)
+\]
+to the integral of $\Phi-\Phi(o)$. The remaining terms contribute
+at most $2(ku)^2$, since $\Phi<2$ on the square, $ku\le28\lambda d<1$
+by~\eqref{e:explicit} and
+$\sum_{j\ge3}(ku)^{j-1}/j!\le(ku)^2$. As $2\cdot28^2d<1/4$ and
+$\lambda=1/r$, the total is strictly negative. This excludes
+eventual feasibility and Corollary~\ref{c:gap} applies.
+\end{proof}
+
+\begin{thebibliography}{9}
+\small
+\bibitem{AH} R. J. Aumann and S. Hart.
+\href{https://www.ma.huji.ac.il/hart/papers/bi-co.pdf}{Bi-convexity
+and bi-martingales}. Israel J. Math. 54, 159--180, 1986.
+\bibitem{BKMN} S. Basu, H. A. Khorasgani, H. K. Maji and H. H. Nguyen.
+\href{https://www.cs.purdue.edu/homes/hmaji/papers/BKMN22.pdf}{Geometry
+of secure two-party computation}. FOCS, 2022.
+\bibitem{Grid} S. Basu, H. A. Khorasgani, H. K. Maji and H. H. Nguyen.
+Solving polynomial inequalities over spaces of convex sets and
+applications. \ax{2608.07794}, especially Section 3.
+\bibitem{DP} D. Data and M. Prabhakaran.
+\href{https://eprint.iacr.org/2017/692}{Towards characterizing securely
+computable two-party randomized functions}. PKC, 2018.
+\bibitem{Und} G. Zyskind.
+\href{https://hexagonmath.org/2612.03590v2}{Undecidability of private
+randomized two-party computation}. Hexagon 2612.03590v2, 2026.
+\bibitem{Stat} G. Zyskind.
+\href{https://hexagonmath.org/2612.03926v2}{Statistical and perfect
+privacy in two-party sampling}. Hexagon 2612.03926v2, 2026.
+\end{thebibliography}
+
+\appendix
+\section{Scope of formal verification}\label{a:check}
+The file \code{checks/Draws.lean} imports Lean 4.36.0's standard
+library. In namespace \code{PrivateDraws}, \code{normalized} checks
+the four input sums and \code{one\_draw} the positive integer
+deficit $16$ before division by $225\cdot11596$.
+\code{two\_draws} and \code{three\_draws} use kernel reduction on
+explicit nonnegative integer matrices. For $d_-(i)=2^{(-i)_+}$,
+$d_+(i)=2^{i_+}$ and $D=225\cdot11596$, their entries $q_{uv}$
+encode order masses $q_{uv}d_a(u)d_b(v)/(sD^k)$ on inputs $a,b$,
+where $s=7,217$ respectively. They verify the aggregate and transpose
+identity at $(-1,-1)$, total mass, row independence from the second
+input and the first speaker's mass at both inputs. The theorem
+\code{blocks} gives the decomposition into twos and threes for
+integers at least two.
+
+The companion file \code{checks/Threshold.lean} also imports only
+the standard library. Theorems \code{Threshold.law0},
+\code{Threshold.law00}, \code{Threshold.law01} and
+\code{Threshold.law11} check the supplied integer couplings for
+$V_0,R_{00},R_{01},R_{11}$. At each of three or five steps they
+check grid bounds, the unchanged coordinate, flow conservation
+and the local mean identity for $765(1+t_i)$. The last equality
+averages the two orientations against a stored integer target.
+The script \code{emit\_threshold.py} checks those targets against
+the rational formulas and the couplings against the four flows.
+This identification is outside Lean.
+
+The likelihood-ratio extension to all inputs, private simulation,
+grid equivalence, corner reserve, bounded completion and threshold
+theorems use the written proofs. The cut enumeration and all four stage certificates in Section~\ref{s:explicit}
+are checked separately over rational numbers with Python.
+\end{document}

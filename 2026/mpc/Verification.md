@@ -11,6 +11,12 @@ The following papers each contain an independent Lean project with pinned depend
 | [Deciding Statistical Security in Bounded-Round Two-Party Computation](statistical-rounds/) | [Compression, optimal error, simulation and the polynomial encoding](statistical-rounds/Verification.md) |
 | [Rational Probabilities and the Communication Cost of Private Sampling](rational-private-sampling/) | [Exact cost, rank reduction, privacy and the bounded polynomial transformation](rational-private-sampling/Verification.md) |
 
+## Partial Lean proofs for private sampling and fairness
+
+Each paper’s appendix gives the hypotheses and names of the checked statements. The linked directories give the commands to reproduce the checks.
+
+- [Arbitrary Repetition Thresholds for Perfectly Private Sampling](repeated-private-sampling/) — Nine Lean declarations cover the algebra and the four integer coupling certificates. The proof of privacy and the threshold argument are in the paper.
+
 ## Fourth MPC release
 
 Lean now proves that every monotone access structure rejecting the empty set admits perfect one-bit sharing with at most $(9/7)^n 2^{o(n)}$ total bits. The proof constructs the individual shares and bounds their total length. For random Boolean tables it also derives the bit OT lower bound from local protocol actions, correctness and passive privacy. For growing two-party tables it proves the matrix criterion and release estimates and identifies the hypotheses needed for computational security.
