@@ -1,0 +1,4 @@
+(2, 2, 2) [('fails cut', 32), ('fails slice', 88), ('passes', 136)]
+Exact coefficient checks [('active count 0', 136), ('recovery columns', 1632), ('stopping coefficients', 19584)]
+majority passes
+gated xor fails slice

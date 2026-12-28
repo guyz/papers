@@ -1,0 +1,2 @@
+(3, 2, 2) [('fails cut', 668), ('fails slice', 876), ('passes', 2552)]
+Exact coefficient checks [('active count 0', 2384), ('active count 1', 168), ('forced zero', 672), ('nonzero D', 3840), ('nonzero S', 1008), ('recovery columns', 35728), ('stopping coefficients', 485952)]

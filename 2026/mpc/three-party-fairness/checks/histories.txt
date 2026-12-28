@@ -1,0 +1,7 @@
+feasible distributions 8688
+joint history 1 144
+joint history 2 576
+joint history 3 1088
+joint history 4 1088
+nonzero signed coordinate 224
+positive committed coordinate 224

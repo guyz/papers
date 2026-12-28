@@ -1,0 +1,6 @@
+Eligible (0, 1) [('fails cut', 24), ('fails slice', 40), ('passes', 192)]
+Exact coefficient checks [('active count 0', 192), ('nonzero D', 96), ('recovery columns', 1536), ('stopping coefficients', 18432)]
+Eligible (0, 2) [('fails cut', 24), ('fails slice', 40), ('passes', 192)]
+Exact coefficient checks [('active count 0', 192), ('nonzero D', 96), ('recovery columns', 1536), ('stopping coefficients', 18432)]
+Eligible (1, 2) [('fails cut', 24), ('fails slice', 40), ('passes', 192)]
+Exact coefficient checks [('active count 0', 192), ('nonzero D', 96), ('recovery columns', 1536), ('stopping coefficients', 18432)]

@@ -1,0 +1,7 @@
+Upper bound on absolute perturbation density 1294336/5232645
+admissible families 121
+equal-set mixtures 352
+nonempty identified sets 686
+nonzero incoming entries 1024
+nonzero projected rows 72
+proper-subset entries 7424

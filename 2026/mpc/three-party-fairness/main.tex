@@ -1,0 +1,662 @@
+% Compile with Tectonic, or two runs of pdfLaTeX.
+\documentclass[11pt,letterpaper]{article}
+\usepackage[letterpaper,margin=1.02in,top=.92in,bottom=.98in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,amsthm,microtype,booktabs}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Complete Fairness for Three Parties and at the Half-Corruption Threshold},
+  pdfauthor={Guy Zyskind},pdfsubject={Secure multiparty computation}}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newcommand{\E}{\mathbb E}
+\newcommand{\Prob}{\mathbb P}
+\newcommand{\R}{\mathbb R}
+\newcommand{\aff}{\operatorname{aff}}
+\newcommand{\conv}{\operatorname{conv}}
+\newcommand{\lin}{\operatorname{span}}
+\newcommand{\Ber}{\operatorname{Ber}}
+\newcommand{\one}{\mathbf 1}
+\newcommand{\tr}{\mathsf{T}}
+\newcommand{\D}{\mathsf{D}}
+\newcommand{\Q}{\mathsf{Q}}
+\newcommand{\OO}{\mathsf{O}}
+\newcommand{\Z}{\mathsf{Z}}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\pa}[1]{\par\medskip\noindent\textbf{#1.}\enspace}
+\setlength{\emergencystretch}{2em}
+\clubpenalty=9000
+\widowpenalty=9000
+\raggedbottom
+\numberwithin{equation}{section}
+\title{\bfseries\fontsize{17}{20}\selectfont Complete Fairness for Three Parties\\[3pt]and at the Half-Corruption Threshold}
+\author{Guy Zyskind\\[-1pt]\normalsize University of Miami\\[-1pt]
+\normalsize\href{mailto:guyzyskind@miami.edu}{\texttt{guyzyskind@miami.edu}}}
+\date{}
+\IfFileExists{lmmi5.pfb}{}{\DeclareMathSizes{10}{10}{7}{6}\DeclareMathSizes{10.95}{10.95}{8}{6}\DeclareMathSizes{9}{9}{7}{6}}
+\DeclareMathSizes{17}{14}{10.95}{9}
+\begin{document}
+\pagenumbering{roman}
+\maketitle
+\thispagestyle{plain}
+\vspace{0.25em}
+\begingroup
+\renewenvironment{abstract}{\begin{center}\bfseries Abstract\end{center}
+  \begin{list}{}{\setlength{\leftmargin}{1.1em}\setlength{\rightmargin}{1.1em}
+                 \setlength{\listparindent}{1.3em}\setlength{\parsep}{0pt}}
+  \item\relax}{\end{list}}
+\begin{abstract}
+Which computations can three parties perform fairly when any two of them may collude? We give a polynomial-time test for every fixed finite functionality that returns the same random bit to all three parties. In addition to testing all two-group partitions, we fix each party's input in turn and test the resulting matrix against two faces of the original replacement polytopes. A party whose input is fixed in this calculation can cooperate with either of the other parties at a stopping time. The extra tests detect obstructions that every partition misses.
+
+Our protocol prepares correlated recovery procedures for each pair. If one party stops, the remaining pair can finish even if a second party then stops. The criterion extends to every three-party corruption family. With $2t$ parties and at most $t$ corruptions, we characterize fairness for arbitrary finite joint distributions of private outputs. Here the balanced partitions alone suffice. The result extends to any downward-closed corruption family in which two allowed sets covering all parties must be disjoint. Both results allow rational probabilities and static rushing adversaries. Necessity is unconditional in the ordinary communication model. Assuming secure oblivious transfer and broadcast, each positive case admits guaranteed output delivery.
+\end{abstract}
+\endgroup
+\clearpage
+\section*{Statement on AI Use}
+\pdfbookmark[1]{Statement on AI Use}{ai-use}
+The author directed a study of open questions in secure computation. He asked for a classification that would resolve the full three-party problem, then requested the strongest generalizations supported by the arguments and a critical review of the proofs before writing.
+
+Earlier work in this project with OpenAI's GPT-6.3 Astra developed the cut and slice tests and a signed construction for deterministic bits. OpenAI's Codex (GPT-6) developed the extension to random bits, the stopping argument with resampling and the separate construction for private outputs at the half-corruption threshold. It wrote the manuscript, Lean lemmas and exact checks. Separate model runs examined the setup and recovery arguments.
+\clearpage
+\pagenumbering{arabic}
+\section{Introduction}
+Three parties want to compute a common bit. A party that learns the bit may stop sending messages immediately. If two parties collude, the first may stop while the second continues to collect messages and waits for a better opportunity to stop. Which functions can the parties compute with complete fairness against every such coalition?
+
+Consider $f(x,y,z)=z(x\oplus y)$ on bits. Any partition into two groups permits fair computation. For example, the group holding $y,z$ can force zero by taking $z=0$, and the group holding $z$ can do the same. Yet at $z=1$ the two remaining inputs determine an exclusive-or. The third party can help either side decide when to stop. If it could change its input freely in the comparison to the ideal world, it could also change that exclusive-or to zero. One needs to control precisely which changes are possible. We show that the relevant restrictions are faces of two convex polytopes. In this example both faces are the segments with endpoints $(0,1)$ and $(1,0)$, and fairness fails.
+
+We give two classifications. All tables, including the number of parties, are fixed independently of the security parameter. The tests run in polynomial time in the explicit rational table length. The protocols run in polynomial time in the security parameter, with constants depending on the table.
+
+\begin{theorem}[Three parties]\label{th:three}
+Let $f$ specify the rational probability of a common one at each input triple. Fair computation against at most two corruptions requires all cut and slice tests of Section~\ref{sec:tests} to pass. Assuming secure oblivious transfer, passing them suffices for guaranteed output delivery.
+\end{theorem}
+\begin{theorem}[Half the parties]\label{th:half}
+Let $2t$ parties receive outputs drawn jointly from any finite rational table. Fair computation against at most $t$ corruptions requires every balanced two-group table to pass the centered-score test of Section~\ref{sec:half}. Assuming secure oblivious transfer, these tests suffice for guaranteed output delivery.
+\end{theorem}
+
+\pa{Prior work}
+Gordon and Katz~\cite{GK} gave fully secure protocols for three-party majority and multiparty OR. Cohen and Lindell~\cite{CL} studied the role of broadcast in converting fairness to guaranteed delivery. We work with broadcast throughout and construct delivery directly. Asharov, Beimel, Makriyannis and Omri~\cite{ABMO} characterized fair two-party common-bit computation. Their Theorem~5.1 gives the balanced-partition reduction for a deterministic common output and for a randomized common bit. Dachman-Soled~\cite{DS} studied growing numbers of parties and general adversary structures. Our second theorem covers arbitrary joint laws and distinct private outputs. It extends to every fixed downward-closed corruption family in which two allowed sets covering all parties must be disjoint. Only complementary allowed pairs need testing.
+
+For finite two-party functionalities, Alon~\cite{Alon} and Zyskind~\cite{Z} give criteria using scores of each party's input and output. Alon also characterizes a three-party regime with one designated recipient. When all three parties must receive an answer, two honest survivors must agree, and either survivor could instead be conspiring with the excluded party. We use the two-party score argument at cuts and extend it to overlapping coalitions at slices. We give the necessary score arguments here so that neither characterization depends on invoking a two-party classification theorem.
+
+\pa{Proof idea}
+For an honest group, one distribution on replacement inputs must work at every possible honest input. Its output laws therefore form a polytope. At a slice, stopping by a single party gives an equality, while selective stopping by a pair gives a supporting inequality. Comparing a selection rule with its complement turns this inequality into an equality. For a random common bit, the third party's private tape can correlate the two initial stopping outcomes. A second comparison, in which the coalition resamples this tape, removes the correlation.
+
+In the construction each possible first failure selects an earlier pair of private streams. The survivors exchange one opening per step. A hidden time switches the streams from dummy bits to the same answer. We correlate the earlier bit at one recipient with the next bit at the other. This makes the law at a second refusal obtainable by a legal input substitution. The main protocol must also handle a first failure at the instant when two colluding recipients see the true answer. We couple the two levels by adding signed measures whose marginal on the coalition's main releases before recovery is zero. The slice identities put both orientations of each correction in the required spaces. Positivity follows from domination by an ordinary distribution of full support on the modified events.
+
+At the half threshold a first identified failure leaves an honest majority. The remaining issue is that several senders may withhold together, and the remaining corrupt parties can choose which earlier outputs to retain. We give a different construction that handles all these choices at once.
+
+\section{Model and tests}\label{sec:tests}
+The parties have authenticated private channels, authenticated broadcast, independent private randomness and synchronous rounds. Honest outgoing messages in a round are determined before receipt of that round's messages. A static malicious adversary controls an allowed set of parties and can rush after seeing messages to that set and broadcasts. There is no simultaneous exchange primitive. We use a public polynomial time bound in the security parameter $\lambda$. We assume standard computationally secure malicious oblivious transfer (OT) over the communication channels for sufficiency. Necessity concerns protocols over these channels, including protocols that implement OT.
+
+For each adversary one polynomial-time simulator must work across all honest inputs, with arbitrary auxiliary input. Compare the joint distribution of the honest output tuple and adversary output up to computational indistinguishability. We allow nonuniform polynomial-time tests. With no corruptions require correct joint output up to negligible error. In the ideal computation the simulator may submit a joint replacement for the corrupt inputs. The functionality draws the output tuple once, gives the simulator the corrupt coordinates and irrevocably delivers the honest coordinates. Complete fairness also allows a common refusal before any output is learned. Guaranteed output delivery removes this option. We use stand-alone security with auxiliary input and sequential substitution. In particular, the simulator of a subprotocol can output the adversary's entire retained configuration.
+
+For Theorem~\ref{th:three}, let $X_i$ be nonempty finite sets and let $f:X_1\times X_2\times X_3\to[0,1]\cap\mathbb Q$ specify the probability of a common one. For a nonempty proper group $I$ write $X_I=\prod_{i\in I}X_i$ and $-I$ for its complement. All unspecified input averages are uniform. Define
+\[
+ K_I=\conv\{f(\cdot,w):w\in X_{-I}\},\quad
+ W_I=\lin(K_I-K_I),\quad d_I=\E_{w\in X_{-I}} f(\cdot,w).
+\]
+The coordinates are indexed by $X_I$. Thus $K_I$ gives exactly the achievable vectors of honest one-probabilities. The point $d_I$ is in its relative interior. We omit braces for singleton groups.
+
+For a matrix $M$ write $h$ for its mean column and $g$ for the mean of its transposed rows. Both are column vectors. Use the following choices of spaces $T,T'$.
+\begin{itemize}
+\item For a \emph{cut}, take the matrix of $f$ with rows $X_i$ and columns $X_{-i}$. Put $T=W_i$ and $T'=W_{-i}$.
+\item For a \emph{slice}, take distinct $i,j,k$ and fix $x_k=z$. Put $M(x,y)=f(x,y,z)$ in this order of the parties. Let $T$ be the direction space of the smallest face of $K_i$ containing $h$, and $T'$ that of the smallest face of $K_j$ containing $g$. The direction space of a face $H$ is $\lin(H-H)$.
+\end{itemize}
+In both cases the test is
+\begin{equation}\label{eq:test}
+ \boxed{\quad \one-h\in T\quad\text{or}\quad g\in T'.\quad}
+\end{equation}
+To find the smallest face, maximize each coefficient of a convex decomposition of $h$ by linear programming. Collect the columns of the original polytope whose coefficient can be positive. These span the face affinely. Indeed, each such column is on the face, and a relative interior point admits a small positive coefficient on any point of the face. The same computation applies to $g$. This proves the polynomial decision bound.
+
+Let $N=T^\perp,\ N'=(T')^\perp$. Since each column of $M$ occurs with positive weight in $h$, for $p\in N,\ q\in N'$ we have
+\[
+ p^\top M=a_p\one^\top,\qquad Mq=b_q\one,\qquad
+ a_p=p^\top h,\quad b_q=q^\top g.
+\]
+Consequently~\eqref{eq:test} is equivalent to
+\begin{equation}\label{eq:scores}
+ p^\top M q=a_p b_q\qquad(p\in N,\ q\in N').
+\end{equation}
+The difference of the sides is $p^\top(\one-h)b_q$. This also proves invariance under transposition.
+
+\section{Why the tests are necessary}\label{sec:necessity}
+Fix a slice. Use supporting normals $p,q$ of $K_i,K_j$ at $h,g$, oriented so that $p^\top v\le a_p$ on $K_i$ and $q^\top w\le b_q$ on $K_j$. The active inequalities of a rational halfspace description, including both signs of equalities, span $N,N'$, respectively. It suffices to use these finitely many rational pairs. Define
+\[
+ A(x,b)=p_x b-a_p/|X_i|,\qquad B(y,b)=q_y b-b_q/|X_j|
+\]
+for bits $b$. Set both scores to zero on refusal or an invalid output.
+
+Order the parties' outgoing bundles in each round in a fixed order, with empty bundles for terminated parties. On the same independent honest tapes, let $U_s$ be the final output of $i$ if $j$ sends nothing after position $s$ and everyone else continues. Define $V_s$ by exchanging $i,j$. Let $H_i,H_j$ be the outputs of a complete honest execution. Write $\simeq$ for equality up to negligible additive error.
+
+\begin{lemma}\label{lem:prefix}
+For fixed $y,z$, if a coalition of $j,k$ can evaluate a randomized test $C$ at that position before deciding whether to silence $j$, then
+\[
+ \sum_x \E\big[C\{A(x,U_s)-A(x,H_i)\}\big]\simeq0 .
+\]
+This holds also for a uniformly chosen position of a specified sender and its preceding position.
+\end{lemma}
+\begin{proof}
+Stopping $j$ unconditionally gives aggregate score zero up to negligible error. Indeed, for a singleton corruption only $y$ is replaceable and all columns of this slice give zero aggregate score. Refusal contributes zero. For the pair $j,k$, stopping $j$ just when $C$ accepts gives aggregate score at most negligible by support on $K_i$. The complementary rule satisfies the same upper bound. Their sum is the sum of the unconditional stop and honest execution scores, hence negligible. Each score is therefore negligible. Subtract the honest baseline. Bounded rational scores can be tested by affine rescaling into probabilities with negligible rounding error. Random choice of position is an internal coin in the same experiments.
+\end{proof}
+
+At a $j$ bundle, $V_s$ does not change. The coalition $j,k$ can compute it before and after the bundle by running both machines forward with $i$ silent. An earlier $i$ message in the round is available by rushing. Later messages of that round from $i$ are ignored for this computation. The coalition can generate $k$'s messages using its tape. The bundle of $j$ itself is fixed by the earlier rounds. Applying Lemma~\ref{lem:prefix} on both sides with a rescaling of $B(y,V_s)$ and also with the constant test gives zero aggregate expected change of $A(x,U_s)B(y,V_s)$ up to negligible error. Average over $j$ positions, multiply by their polynomial number and sum over $y$. Interchanging $i,j$ gives the same conclusion for $i$ positions. The $k$ positions change neither silent continuation.
+
+\pa{The initial position}
+Here $V_0$ depends only on the tapes of $j,k$ and their inputs. Although $U_0$ and $V_0$ share $k$'s tape, we have
+\[
+ \sum_{x,y}\E[A(x,U_0)B(y,V_0)]\simeq0 .
+\]
+Indeed, for fixed $y,z$, the corrupt pair draws tentative tapes for both parties and applies a rescaling $C$ of $B(y,V_0)$. It always silences $j$. It keeps $k$'s tentative tape on acceptance and replaces it by a fresh one on rejection. The rejection contribution sums to negligible over $x$, since the test is independent of $x$ and the fresh continuation has the unconditional stopping law. The supporting inequality bounds the acceptance contribution from above. Apply the same argument to $1-C$ and use the unconditional stopping equality to obtain the lower bound. Undo the rescaling and sum over $y$.
+
+At completion the honest outputs agree up to negligible error. The square of their common bit equals that bit even for a randomized table. Thus the final aggregate product is $p^\top Mq-a_p b_q$ up to negligible error. The telescoping argument forces this fixed number to vanish. For a cut, group the parties on either side into two machines, simulating internal communication locally. Their initial silent outputs are independent, and the supporting inequalities are affine equalities. The same argument proves the cut test. This establishes necessity in Theorem~\ref{th:three}.
+
+
+\section{From the tests to admissible substitutions}\label{sec:geometry}
+Assume all tests pass. Write $uv$ for a coordinatewise product of vectors, and $\Pi_N$ for orthogonal projection. If $h$ is in the relative interior of a face with direction space $T$, then $h+w\in K_i$ whenever $w\in T$ is sufficiently small. We will need only finitely many such neighborhoods. A point in the polytope specifies one distribution of replacement inputs, obtained by rational linear programming, that works for every honest input.
+
+Fix an order $i,j,k$ of the parties and a value $z$ of $k$'s input as in the slice test. Write $u=M(\cdot,y)$ for a column and $h=\E_y u$ for the mean column. Define
+\[
+ D^{ij}_z=\Pi_N(I-\operatorname{diag} h)M,\qquad
+ G^{ik}(x,z)=\E_y f(x,y,z),\qquad
+ S^{ik}=\Pi_{W_i^\perp}(I-\operatorname{diag} d_i)G^{ik}.
+\]
+Thus $G^{ik}(\cdot,z)=h$. Write $D=D^{ij}_z(\cdot,y)$.
+
+\begin{lemma}\label{lem:projections}
+The forward columns satisfy
+\[
+ D\equiv(\one-h)u\pmod T,\qquad
+ S^{ik}(\cdot,z)\equiv(\one-d_i)h\pmod {W_i}.
+\]
+Every row of $D^{ij}_z$ lies in $T'$ and every row of $S^{ik}$ lies in $W_k$. An entry $D^{ij}_z(x,y)$ can be nonzero only if $0<h(x),g(y)<1$. The analogous condition for $S^{ik}(x,z)$ is $0<d_i(x),d_k(z)<1$.
+\end{lemma}
+\begin{proof}
+The column statements follow by projection. For $q\in N'$ and $p\in N$, the projected test $p^\top D^{ij}_z q$ equals $b_q p^\top(\one-h)=0$. This proves the row assertion. For $S^{ik}$ take $p\in W_i^\perp,q\in W_k^\perp$. These are slice normals for every fixed $y$. The corresponding scalars are always $p^\top d_i$ and $q^\top d_k$ by the global affine equalities. Averaging~\eqref{eq:scores} over $y$ proves the row assertion for $S^{ik}$.
+
+At a coordinate with $h(x)=0$ or $1$, every point of the face takes this value, so the coordinate vector is in $N$. Projection preserves the zero entry of the unprojected product there. A zero column gives zero and a one column gives the projection of $\one-h$, which is zero since that column belongs to the face. Apply the same reasoning to $G^{ik}$ using the global polytope. Its columns lie in $K_i$.
+\end{proof}
+
+We encode a tentative answer by a \emph{virtual bit}. At an input with $d_i(x)\in\{0,1\}$, call the coordinate fixed and interpret either bit as $d_i(x)$. Elsewhere use the bit itself. Write $\tau_i(b)$ for this vector of interpretations, $v_i=\tau_i(1)$, and set
+\[
+ e_i(x)=
+ \begin{cases}
+   1/2 & \text{at a fixed coordinate},\\
+   d_i(x) & \text{otherwise}.
+ \end{cases}
+\]
+An ordinary virtual bit is a Bernoulli draw of mean $e_i(x)$, so it has full support and its interpreted mean is $d_i(x)$. Even if an entire row has the same probability strictly between zero and one, we use its actual probability.
+
+Call $i$ \emph{active} when $v_i-d_i\notin W_i$. This indicates when the protocol must force some auxiliary bits to zero.
+\begin{lemma}\label{lem:active}
+If $i$ is active, then $0\in\aff K_{-i}$ and $0\in\aff K_j$ for both other parties $j$. In every slice involving $i$, the opposite face has zero in its affine hull. In particular, when $j$ is active in the order $i,j,k$, we have $h\in T$ and $G^{ik}(x,z)<1$ at every input.
+\end{lemma}
+\begin{proof}
+Take $p\in W_i^\perp$ with $p^\top(v_i-d_i)\ne0$. Zeroing its fixed coordinates leaves it in $W_i^\perp$ and gives $p^\top(\one-d_i)\ne0$. The cut test forces $d_{-i}\in W_{-i}$, giving the first assertion. Restrict to any fixed value of one of the two remaining inputs to get the second. For any slice with rows $X_i$, the same $p$ is in $N$ and $p^\top(\one-h)=p^\top(\one-d_i)\ne0$. Apply the slice test. Finally if $G^{ik}(x,z)=1$, every element of $K_{-j}$ has a one at this coordinate, contradicting the first assertion for active $j$.
+\end{proof}
+
+\section{Recovery after one party stops}\label{sec:recovery}
+Throughout the construction we first describe which signals become visible, then implement those observations with ordinary communication in Section~\ref{sec:implementation}. No participant is told a hidden clock or a transition decision. We analyze the geometric laws before bounding their tails.
+
+After a failure by $j$, the survivors $i,k$ hold individual initial bits $C_i,C_k$. A \emph{label} for them consists of two streams of bits starting at index one. At step $r$ each sends the opening for the other's bit. If one party fails to open, the other outputs the interpretation of its own bit at $r-1$, using $C$ at index zero. A rushing party can see its own current bit before deciding to withhold. At a public cap both use their last received bit. A label prepared for a pair can be read in full by the two together. A single recipient learns only the bits opened to it, and only if the label is used. The initial bits are separate from the label.
+
+\pa{The ordinary law}
+Start with independent ordinary $C_i,C_k$. Choose a hidden clock $L$ with $\Pr[L=r]=\sigma(1-\sigma)^{r-1}$, where $\sigma>0$ is a small rational constant. At every step $r\ge L$, both bits equal the same draw $F$ of mean $G^{ik}(x,z)$. This draw is independent of all dummy bits and of $L$. Before $L$ the bits are ordinary except for the following pairwise dependencies.
+
+Choose a fair parity. For each $r\ge1$ of that parity with $L>r+1$, couple the bit of $i$ at $r-1$ to the bit of $k$ at $r$ with covariance
+\begin{equation}\label{eq:edge}
+ \frac{2\sigma}{(1-\sigma)^2} S^{ik}(x,z).
+\end{equation}
+Use $S^{ki}$ for the reverse direction. The coupled pairs are disjoint. To impose covariance $c$ on Bernoulli variables, add $c$ to the two equal cells of the product law and subtract it from the other two. All cells remain positive for small enough $\sigma$ by full support. When $C$ is already drawn use the corresponding conditional law. Different labels are independent given their initial bits. A variant forces selected initial bits to zero and omits every edge incident to them. We force an initial bit of $i$ only when $0\in\aff K_i$, which in particular excludes fixed one coordinates.
+
+\pa{What a single corrupt survivor sees}
+Take $i$ honest, and $j,k$ corrupt at effective inputs $y,z$. Conditional on $C_k$ and on the clock and parity, the dummy sequence visible to $k$ has product probabilities at mean $e_k(z)$. Each visible endpoint has a different hidden partner or no partner at all. Marginalizing the hidden partners gives the assertion, including when a forced initial edge has been dropped. In applying this fact, a free $C_i$ must retain its ordinary distribution given the exposure. We verify that condition for each use below.
+
+For $a\in[0,1]$ put $a_1=a,\ a_0=1-a$, also coordinatewise for vectors, and $\eps_b=2b-1$. A simulator for an ordinary label chooses its clock privately. It samples observed dummies, and at $L$ submits a replacement with mean $h$, for example uniform $y$ and the effective $z$. It shows the answer then and repeats it. If $k$ withholds before $L$, the simulator instead submits a replacement close to $d_i$. We now derive the correction. A refusal at $L$ may follow a true signal even though $i$ uses the previous bit. The comparison must combine that event with dummy refusals at the same observation.
+
+\begin{lemma}\label{lem:recovery}
+For an ordinary label, at each observed prefix there is a replacement for a dummy refusal matching the joint probability of that prefix and an honest one. Its mean differs from $d_i$ by $O(\sigma)$ uniformly in the prefix length. For the forced variant the discrepancy remains in $W_i$, with a possible $O(1)$ correction at step one.
+\end{lemma}
+\begin{proof}
+Consider step $r$ and current observation $b$. Histories with $L<r$ already agree, including the previous bit. Divide the real minus simulated mass of an honest one by $\Pr[L\ge r]$ and the preceding observed dummy-string probability. Use $d_i$ as the provisional dummy refusal mean. Write $c=d_i$, except for a forced honest predecessor at $r=1$, when $c=0$. The difference is
+\begin{equation}\label{eq:backup}
+ \sigma h_b(c-b\one)+(1-\sigma)(e_k(z))_b(c-d_i)
+   +\sigma\eps_b S^{ik}(\cdot,z)+I_r .
+\end{equation}
+Omit the forward covariance if $C_i$ is forced at step one. The first term accounts for a current transition and the second for a current dummy. The forward edge has conditional probability $(1-\sigma)^2/2$ from survival and parity, giving the third term by~\eqref{eq:edge}. Interpretation leaves this term unchanged by Lemma~\ref{lem:projections}.
+
+The remaining term comes from the edge into the preceding honest bit. For $r\ge2$, its source is the corrupt bit $a$ at $r-2$, possibly $C_k$. It requires $L>r$ and the opposite parity to the forward edge. Unless omitted at a forced source, its contribution is
+\[
+ I_r=\frac{\sigma}{1-\sigma}
+       (e_k(z))_b\,\frac{\eps_a}{(e_k(z))_a}\,
+       S^{ki}(z,\cdot)^\top .
+\]
+This follows by conditioning the two-cell perturbation on the known $a$. All other observed endpoints have their ordinary marginals. Put $I_r=0$ if the edge is omitted or $r=1$. Thus $I_r\in W_i$ and $\|I_r\|=O(\sigma)$. In particular the incoming edge is absent on a current transition.
+
+For $c=d_i$ the first and third terms sum modulo $W_i$ to zero for $b=1$ and to $\sigma(d_i-h)$ for $b=0$, by Lemma~\ref{lem:projections}. Both belong to $W_i$. For $c=0$ at a forced first step, $d_i,h\in W_i$ and the same membership holds without the forward edge. Divide the discrepancy by the normalized dummy mass $(1-\sigma)(e_k(z))_b$ and add the result to $d_i$. The denominator is uniformly bounded below. For ordinary labels this is feasible by relative interior for small $\sigma$. The larger first correction for a forced label will be used only with a small coefficient in a mixture.
+\end{proof}
+
+In unnormalized form, if the residual vector at a given observation is $R$ and the still uncommitted dummy mass is $p_*$, the simulator uses $d_i+R/p_*$. It computes these vectors for all $x$ from the table, then uses a single distribution of corrupt inputs. It does not need $x$.
+
+\section{The three-party construction}\label{sec:block}
+A stage has a vector $C$ of three individual virtual bits and two labels $P_l(C)$ and $J_l(C)$ for each pair excluding $l$. Both labels start from the same $C$ on that pair. The two releases at a stage are as follows.
+\begin{enumerate}
+\item Jointly release all $P_l(C)$ and all $J_l(C_{\rm prev})$ to their respective pairs. Failure by $j$ invokes $P_j(C_{\rm prev})$.
+\item Release the individual bits of $C$ privately to their respective parties. Failure by $j$ invokes $J_j(C_{\rm prev})$.
+\end{enumerate}
+Thus an invoked label and its predecessors were acquired in completed releases. No honest party relies on data from the failed release. If several parties fail together, choose the least failed index. The other corrupt party, if any, is still free to act in recovery. At the very first stage there is no previous vector or previous $J$ release. Failure in either position there invokes a fresh recovery specified in Section~\ref{sec:implementation}. A coalition learns everything it could read in a release before deciding whether to let it succeed.
+
+Group successive stages into blocks $(A,B)$. Call a label immediate if its clock is one. An ordinary immediate label has independent terminal mean
+\[
+ g_l(x_{-l})=\E_{x_l} f(x_1,x_2,x_3).
+\]
+An immediate label with specified bit $b$ has both streams constantly $b$. Set $E_l=(J_l(A),P_l(B))$. The label $J_l(B)$ is generated in this block and released at the start of the next block.
+
+\pa{Ordinary and transition distributions}
+Under $\OO$, draw independent ordinary $A,B$ and all ordinary labels independently conditional on these vectors. Under $\tr$, force $A=111$ and make all $P_l(A)$ immediate with independent ordinary terminal bits. Draw one common bit $U$ from $\Ber(f(x_1,x_2,x_3))$, independently. From the joint release of $B$ onward, every newly released signal is $U$, including all $E_l$, individual $B$, $J_l(B)$ and every signal of later blocks. Previously released labels keep their earlier values. In particular, $P_l(A)$ is independent of $U$ given the inputs.
+
+\pa{A distribution to subtract}
+Under $\Q$, use the same $A$ and $P_l(A)$ law as under $\tr$. Make all $J_l(A)$ immediate and independently ordinary except that $J_l(A)$ is zero when $l$ is active. Force $B_l=0$ whenever some party other than $l$ is active, and draw the remaining coordinates independently at their ordinary means. Draw the $B$ labels by the recovery rule with the indicated forced initial bits, except that $P_l(B)$ is immediate zero for active $l$. Lemma~\ref{lem:active} justifies each forced initial bit.
+
+\pa{Signed measures}
+For each ordered pair $i,j$ with remaining party $k$, set $A=111,\ B=000$ and make every label immediate. In $\Z^{ij}$ give $P_j(A)$ the signed measure $\delta_1-\delta_0$ and $E_i$ the signed measure $\delta_{11}-\delta_{00}$. Multiply their product by $D^{ij}_z(x,y)$, where the inputs are in the order $i,j,k$. All other labels have independent ordinary terminal bits. Here $\delta_s$ is unit mass at $s$. Each signed measure has total mass zero.
+
+\pa{Sampling a block}
+While there has been no transition, use the transition measure $\alpha\tr$ and the continuation measure
+\begin{equation}\label{eq:measure}
+ \OO-\alpha\Q+\alpha\sum_{i\ne j}\Z^{ij}.
+\end{equation}
+The latter has mass $1-\alpha$. The detailed states in this formula include clocks, bits and parities, with unused parities independent and fair. Immediate labels keep no additional information about their generation. In a continued block start the next block independently by the same rule. With no failure use the interpretation of the last individual bit.
+
+\begin{lemma}\label{lem:domination}
+For sufficiently small fixed $\alpha>0$, the continuation measure is between $\OO/2$ and $3\OO/2$ pointwise, uniformly in the stream length.
+\end{lemma}
+\begin{proof}
+By Lemma~\ref{lem:projections}, a nonzero signed coefficient requires both $g_i$ and $g_j$ strictly between zero and one. Thus all modified immediate outcomes have ordinary support. The same holds for a forced terminal zero by Lemma~\ref{lem:active}. All virtual bits have full support. For fixed $\sigma$ only constantly many initial bits, immediate clocks, terminal draws and edges at the initial bits are changed. The unmodified factors agree, and each modified positive ordinary conditional probability is bounded below by a table-dependent constant. Hence $\Q$ and the absolute signed measures have bounded densities relative to $\OO$. Choose $\alpha$ accordingly.
+\end{proof}
+
+
+\section{Simulation of the three-party releases}\label{sec:main}
+We first consider the signal experiment. Section~\ref{sec:implementation} supplies all messages that implement it. Work at the effective corrupt inputs supplied for the setup. For two corruptions, write $i$ for the honest party and $j$ for the first failed party, with $k$ the other survivor. The simulator need not predict $j$. The main simulation depends only on the set $\{j,k\}$ until a failure occurs.
+
+\subsection{The view before recovery}
+The coalition sees its own individual bits and the labels excluding $i$. For analysis include the clocks of these exposed labels, marginalizing parity, even though the clock is never a field of a message. We do not include the clock of the label invoked in recovery. In every signed term at least one signed factor is hidden. Integrating it out gives zero in the exposed marginal. Under $\OO,\Q$ the exposed laws depend only on $y,z$ because all visible labels use only the two corrupt predecessors and the table averaged over $x$.
+
+In a fresh block the prefix ending just before the joint release of $B$ has equal laws under $\tr$ and $\Q$, hence its overall law is ordinary. The simulator samples it this way. At the joint release of $B$ it selects the transition, before revealing $E_i$, with probability
+\begin{equation}\label{eq:hazard}
+ \frac{\alpha}{e_j(y)e_k(z)\sigma}
+\end{equation}
+if $A_j=A_k=1$ and $P_i(A)$ is immediate, and probability zero otherwise. The numerator and denominator have the same conditional terminal-bit factor, which cancels. Choose $\alpha$ small enough that this is at most one. On transition submit the effective $y,z$ and receive the ideal answer $U$. Show it throughout the new signals. Otherwise sample the rest of the exposed block from the continuation marginal conditional on this prefix. Keep $J_i(B)$ for its release in the next block. A fresh block's prefix is independent of the preceding continued block. On a failure in that prefix its ordinary factor cancels from the calculations below.
+
+A failure strictly after the transition block uses a truthful label with a truthful predecessor. At either $B$ release of the transition block, the coalition may have seen $U$ while the survivors' preceding bits are still $A$. One must match the joint law on the whole exposure, summing over transitions indistinguishable to the coalition. In particular a simulator that has submitted the effective inputs cannot use another ideal call.
+
+\subsection{All positions of the first failure}
+Let $A'$ denote the first stage of the next block. The four positions in Table~\ref{tab:positions} exhaust all failures after the first stage of the protocol. We give masses before normalization by the exposed history. We may fix the adversary's independent coins and retain factors for reaching a history only at the end, since the equalities will hold pointwise in the observations.
+\begin{table}[ht]
+\centering
+\begin{tabular}{llll}
+\toprule
+Failure by $j$ & Invoked label & Surviving signed term & Initial bit in that term\\
+\midrule
+Joint $B$ & $P_j(A)$ & $\Z^{ij}$ & $A_i=1$\\
+Individual $B$ & $J_j(A)$ & $\Z^{ji}$ & $A_i=1$\\
+Joint $A'$ & $P_j(B)$ & $\Z^{ji}$ & $B_i=0$\\
+Individual $A'$ & $J_j(B)$ & none & ---\\
+\bottomrule
+\end{tabular}
+\caption{A signed factor disappears unless it is observed or contributes to the invoked label.}\label{tab:positions}
+\end{table}
+
+For the first row the visible signed factor must be $E_i$, leaving $P_j(A)$ for the invoked label. In the middle rows the visible factor is $P_i(A)$, leaving one component of $E_j$. Summing the other component preserves the signed bit $\delta_1-\delta_0$. Its coefficient vector $\rho$ is a scalar multiple of $D^{ji}_z(y,\cdot)^\top$. The scalar includes $\alpha$ and only exposed or corrupt-input factors. By Lemma~\ref{lem:projections},
+\begin{equation}\label{eq:rho}
+ \rho\in T\subseteq W_i,\qquad \rho(x)=0\ \text{at fixed coordinates}.
+\end{equation}
+
+\pa{Joint release of $B$}
+Let $t$ be $\alpha$ times the probability of the exposed first-stage prefix under $\tr$. Let $\chi_s$ indicate that $E_i$ consists of two immediate labels both equal to $s$. Set
+\[
+ X=\chi_1 u+\chi_0(\one-u).
+\]
+Let $q$ be the probability under $\Q$ of the observed $E_i$ conditional on this first-stage prefix. Quantities multiplied by $t=0$ can be set to zero. Write $o$ for the ordinary mass of the exposure with immediate invoked label, and $m=o-tq$. This is the uncommitted immediate mass, independent of $x$. In particular it is at least $o/2$ by domination. Here and in the following cases omit a branch of zero mass. All changes to the ordinary recovery occur on immediate histories.
+
+The real immediate mass of a one in the invoked label is
+\[
+ mh+tXh+t(\chi_1-\chi_0)D .
+\]
+In the transition part the exposed labels show $U$ while the real $P_j(A)$ is an independent draw of mean $h$. The committed simulator instead repeats $U$ in recovery. Its one mass is $t\chi_1 u$. Thus on the remaining immediate branch submit a replacement of mean
+\begin{equation}\label{eq:joint}
+ \mu=h+\frac{t}{m}
+       \big[(\chi_1-\chi_0)D+Xh-\chi_1 u\big].
+\end{equation}
+The two coefficients are $D+uh-u$ and $-D+(\one-u)h$. The first is in $T$ by Lemma~\ref{lem:projections} and their sum $h-u$ is in $T$. This calculation uses one shared random answer including when $0<u(x)<1$. It matches both terminal-bit masses before the adversary decides whether to send.
+
+A refusal at the first recovery step makes the honest party use its predecessor instead. For immediate histories, subtract from the real honest-one mass the observed terminal-one mass on a refusal, just as in Lemma~\ref{lem:recovery}. In every exceptional component the predecessor is $v_i$. The extra residual beyond the ordinary comparison is zero for an observed one, since any change of one mass occurs where $v_i=1$. For an observed zero it is
+\begin{align}
+ &t\big[(X-q\one)(v_i-h)-(\chi_1-\chi_0)D\big]\notag\\
+ &\hspace{23mm}\equiv
+ t(\chi_0-q)(v_i-h)\pmod {W_i}.\label{eq:jointstop}
+\end{align}
+Indeed the real zero mass changes by $t[(X-q\one)(\one-h)-(\chi_1-\chi_0)D]$, multiplied by $v_i$ for the predecessor. We used $v_i h=h$, $v_i u=u$ and $v_iD=D$. Substituting $D\equiv(\one-h)u$ gives the congruence. For inactive $i$ we have $v_i-h\in W_i$. For active $i$, $\Q$ forces both visible labels to immediate zero, so $q=\chi_0$ and membership follows again. At every later refusal the predecessor on an immediate history already equals its terminal bit.
+
+\pa{Individual release of $B$}
+Include $B_j,B_k$ in the exposure. Now $\chi_s$ requires both of them to equal $s$ in addition to the earlier conditions, and $q,o$ include their probabilities. The invoked $J_j(A)$ under $\tr$ is immediate $U$. Under $\Q$ its immediate mean is $h'=0$ if $j$ is active and $h'=h$ otherwise. The real immediate one mass is $oh-tqh'+t\chi_1u+\rho$. On $m=o-tq$ use
+\begin{equation}\label{eq:individual}
+ \mu=h+\frac{tq(h-h')+\rho}{m}.
+\end{equation}
+This matches the terminal mass with the committed simulator still showing $U$. The correction belongs to $T$ by Lemma~\ref{lem:active} and~\eqref{eq:rho}. The additional first-refusal residual vanishes on one. On zero it is
+\[
+ t[\chi_0(v_i-u)-q(v_i-h')]-\rho .
+\]
+This lies in $W_i$ by the argument for~\eqref{eq:jointstop}, since $h-u,h-h'\in T$ and active $i$ forces both exposed $B$ bits and both labels to zero.
+
+\pa{Both releases of $A'$}
+Committed histories agree identically. On continued histories include every observed previous-block label, in particular the newly released $J_i(B)$. Let $o$ now be the full ordinary mass of this exposure and $s$ its $\alpha\Q$ mass, both independent of $x$. Put $r=\rho$ for joint refusal and $r=0$ for individual refusal. Conditional on the exposure, a free $B_i$ under either law still has its ordinary distribution. The other initial bit $B_k$ is known. The first-stage factor in the fresh block is ordinary because the simulator has not yet selected a transition there.
+
+If the failure is joint and $j$ is active, $\Q$ has immediate zero $P_j(B)$ and forced zero $B_i$. The remaining immediate mass and replacement are
+\[
+ m=\sigma o-s,\qquad \mu=h+(sh+r)/m .
+\]
+The numerator of the correction belongs to $T$ since $h\in T$. The subtracted term gives no refusal discrepancy at step one, as its terminal bit and interpreted predecessor are both zero. Later clock masses are ordinary.
+
+In every other case $\Q$ uses the ordinary clock with ordinary or forced predecessors. Here
+\[
+ m=\sigma(o-s),\qquad \mu=h+r/m .
+\]
+At each later clock the remaining mass is the clock probability times $o-s$. The visible dummy prefixes have the same probabilities under both laws. Apply Lemma~\ref{lem:recovery} with the respective weights, including the omitted edge at any forced predecessor. For either case the reverse signed term gives extra first-refusal residual $-r$ on one and zero on zero, since its predecessor is interpreted virtual zero and $r$ vanishes at fixed coordinates.
+
+\subsection{Why the replacements are feasible}
+At a fixed ordinary exposure the invoked clock is immediate with probability $\sigma$, and a first dummy $b$ has probability $(1-\sigma)(e_k(z))_b$. The clock is independent of the visible labels. Any free honest predecessor retains the ordinary law because those visible labels exclude $i$. By Lemma~\ref{lem:domination} each signed or subtracted contribution has absolute density at most $O_\sigma(\alpha)$ relative to the ordinary exposure. For a transition contribution one only needs its projection on the exposed history and the event that the invoked label is immediate. A true exposed bit $b$ has ordinary terminal support at $g_i(y,z)$ because $g_i$ averages the actual input column over $x$. In the two $B$ cases the exposed transition imposes only constantly many immediate labels and virtual bits. Hence the same bound holds there. On positive ordinary exposures the same bound holds for $tq$, $t\chi_s$ and $s$. An unsupported exposed transition value has zero true mass, so its apparent terms cancel or vanish. These assertions apply uniformly to each coordinate of all correction vectors.
+
+Consequently every immediate replacement is $h+O_\sigma(\alpha)$ in $h+T$. For first-step dummy refusals divide the ordinary residual and the extra residuals by the \emph{combined} available dummy mass. This mass is at least half its ordinary value by domination. At later steps all extra immediate terms have already matched, and the remaining ordinary and forced components have identical observed dummy probabilities for each clock. The preceding dummy product cancels from numerator and denominator. The full correction to $d_i$ belongs to $W_i$ and is bounded by
+\[
+ O(\sigma)+O_\sigma(\alpha)
+\]
+uniformly over the length. No forced component needs a feasible correction on its own. Choose $\sigma$ first and $\alpha$ second. The finitely many relative interior neighborhoods of $d_i$ and $h$ give all required substitutions.
+
+\pa{One ideal call}
+On uncommitted recovery the simulator samples its clock with the remaining masses above, normalized by their sum. In each $B$ case the immediate mass is $o-tq$ and the later masses are unchanged from the ordinary law. At a dummy observation it shows an ordinary bit and, only if the adversary withholds, uses the combined residual replacement. If the clock is reached it uses the appropriate terminal replacement before showing the signal and repeats that answer thereafter. A simulator already committed during a main transition repeats its answer immediately. Matching terminal masses covers any later continuation because the label then repeats its terminal bit. Matching the honest-one mass on the first refusal at each prefix covers the rushing decision. These comparisons sum over hidden invoked clocks and main decisions before conditioning on any adversarial action. They therefore apply to any stopping rule based on the visible history, including the choice of which corrupt party fails.
+
+\subsection{One corrupt party}
+A single corrupt $j$ sees only its own individual stream. Recovery by two honest survivors has a fixed duration and private contents. Both survivors obtain the same terminal answer, apart from truncation. Every signed term vanishes even jointly with this answer because the invoked label uses at most one signed factor. At a joint $B$ failure, $\tr$ and $\Q$ agree on the exposed history and the invoked $P_j(A)$. A uniform substitute for $j$ therefore suffices.
+
+The simulator waits until the individual release of $B$ to choose a transition. Given $A_j=1$ it chooses one with probability $\alpha/e_j(y)$, otherwise with probability zero. On transition submit $y$ and expose the returned answer. The invoked $J_j(A)$ and subsequent recoveries on this branch are truthful. On a continuation the ordinary terminal mean for the survivors is $d_{-j}$. Subtraction changes it only at individual $B$ or joint $A'$ with active $j$, when the subtracted label is immediate zero. For ordinary and subtracted exposure masses $o,s$, respectively, the corrected mean is then
+\[
+ d_{-j}+\frac{s}{o-s}d_{-j}.
+\]
+It lies in $K_{-j}$ by Lemma~\ref{lem:active} and $s/o=O_\sigma(\alpha)$. Thus one distribution on $j$'s replacement gives the correct joint answer to both survivors. With no corruptions all signals after transition are copies of the same true draw, giving correctness.
+
+
+\section{Implementation and security of the setup}\label{sec:implementation}
+\pa{Secure computation used}
+We use computation of polynomial-size circuits with identifiable abort under OT. In the ideal evaluation an adversary supplies effective corrupt inputs. It can receive the corrupt outputs and then prevent delivery, in which case every honest party receives the same name of a corrupt party. Otherwise all honest outputs are delivered. The standard result we use is Alon, Omri and Paskin-Cherniavsky~\cite[Definition~3.3, Section~3.1 and Theorem~4.2]{AOP}, with $h^*=0$. There is then no additional semi-honest observer, and their first comparison is precisely the ordinary malicious comparison with joint honest outputs. Their theorem also provides guaranteed delivery for a strict honest majority. We use only its identifiable-abort clause to handle the more general corruption families in Section~\ref{sec:half}. The assumption is computational OT implemented by protocols. The corresponding information-theoretic question in an ideal OT hybrid has different restrictions~\cite{IOZ}.
+
+Use one such evaluation on the parties' inputs to prepare the entire three-party experiment. It produces only the private packages described below. The tape can be the XOR of independently supplied fresh seeds in a deterministic circuit. At least one honest seed is hidden and uniform when effective inputs are fixed. No clock, parity, transition decision, seed or exposed-label index other than the public schedule is an extra output. A named abort leads directly to the fresh recovery below. Identifiable abort gives a common decision, so partial honest delivery is never used. The first opening is in a separate round after the evaluation deadline.
+
+\pa{Packages}
+For an individual signal $b$, give each sender $s$ a fresh independent pad $r_s$ and give the recipient the ciphertext $b\oplus\bigoplus_s r_s$. For each directed signal of a pair label include in the ciphertext an additional independent pad $m$ given to the other recipient. Every use has its own pads. In a release all participants broadcast their entire vectors of $r_s$ for that release. In recovery, the two survivors exchange the corresponding $m$ openings privately, one step at a time. Use fixed durations, private dummy traffic when needed and no information to an excluded party about the recovery. Thus two corrupt recipients can read the label together on release. One corrupt recipient needs an honest private pad at each step to learn its directed bit.
+
+\pa{Checks}
+For every opening bit give the sender a fresh independent uniform filler of $3\lambda$ bits. Give each verifier an independent uniform binary matrix with $\lambda$ rows and $1+3\lambda$ columns and its product with the correct opening string, including the filler. Each peer verifies a broadcast, and the recipient verifies a private opening. Each check is used once. Under a hidden honest check, changing the opening string succeeds with probability at most $2^{-\lambda}$, since the nonzero difference must be annihilated by every independent row. A corrupt sender lacks that matrix and has received no previous test of it. Missing and malformed bundles fail. Except for the union of these negligible events, every honest party detects precisely the same invalid broadcasts and chooses the least failed sender. A claim by a corrupt verifier has no effect. In a private recovery a failed opening causes the prescribed predecessor output.
+
+For an honest opening, stack the filler columns of the matrices held by corrupt verifiers. There are at most $2\lambda$ rows. They have full row rank except with probability at most $2^{-\lambda}$ by a union bound over nonzero row combinations. Conditional on these matrices of full rank, the product values are jointly uniform independently of the bit. Given a bit and the product values, sample a uniform compatible filler by solving linear equations over $\mathbb F_2$. We charge bad matrices over the entire setup, before conditioning on an abort or any later decision.
+
+\pa{Conditional distribution of messages}
+Replace the initial evaluation by its ideal version with the adversary's full retained configuration as adversarial output. Honest parties retain their inputs, packages or abort names and use fresh continuation coins. A distinguisher for the continuation would distinguish this joint comparison by computing the continuation. Auxiliary input permits the same substitution for a later evaluation with previously retained state.
+
+The ideal evaluation simulator can be run using just the genuine corrupt package distribution. This distribution is independent of the entire underlying signal list, outside the rank exception. Every ciphertext at a corrupt recipient lacks at least one independent honest release pad, and the corrupt verification products reveal nothing about it. Simulate the corrupt packages once, including the actual pads issued to corrupt senders, and retain these values even if the setup adversary internally discards part of them. The setup simulator may then choose delivery or an abort name and produce its retained state. No application answer has been needed.
+
+On a successful setup sample honest openings conditional on these very packages. For a corrupt recipient that can now learn a signal, sample the missing release pads uniformly subject to the ciphertext equation with the simulated signal. For a directed signal whose honest partner still holds $m$, sample all honest release pads freely. Only at the later private opening fix $m$ by the equation using the newly simulated signal. For an honest recipient its ciphertext is hidden and imposes no constraint on the publicly opened pads. Complete every honest opening with a uniform compatible filler. These rules give the exact conditional law because the masks for distinct equations are independent. No unused pad has a second purpose. In particular the simulator can supply all honest messages first, so the coalition can use its genuine pads to obtain every signal available to it even if its transmitted bundles are invalid.
+
+This comparison is pointwise in the retained state and the issued corrupt packages on successful paths. Integrating it against their actual subprobability law covers selective delivery without dividing a negligible error by a small acceptance probability. A changed corrupt opening is charged to the previously bounded forgery event if any honest verifier accepts it. The remaining decisions are functions only of the observations already simulated.
+
+
+\pa{The first failure before any informative release}
+If the evaluation names $j$, or a bundle fails in either of the first two releases of stage $A$ of the first block, exclude that $j$ and discard every primary package. At the latter positions the exposed $P_i(A)$ and initial corrupt bits still have their ordinary prefix law by Section~\ref{sec:main}. This also holds for a singleton corruption. No ideal application call has been used. The survivors $i,k$ now perform a fresh private two-party computation with abort on their inputs. They use the same evaluation theorem, with communication between two parties implemented on their private link. It prepares one ordinary label of Section~\ref{sec:recovery}, with fresh independent initial bits given directly to their respective recipients. For each subsequent directed bit give the sender an independent pad and the receiver the masked bit, with the private checks above. On failed setup delivery an honest survivor substitutes both other inputs uniformly and draws its own output from the table. Otherwise the two survivors run the ordinary recovery.
+
+If only $j$ is corrupt, both survivors are honest. They receive a common draw of mean $G^{ik}(x,z)$ up to truncation, simulated by replacing $j$ uniformly. If $j,k$ are corrupt, the second evaluation simulator obtains $k$'s effective input afresh. Its initial bit depends only on this input. The rest of its package is independent of hidden signals given that bit, by the same masking argument. On failure of this second evaluation submit independent uniform replacements for $j,k$. On success, conditional on its retained state and actual initial corrupt bit, use Lemma~\ref{lem:recovery}. These are exclusive uses of the one application call. The allowance of a fresh effective input in this branch is justified by the absence of any earlier application query. In particular the protocol never retries a computation that revealed the application answer.
+
+\pa{Bounds and sampling}
+Use $\lambda$ blocks and $\lambda$ steps per label. The probability of no main transition is $(1-\alpha)^\lambda$. The probability of any recovery clock exceeding the cap is $O(\lambda)(1-\sigma)^\lambda$ up to a fixed density factor by Lemma~\ref{lem:domination}. The same bounds on the simulator side follow from the transition probabilities averaged over fresh prefixes and the dominated remaining clock masses. The clock can be generated only through the cap plus one step, with an overflow mark, to preserve the last edge condition $L>r+1$. At a cap the parties use their last received bit. An uncommitted simulator reaching that cap makes an arbitrary legal replacement. Compare the capped and uncapped experiments before conditioning on any history. These errors and the polynomially many authentication errors are negligible.
+
+The table and the number of clocks per block are fixed. To compute a marginal, sum over initial bits, clocks, parity and terminal bits. Given these data each edge is independent and its contribution to a partial observation involves at most four terms. This gives polynomially many rational operations on polynomial-bit numbers, including for rare histories. It also gives conditional sampling by successive marginals. Sample a continued block by rejection from $\OO$ using Lemma~\ref{lem:domination}, with success probability bounded below by a constant. Rational draws by rejection from a binary interval have success probability at least $1/2$ per trial. Capping each rejection procedure after polynomially many trials costs negligible total error. All small constants can be chosen rational by the finite bounds above. Thus the setup has a polynomial-size bounded-tape circuit. There are $O(\lambda^2)$ signal bits, $O(\lambda^4)$ package bits including matrices, and $O(\lambda^3)$ opening bits in $O(\lambda)$ rounds, in addition to the circuit evaluations. This proves Theorem~\ref{th:three}.
+
+
+\section{Arbitrary private outputs at complementary cuts}\label{sec:half}
+We now allow a joint distribution of private outputs with arbitrary finite alphabets. This section gives a more general form of Theorem~\ref{th:half}. Let $P$ be a fixed set of parties and let $\mathcal A$ be a nonempty downward-closed family of proper subsets of $P$. The adversary may corrupt any member of $\mathcal A$. Suppose
+\begin{equation}\label{eq:family}
+ T,V\in\mathcal A,\quad T\cup V=P
+ \quad\Longrightarrow\quad T\cap V=\varnothing .
+\end{equation}
+Write $-T=P\setminus T$. Call a set $T$ paired if $T,-T\in\mathcal A$. Each paired set is maximal in $\mathcal A$, since any strict superset would cover $P$ with $-T$ and overlap it. Positive party weights with corruption weight at most half the total satisfy~\eqref{eq:family}. With equal weights and $2t$ parties the paired cuts are exactly the balanced ones.
+
+For input tuple $x$, let $U$ be the random output tuple and $p^I_x(a)=\Pr[U_I=a\mid x]$. For a proper nonempty group $I$ define
+\[
+ K_I=\conv\{(p^I_{x_I,w}(a))_{x_I,a}: w\in X_{-I}\},\quad
+ W_I=\lin(K_I-K_I),\quad
+ d_I(x_I,a)=\E_w p^I_{x_I,w}(a).
+\]
+These are joint laws on $I$, indexed by the inputs of $I$. At a cut $H=-T$, index the matrix $M$ by $(x_H,a)$ and $(x_T,b)$ and set
+\[
+ M_{x_Ha,x_Tb}=\Pr[U_H=a,U_T=b\mid x_H,x_T].
+\]
+A score $s$ of $H$ is centered if its inner product with every generator of $K_H$ is zero. Use the analogous definition for $T$. The test is
+\begin{equation}\label{eq:balanced}
+ s^\top M q=0\qquad\text{for every pair of centered scores }s,q.
+\end{equation}
+This requires only bases of rational null spaces.
+
+\begin{theorem}\label{th:family}
+For a fixed family satisfying~\eqref{eq:family} and any fixed rational table of joint private outputs, complete fairness implies~\eqref{eq:balanced} for every paired cut. If all these tests pass, secure OT suffices for guaranteed output delivery.
+\end{theorem}
+
+\begin{proof}[Necessity]
+Group each side into one machine and use the two scores on its input and terminal output tuple, with score zero on refusal. Every allowed substitution of the other machine has aggregate score zero. The prefix argument of Section~\ref{sec:necessity} therefore applies with equalities throughout. At time zero the silent outputs depend on independent tapes, giving zero aggregate product. At completion the product sum is $s^\top Mq$ up to negligible error by joint correctness. This proves~\eqref{eq:balanced}.
+\end{proof}
+
+\subsection{Finishing once a failure is identified}\label{sec:survive}
+Suppose one or more corrupt parties in $E$ have been identified and removed. The possible remaining corruptions form
+\[
+ \mathcal A_E=\{C\subseteq P\setminus E:E\cup C\in\mathcal A\}.
+\]
+If $E\ne\varnothing$, no two of these sets cover the survivors, since the original sets would overlap on $E$. We give a direct implementation of the general secure computation needed in this situation.
+
+\begin{lemma}\label{lem:q2}
+When no two allowed sets cover the participants, any polynomial-size circuit admits guaranteed output delivery under OT, for a fixed family and fixed number of parties.
+\end{lemma}
+\begin{proof}
+Use the identifiable-abort evaluation of Section~\ref{sec:implementation} to generate shares of the intended private outputs. At each attempt take the current set of participants $R$ and its possible family $\mathcal B$, initially the given ones. Each previously removed party's input is a prescribed default. For each output bit of each remaining recipient and each $C\in\mathcal B$, split that bit by an independent uniform additive sharing over $\mathbb F_2$ among the holders $R\setminus C$. Give each holder its share, with a fresh filler, and give the intended recipient independent verification data for each share. An own share can be read locally. Use the checks of Section~\ref{sec:implementation} with $(|P|+1)\lambda$ filler bits throughout this section.
+
+Every possible corruption misses at least one holder in each sharing. Its shares are jointly independent of the outputs, including across sharings, and the verification data have the same property up to the rank exception. On a named abort remove the named party, give it its default and repeat with the corresponding family restricted to possible sets that included it. No two remaining possible sets cover the remainder, by the same union argument. There is at least one honest party, so this process ends after at most $|P|$ attempts. For each new participant set use a fresh instance of the private broadcast procedure below. This hides later broadcasts from previously removed parties when no corruption remains inside the group.
+
+On success the holders send their shares privately to the intended recipient. An honest recipient uses any complete verified sharing. The sharing indexed by the actual remaining corrupt set has only honest holders, and every complete verified sharing gives the same result except for a negligible forgery event. The simulator makes its single circuit call after successful share preparation, using the final effective inputs and the removed parties' defaults. For corrupt recipients it completes each sharing uniformly subject to the known corrupt shares and the returned bit, and samples compatible fillers. For honest recipients no private honest-to-honest share is visible. This simulates even selective aborts of earlier attempts since the corrupt packages before opening had output-independent laws. With one remaining party the computation is local.
+\end{proof}
+
+This argument explains why the second construction does not need nested recovery streams. After one failure, the survivors can privately decide whose earlier shares are still valid and reconstruct exactly the appropriate backup.
+
+\subsection{A single sequence of releases}
+For each nonempty $F\in\mathcal A$ prepare a label $Y_F^r$ at each index $r=0,1,\ldots$. It carries an output tuple for $-F$. Its ordinary law is
+\[
+ \mu_F(a)=d_{-F}(x_{-F},a).
+\]
+At each index release all labels jointly to their holder sets $-F$. Here a joint release means that the entire set of holders can reconstruct, and any proper subset alone learns nothing about that label. A coalition $T\in\mathcal A$ can therefore see a label only when $F\cup T=P$. By~\eqref{eq:family} this requires $F=-T$, and $T$ must be paired. Thus at most one label per index is visible, namely $Y_{-T}^r$ for a paired $T$.
+
+Use a geometric clock $L\ge1$ with hazard $\eta>0$, independent of a single true output tuple $U$. From index $L$ onward put $Y_F^r=U_{-F}$ for every $F$. Before $L$ the labels are ordinary with the correlations specified below. On a failure at $r\ge1$ a private computation among survivors identifies a set $F$ of corrupt parties containing the first failed sender. Every member of $-F$ obtains just its own component of $Y_F^{r-1}$. We prove security even if the coalition chooses any such $F\subseteq T$ based on all observations through the current release. On a failure at setup or index zero use fresh computation among survivors as described below. After the final joint index separately release the true individual outputs. Failure there uses the last joint index as predecessor.
+
+\subsection{The correlations}
+For a paired $T$ and nonempty $F\subseteq T$ let $H=-F$ and write
+\[
+ J_{F,T}(a,b)=\Pr[U_H=a,U_T=b\mid x],\qquad
+ \Delta_{F,T}(a,b)=J_{F,T}(a,b)-\mu_F(a)p^T_x(b).
+\]
+The event in $J_{F,T}$ uses one draw, including on the overlap $T\setminus F$. For $F=T$ regard $\Delta_{T,T}$ as a cut matrix and put
+\begin{equation}\label{eq:projectionhalf}
+ C_{T,T}=\Pi_{W_{-T}^\perp}\Delta_{T,T}.
+\end{equation}
+For $F\subsetneq T$ use the simpler pointwise correction
+\begin{equation}\label{eq:propersub}
+ C_{F,T}(a,b)
+   =\Delta_{F,T}(a,b)
+     -\big(p^H_x(a)-\mu_F(a)\big)\mu_{-T}(b).
+\end{equation}
+
+\begin{lemma}\label{lem:jointmatrix}
+For every input $x$, the correction has zero sums in $a$ and in $b$ separately, and it vanishes when $\mu_F(a)\mu_{-T}(b)=0$. In~\eqref{eq:projectionhalf}, the columns of $\Delta_{T,T}-C_{T,T}$ lie in $W_{-T}$ and the rows of $C_{T,T}$ lie in $W_T$.
+\end{lemma}
+\begin{proof}
+The claims for~\eqref{eq:propersub} follow by summing and from the support of an average over all replacements. For $F=T$ put $H=-T$. The column assertion is immediate. For $s\in W_H^\perp$ put $a_s=s^\top d_H$ and for $q\in W_T^\perp$ put $b_q=q^\top d_T$. Subtracting the constant score $a_s/|X_H|$ from $s$ centers it, and similarly for $q$. Expanding~\eqref{eq:balanced} gives $s^\top Mq=a_s b_q$. Also $s^\top(\mu_T p^T_x)q=a_s b_q$ in cut-matrix notation, since $\sum_{x_T,b}p^T_x(b)q(x_T,b)=b_q$ for each $x_H$. Hence $C_{T,T}q=0$, proving the row assertion.
+
+At each $x_T,b$, the column of $\Delta$ sums to zero over $a$ separately at each $x_H$. Every element of $W_H$ does too, so projection preserves these zero sums. Summing $\Delta$ over $b$ at fixed $x_T$ gives a vector in $W_H$, which projects to zero. Unsupported $a$ coordinates are zero throughout $W_H$ and in $\Delta$, so they stay zero. An unsupported $b$ gives a zero column.
+\end{proof}
+
+Choose a fair parity. At each $r\ge1$ of that parity with $L>r+1$, couple the two complete arrays of labels at $(r-1,r)$. Start with the ordinary product law of both arrays. For each paired $T$ and nonempty $F\subseteq T$ add
+\begin{equation}\label{eq:allpairs}
+ \frac{2\eta}{(1-\eta)^2}
+ C_{F,T}\big(Y_F^{r-1},Y_{-T}^r\big)
+ \prod_{\text{all other labels in the two arrays}}\mu_{\text{label}} .
+\end{equation}
+The product uses each other label's ordinary probability at its specified value. Sum these perturbations, even for terms sharing an endpoint. By Lemma~\ref{lem:jointmatrix} they preserve normalization and both one-array marginals. There are finitely many terms, and the support statement makes the total absolute density bounded by a table-dependent constant times $\eta$ for small $\eta$. Thus the resulting law is nonnegative. Use independent draws for different selected pairs and ordinary product distributions at unmatched indices.
+
+\subsection{Simulation at every failure}
+A paired coalition $T$ sees only $Y_{-T}^r$. Its observed dummies are independent draws of law $\mu_{-T}$ even conditional on the clock and parity. Indeed, every term of~\eqref{eq:allpairs} has at least one unobserved endpoint since $F\ne\varnothing$ and $F\subseteq T$ in a term with current endpoint $-T$. The simulator draws the clock and these dummies. At $L$ it submits the effective corrupt inputs and shows $U_T$ thereafter. If the coalition chooses $F$ at a subsequent failure the surviving corrupt coordinates are already known.
+
+Fix $r\ge1$ and a possible $F\subseteq T$, $F\ne\varnothing$. Let $b$ be the current visible tuple, with a fixed preceding observed dummy string. We compare the joint mass of this observation and the entire predecessor tuple $a$ delivered on $H=-F$, including the surviving corrupt coordinates. Use uniform replacements on $F$ with the other corrupt inputs unchanged as the provisional dummy-refusal rule. Histories with $L<r$ already agree. Divide the remaining discrepancy by $\Pr[L\ge r]$ and the probability of the preceding dummy string. The result is
+\begin{equation}\label{eq:balancedgap}
+ \eta\big(C_{F,T}(a,b)-\Delta_{F,T}(a,b)\big)+I(a,b).
+\end{equation}
+On a current transition the real predecessor has law $\mu_F$ whereas the simulator's answer comes from the same draw as $b$, giving $-\eta\Delta$. A forward edge has probability $(1-\eta)^2/2$, giving $\eta C$. All perturbations with an integrated endpoint vanish by the zero sums. This leaves only an incoming edge into the predecessor.
+
+Such an incoming edge requires $-F$ paired, hence $F=T$ by maximality of paired sets. If $r\ge2$ and the observed tuple at $r-2$ was $c$, the contribution for $F=T$ is
+\[
+ I(a,b)=\frac{\eta}{1-\eta}\,
+    \frac{\mu_{-T}(b)}{\mu_{-T}(c)}\, C_{-T,-T}(c,a).
+\]
+Otherwise $I=0$. Here $C_{-T,-T}$ uses the reverse cut. Indeed the earlier observed endpoint has label index $-T$, and the pairing with the predecessor requires $L>r$ and the opposite parity. This gives the displayed coefficient after conditioning on $c$. Positive dummy probabilities depend only on the corrupt inputs. By Lemma~\ref{lem:jointmatrix} this incoming vector over $x_{-T},a$ is in $W_{-T}$.
+
+For $F=T$, divide~\eqref{eq:balancedgap} by the available dummy mass $(1-\eta)\mu_{-T}(b)$ and add it to $d_{-T}$. The correction is in $W_{-T}$ and is uniformly $O(\eta)$, since the table is fixed and positive probabilities are bounded below. Relative interior gives one legal distribution on $X_T$. Zero-probability dummy observations can be omitted since they also have zero true probability. For $F\subsetneq T$, the adjusted law is explicitly
+\[
+ \mu_F+\frac{\eta}{1-\eta}(\mu_F-p^H_x).
+\]
+Obtain it while keeping $x_{T\setminus F}$ unchanged, by drawing the replacement on $F$ from
+\[
+ (1+\gamma)\operatorname{Unif}(X_F)-\gamma\delta_{x_F},
+ \qquad \gamma=\eta/(1-\eta).
+\]
+This is a probability distribution for sufficiently small $\eta$. The simulator supplies only the returned coordinates of surviving corrupt recipients to the recovery computation. Matching the full $H$ tuple is why this works even when $H$ overlaps $T$. The calculation is pointwise for every observed prefix and every choice of $F$.
+
+An unpaired coalition sees no joint label. At a failure it submits effective inputs if the preceding index was truthful and otherwise replaces the inputs of $F$ uniformly. Each earlier label has the claimed marginal conditional on the clock and on this coalition's view. If the last individual release is reached, use the true output call unless already committed. With $\lambda$ joint indices after index zero, any disagreement of that release with its predecessor is confined to the tail $(1-\eta)^\lambda$.
+
+
+\subsection{Private implementation of the selected backup}
+First evaluate an identifiable-abort circuit to prepare the labels. Encode each label by a fixed-length binary string and split it additively among all holders $-F$. Mask each holder's share by independent pads from all senders and use the authenticated broadcast openings of Section~\ref{sec:implementation}. Give the holder each masked share bit with a single independent filler. Give every peer its own independent verification matrix and tag for that same string. These checks will be used only inside the recovery computation. A last individual release uses the ordinary masked individual format.
+
+After a release, a proper subset of holders sees uniform independent shares of that label. These shares may be fixed at their sampled values since each sharing uses fresh random coins. If the corrupt set contains every holder, the only constraint on its shares is their sum, the simulated visible label. Generate the shares uniformly subject to this constraint and then the release pads conditional on the respective ciphertext equations. This is the same conditional opening rule as before. It also applies when the coalition sees the honest broadcasts but withholds its own. Private recovery never transmits an honest holder's masked share to the coalition. The joint law of the returned components, the coalition's shares and the public pads reproduces whatever the coalition can infer about that share. Different labels use independent sharings.
+
+On a failure at $r\ge1$, let $j$ be the least invalid broadcaster. Among $P\setminus\{j\}$ use Lemma~\ref{lem:q2} for the following private circuit, with family $\mathcal B=\mathcal A_{\{j\}}$. Its inputs are the holders' masked shares and fillers for the preceding index, their verification data for other holders, and the preceding public transcript. A missing input defaults to invalid. Call a set of survivor reports sufficient if it contains the complement of some $C\in\mathcal B$ within the survivors. The honest survivors form a sufficient set and no set entirely of corrupt survivors is sufficient. Two sufficient sets intersect.
+
+Use the previous public transcript reported identically by a sufficient set. For each holder, test its complete string of preceding masked shares and fillers. Accept a well-formed submission when a sufficient set approves it using the issued checks, counting the holder's own approval. Ignore verification attempts by $j$. Every honest holder is accepted. Outside the forgery event an altered string from a corrupt holder is rejected since some honest check is needed. In particular, its acceptance is determined by equality to its issued string, even if corrupt verifiers change their keys. Put $F$ equal to $\{j\}$ together with rejected holders. Reconstruct just $Y_F^{r-1}$ from its holders' accepted strings and preceding public pads, and privately give each holder in $-F$ its own component. The circuit can use arbitrary defaults on inconsistent cases outside the stated events.
+
+In the ideal evaluation of this circuit the simulator obtains the effective corrupt submissions before producing their outputs. It already knows all genuine corrupt strings, so it can determine $F$ without knowing any honest share. The simulation above allows exactly this choice. It uses the returned corrupt coordinates to supply the circuit outputs. If the circuit was invoked at the final individual release, use the preceding joint index. In all cases the excluded party's view may be incorporated in the auxiliary state of the corrupt survivors. Use the following broadcast implementation throughout the private computation among survivors.
+
+\pa{Broadcast privacy after exclusion}
+The survivor computation may itself use broadcast. Repeat the following procedure from scratch whenever the group shrinks, including after a removal inside Lemma~\ref{lem:q2}. If every corruption is already excluded, even the remaining broadcasts must be hidden from the excluded coalition. Before the computation, one designated survivor sends the same fresh uniform pad privately to each survivor, long enough for every scheduled broadcast bit with public padding. Each recipient, including the dealer, privately echoes its received string to all survivors. Everyone broadcasts a conflict flag if any value is malformed, missing or differs from their own. Use ordinary public broadcasts if any flag indicates conflict or is invalid. This case implies a corrupt survivor who would already see all survivor broadcasts. Otherwise all honest survivors have the same pad, since they exchanged their values. Mask each scheduled broadcast slot with its own fresh segment, assigning a public default for a missing slot. Every corrupt survivor has also received an honest echo. With a corrupt survivor the preliminary exchange uses no honest application inputs, and its encoding can be simulated as part of the adversary's state in the broadcast computation. With no corrupt survivor the flags are deterministic and the public ciphertexts uniform. Use a fixed schedule with masked padding through the deadline. A single survivor requires no communication.
+
+If a failure occurs at the primary evaluation or index zero, the exposed information is simulatable without a call to the application functionality. Remove $j$ and use Lemma~\ref{lem:q2} on fresh survivor inputs for the original table with a uniform substitute for $j$, with the same private broadcast convention. This is valid even if survivors change their effective inputs, since no prior ideal answer was needed.
+
+All arrays at one index have fixed finite size. The two-index laws can be enumerated exactly for the fixed table, with the bounded sampling convention of Section~\ref{sec:implementation}. The protocol uses $O(\lambda)$ joint indices, $O(\lambda^3)$ package bits and $O(\lambda^2)$ public opening bits, in addition to a polynomial-size initial evaluation and at most one polynomial-cost survivor computation. The constants can grow rapidly with the number of parties. The joint simulation, the negligible tail and the checks above prove Theorem~\ref{th:family} and hence Theorem~\ref{th:half}.
+
+
+\subsection{A necessary test for any two covering coalitions}\label{sec:overlap}
+The stopping proof also gives a test without condition~\eqref{eq:family}. Let $A,B$ be any two allowed corruption sets with $A\cup B=P$, and write $I=P\setminus A$, $J=P\setminus B$, $K=A\cap B$. The disjoint groups $I,J$ are nonempty. Fix the inputs $z$ of $K$. Form the matrix
+\[
+ M^z_{x_Ia,x_Jb}=\Pr[U_I=a,U_J=b\mid x_I,x_J,z].
+\]
+For $I$ take $h$ to be its marginal law vector averaged over $x_J$ at this $z$, and $T_I$ the direction space of the smallest face of the \emph{full} $K_I$ containing $h$. Define $g,T_J$ symmetrically.
+
+\begin{theorem}\label{th:necessary}
+For every covering pair and every $z$, complete fairness of any finite joint-output table implies
+\[
+ p^\top M^z q=(p^\top h)(q^\top g)
+ \qquad(p\in T_I^\perp,\ q\in T_J^\perp).
+\]
+\end{theorem}
+\begin{proof}
+Run the machines of each group together, using local computation for internal traffic and one fixed bundle per group per round. Take supporting normals as in Section~\ref{sec:necessity}. The two scores are $p_{x_Ia}-p^\top h/|X_I|$ and $q_{x_Jb}-q^\top g/|X_J|$, zero on refusal or an invalid tuple. Stopping group $J$ unconditionally is an allowed corruption and gives aggregate zero at $I$, since all the fixed-$z$ marginal columns belong to the face. The selective stop by $J\cup K$ gives the supporting inequality on $K_I$. The same statements hold with $I,J$ exchanged. Thus Lemma~\ref{lem:prefix} applies, and the initial comparison resamples the entire tape of $K$ on rejection. At completion the expected aggregate product uses the joint law of the two tuples and is exactly the displayed difference up to negligible error. Supporting normals span the two normal spaces. If $K$ is empty the initial silent tapes are already independent.
+\end{proof}
+
+For the common-bit case a score on the two possible outputs decomposes into an input-only term and its coefficient times the bit. The input-only term has constant aggregate against each replacement. Thus Theorem~\ref{th:necessary} specializes to~\eqref{eq:scores}. For empty $K$ both faces are full and centering the scores gives~\eqref{eq:balanced}.
+
+\begin{corollary}\label{cor:threefamily}
+For three parties and a common bit, the covering-pair tests of Theorem~\ref{th:necessary} suffice for guaranteed delivery under OT for every downward-closed corruption family.
+\end{corollary}
+\begin{proof}
+If there is no overlapping covering pair, Theorem~\ref{th:family} applies. Otherwise at least two of the three pairs are allowed, and so every singleton is allowed. Call $i$ eligible when $-i$ is allowed, so $i$ can be the only honest party. Test just the cuts at eligible parties and the slices with both sides eligible. These are exactly the covering-pair tests.
+
+Run Sections~\ref{sec:geometry}--\ref{sec:implementation} with three modifications. Declare every ineligible party inactive. Set $D^{ij}_z=0$ if $i$ is ineligible and $S^{ik}=0$ if $i$ is ineligible. Keep each other projection unchanged. In particular a forward projection with eligible first index is kept even when the opposite index is ineligible.
+
+Here are all the dependencies on tests in the proof. For a kept projection the forward congruence and zero entries at endpoints follow from the relevant faces and averages alone. The reverse row assertion is needed only if the opposite party can be the only honest one. In that case both indices are eligible and all slices used in Lemma~\ref{lem:projections} were tested. If the reverse matrix was set to zero its row assertion is automatic. Each active party has a tested cut, so all global affine and support consequences in Lemma~\ref{lem:active} hold. Its opposite-face consequence is used only in the two-corruption simulation with an eligible honest party, hence with a tested slice. The single-corruption simulation needs only the global affine consequence when the excluded party is active. The fresh two-party recovery is analyzed with a single honest survivor only when that survivor is eligible. No other step requires a deleted test. This gives the claimed protocol.
+\end{proof}
+
+
+\clearpage
+\section{Conclusion and Open Questions}
+Cut and slice tests characterize three-party common-bit computation, and complementary cuts characterize arbitrary private outputs for the families in~\eqref{eq:family}. More generally, one necessary test for covering coalitions is exact in both settings, including all three-party corruption families. For three parties with a larger common alphabet, are the slice and cut score identities sufficient? The bit construction uses the fact that forcing a single successor value repairs the residual for an active party. A larger alphabet may require simultaneous control of several independent residuals. A further question is how to treat arbitrary private outputs when two allowed coalitions can cover all parties and share a member.
+
+\appendix
+\section{Exact arithmetic checks}\label{sec:checks}
+The accompanying Python programs use rational arithmetic. The first enumerates small tables, computes the faces by enumerating affinely independent supports, tests both orientations and checks the projection and stopping identities on passing tables. The second assembles real transition masses and searches directly for convex combinations of replacement columns. These checks concern finite calculations. The security and uniform-in-history arguments are mathematical proofs.
+
+\begin{center}
+\begin{tabular}{lrrrr}
+\toprule
+Input sizes and entry set & Tables & Fail a cut & Fail only a slice & Pass\\
+\midrule
+$2,2,2$ with $\{0,1\}$ & 256 & 32 & 88 & 136\\
+$3,2,2$ with $\{0,1\}$ & 4096 & 668 & 876 & 2552\\
+$2,2,2$ with $\{0,\tfrac12,1\}$ & 6561 & 821 & 4484 & 1256\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+For the first-refusal calculation take $x\in\{0,1,2\}$, $y,z\in\{0,1\}$ and $f(x,y,z)=[x=yz]$. Also test its extension with $f(3,y,z)=(1+yz)/3$. Use $\sigma=1/64$ and $\alpha=2^{-100}$. Check all six party orders and all four failure positions when both initially exposed predecessors are ones and all observed labels are immediate. For each positive history verify one feasible uncommitted terminal distribution and both first-dummy refusal distributions. There are $2896$ such histories in the first case and $4240$ in the second. In particular the second case checks the common-answer term $\chi_1u$ in~\eqref{eq:joint}. With two allowed maximal pairs, the restricted tests pass for $192$ of the $256$ deterministic binary-input tables for each choice of pairs. These counts do not certify the choice of parameters for unrelated tables.
+
+
+
+For a private-output check on four parties numbered $0,\ldots,3$, draw a bit $Y$ of mean $(1+2x_0)/(4(1+x_1))$ and return $(Y,Y\oplus x_1,x_2,x_3)$. With $\eta=1/1024$ the program checks the projections and support at every cut, all $352$ equal-set mixtures including incoming edges, and $7424$ entries of the proper-subset calculation. It bounds the total absolute perturbation density by $1294336/5232645<1$ even when summing over all cuts. It also checks the visibility and removal assertions on the $121$ admissible downward-closed families on four parties.
+
+\clearpage
+\section{Formal verification}\label{sec:lean}
+The file \texttt{Lean/FairStops.lean} imports Mathlib under Lean 4.36.0. The following theorem names are in the namespace \texttt{FairStops}. The checked statements use rational entries and pointwise vector multiplication.
+\begin{itemize}
+\item \texttt{cut\_test} proves symmetry of the disjunction given the two scalar factorizations of the bilinear form. \texttt{transpose\_projection} proves the opposite null-space assertion given projection into the first normal space, preservation of its inner products and vanishing of the tested form. It uses the dot-product self-zero criterion.
+\item \texttt{terminal\_one} proves the mass identity of~\eqref{eq:joint} for nonzero $m$. For submodules $T\subseteq W$, \texttt{joint} checks both direction claims given $h-u,D-(\one-h)u\in T$, $vu=u$ and either $v-h\in W$ or $q=\chi_0$. \texttt{individual} checks the individual-release claims with $h-u,h-h',\rho\in T$ and the same disjunction. \texttt{recovery} checks the ordinary two residuals given $d-h,S-(\one-d)h,I_r\in W$.
+\item \texttt{proper\_subset} checks the scalar mass equality from~\eqref{eq:propersub} for $\eta\ne1$. \texttt{remove} proves the set-theoretic exclusion of a cover after removing a nonempty subset of the intersection of two sets satisfying~\eqref{eq:family}.
+\end{itemize}
+The checks use the standard Lean axioms of propositional extensionality, classical choice and quotient soundness. The probabilistic stopping arguments, support and neighborhood bounds, protocols and cryptographic reductions remain outside this formalization.
+
+
+\begin{thebibliography}{9}
+\bibitem{Alon} B. Alon.
+\href{https://opencryptology.org/2026/3370}{Complete characterization of fairness in secure two-party computation}.
+Cryptology ePrint Archive, Report 2026/3370, 2026.
+\bibitem{AOP} B. Alon, E. Omri and A. Paskin-Cherniavsky.
+\href{https://opencryptology.org/2020/701}{MPC with friends and foes}.
+CRYPTO 2020. Full version, Cryptology ePrint Archive, Report 2020/701.
+\bibitem{ABMO} G. Asharov, A. Beimel, N. Makriyannis and E. Omri.
+\href{https://opencryptology.org/2014/1000}{Complete characterization of fairness in secure two-party computation of Boolean functions}.
+TCC 2015. Full version, Cryptology ePrint Archive, Report 2014/1000.
+\bibitem{CL} R. Cohen and Y. Lindell.
+\href{https://opencryptology.org/2014/668}{Fairness versus guaranteed output delivery in secure multiparty computation}.
+Journal of Cryptology 30(4), 1157--1186, 2017.
+\bibitem{DS} D. Dachman-Soled.
+\href{https://opencryptology.org/2020/1430}{Revisiting fairness in MPC: polynomial number of parties and general adversarial structures}.
+TCC 2020.
+\bibitem{GK} S. D. Gordon and J. Katz.
+\href{https://opencryptology.org/2008/458}{Complete fairness in multi-party computation without an honest majority}.
+TCC 2009.
+\bibitem{IOZ} Y. Ishai, R. Ostrovsky and V. Zikas.
+\href{https://crypto.ethz.ch/publications/files/IsOsZi14.pdf}{Secure multi-party computation with identifiable abort}.
+CRYPTO 2014.
+\bibitem{Z} G. Zyskind.
+\href{https://hexagonmath.org/2612.03613v3}{Complete fairness for finite two-party functionalities}.
+Hexagon 2612.03613, 2026.
+\end{thebibliography}
+\end{document}
