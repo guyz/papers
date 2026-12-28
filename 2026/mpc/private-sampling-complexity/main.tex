@@ -1,0 +1,1112 @@
+% Single-file source. Compile twice with pdfLaTeX, or run Tectonic.
+\documentclass[11pt,letterpaper]{article}
+\usepackage[letterpaper,margin=1.02in,top=.92in,bottom=.98in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,amsthm,microtype}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={How Long Must Perfectly Private Sampling Take?},
+  pdfauthor={Guy Zyskind},pdfsubject={Communication complexity and computability}}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newcommand{\F}{\mathbb F}
+\newcommand{\E}{\mathbb E}
+\newcommand{\Prob}{\mathbb P}
+\newcommand{\RM}{\operatorname{RM}}
+\newcommand{\wt}{\operatorname{wt}}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\KL}{D}
+\newcommand{\norm}[1]{\lVert #1\rVert}
+\newcommand{\pa}[1]{\par\medskip\noindent\textbf{#1.}\enspace}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\ax}[1]{\href{https://arxiv.org/abs/#1}{arXiv:#1}}
+\setlength{\emergencystretch}{2em}
+\clubpenalty=9000
+\widowpenalty=9000
+\raggedbottom
+\numberwithin{equation}{section}
+\newcommand{\sg}{\Sigma^1_1}
+\newcommand{\pg}{\Pi^1_1}
+\newcommand{\pp}{\mathbb P}
+\newcommand{\bb}{\boldsymbol\beta}
+\newcommand{\tagp}{P}
+\newcommand{\one}{\mathbf 1}
+\newcommand{\HYP}{\mathrm{HYP}}
+\title{\bfseries\fontsize{17}{20}\selectfont How Long Must Perfectly Private Sampling Take?}
+\author{Guy Zyskind\\[-1pt]\normalsize University of Miami\\[-1pt]
+\normalsize\href{mailto:guyzyskind@miami.edu}{\texttt{guyzyskind@miami.edu}}}
+\date{}
+\IfFileExists{lmmi5.pfb}{}{\DeclareMathSizes{10}{10}{7}{6}\DeclareMathSizes{10.95}{10.95}{8}{6}\DeclareMathSizes{9}{9}{7}{6}}
+\DeclareMathSizes{17}{14}{10.95}{9}
+\begin{document}
+\pagenumbering{roman}
+\maketitle
+\thispagestyle{plain}
+\vspace{0.25em}
+\begingroup
+\renewenvironment{abstract}{\begin{center}\bfseries Abstract\end{center}
+  \begin{list}{}{\setlength{\leftmargin}{1.1em}\setlength{\rightmargin}{1.1em}
+                 \setlength{\listparindent}{1.3em}\setlength{\parsep}{0pt}}
+  \item\relax}{\end{list}}
+\begin{abstract}
+Can perfect privacy force infinite expected communication even when
+a finite two-party sampling task is solvable? For every positive
+rational $\alpha$ we construct a strictly positive rational table
+with 64 and 13 inputs and 1,372 common outputs. A private-coin
+protocol terminates almost surely with bit tail $O(t^{-\alpha})$.
+Every exact private protocol has message tail $\Omega(t^{-\alpha})$
+on every input. Taking $\alpha=1$ answers the question affirmatively.
+
+We also classify feasibility with arbitrary real transition
+probabilities. For fixed finite alphabets it is lightface $\sg$-complete
+in general, $\Sigma^0_2$-complete with a finite-mean requirement
+and $\Sigma^0_3$-complete with a computable tail bound. Existence
+of a hyperarithmetic tail bound is $\pg$-complete even on feasible
+instances. A finite cycle of linear tests enforces the exposed points
+needed to encode natural-number counters. We adapt a construction
+of Peng and Wu for quantum operations to classical posterior
+distributions and prescribed rational output probabilities.
+\end{abstract}
+\endgroup
+\clearpage
+\section*{Statement on AI Use}
+\pdfbookmark[1]{Statement on AI Use}{ai-use}
+The author directed a study of open problems arising from the work
+on undecidability of private sampling. He requested an answer for
+the original classical model, extensions that preserved the model,
+and adversarial review of the constructions and proofs.
+
+OpenAI's Codex (GPT-6) identified the related quantum results of Peng
+and Wu and adapted their graph and stopping arguments. It developed
+the rational linear tests, the power-law family and the classical
+complexity analysis. It wrote the paper, exact computations and
+Lean lemmas. Separate model passes reviewed the arguments. The
+limits of the formal checks are stated in Appendix~\ref{sec:formal}.
+
+\clearpage
+\pagenumbering{arabic}
+\section{Introduction}
+Consider two parties who must output the same sample from a law
+depending on their private inputs. They have independent private
+coins, no setup and perfect privacy against either passive party.
+Can the task admit a protocol that terminates almost surely but
+force every such protocol to use infinitely many bits in expectation?
+The earlier undecidability result~\cite{Z} allowed unbounded depth
+with small expected cost on the positive instances of its reduction.
+We obtain a quantitative separation on a single finite table.
+
+Write $T$ for the number of messages. The speaker is determined
+by the history, messages have finite or countable alphabets and
+termination is public. For bit cost use prefix-free encoding at
+each history, with no free information through timing or silence.
+One may remove deterministic steps and take a binary protocol tree.
+An exact protocol has the prescribed common output on every input
+pair. The joint law of either view, including tape and transcript,
+and the output must be reproducible given that party's input and
+the prescribed output. Local computation is unrestricted.
+Throughout, a table is strictly positive and rational, and the
+matrix of probabilities of each fixed output has rank one.
+
+\begin{theorem}[Sharp tails]\label{t:power}
+For every positive rational $\alpha$ there is an effectively given
+table with input sizes $64,13$ and $1372$ outputs. A computable
+protocol has $\pp(\text{bits}>r)\le C(1+r)^{-\alpha}$ on every
+input. Every almost surely terminating exact private protocol,
+even with real probabilities, has
+$\pp(T>r)\ge c(1+r)^{-\alpha}$ on every input. Here $c,C>0$
+depend only on the table.
+\end{theorem}
+In particular a positive moment of order $s$ is attainable exactly
+for $s<\alpha$, by the tail sum formula. We first prove this
+theorem with a five-coordinate linear test. A second construction
+enforces a program with integer counters.
+
+\begin{theorem}[Decision problems]\label{t:degrees}
+Under computable many-one reductions the following existence
+problems are complete for the indicated classes. The lower bounds
+hold with fixed finite alphabet sizes.
+\[
+\begin{array}{ll}
+ \text{Requirement on an almost surely terminating protocol}
+   &\text{Class}\\ \hline
+ \text{No additional condition} &\sg\\
+ \text{Finite mean, or separately a finite exponential moment}&\Sigma^0_2\\
+ \text{A computable tail bound}&\Sigma^0_3\\
+ \text{A computable presentation}&\Sigma^0_3\\
+ \text{A hyperarithmetic tail bound}&\pg
+\end{array}
+\]
+The last hardness result holds even under a promise of feasibility.
+Some feasible table defeats every hyperarithmetic tail bound.
+Another admits a finite exponential moment but no computable
+presentation.
+\end{theorem}
+
+A tail bound is a function $r(j)$ with $\pp(T>r(j))\le2^{-j}$.
+The bound concerns a single protocol. A computable presentation
+is a discrete protocol with computably specified finite branching,
+speaker and stopping labels, and uniformly computable local
+transition probabilities on all syntactic nodes. Real numbers are
+given by rational approximations of prescribed absolute accuracy.
+A hyperarithmetic function is one computable by effective iteration
+of the Turing jump along a computable well-order. We use the
+lightface analytical hierarchy. The existential quantifier in $\sg$
+ranges over functions on the natural numbers with an arithmetic
+predicate, and $\pg$ is its dual. In $\Sigma^0_i$ there are $i$
+alternating blocks of number quantifiers beginning with an existential
+block. The complexity results refer to the existence of a mathematical
+protocol unless a presentation is explicitly required.
+
+\pa{Prior work and proof idea}
+The posterior representation comes from the geometry of private
+computation~\cite{DP,Geom,Z,Stat}. Peng and Wu~\cite[Sections 4--9]{PW}
+obtained analytic completeness and strong depth separations for
+exact quantum operations with local operations and classical
+communication. We use their six-coordinate construction, incidence
+argument, two flags and interpretation of a branch by successive
+integer choices. Their counter test uses positivity of matrices.
+In the classical problem the terminal pairs have to form a finite
+list with specified probabilities. We replace that test by iterated
+linear inequalities on rational polytopes. For power tails a
+separate recurrence tests a quadratic at an exponentially distant
+integer. For arbitrary trees, two adjacent active linear inequalities
+prevent a mixture from imitating a true counter. We give the
+constructions and proofs, including a direct quantitative extraction
+of a bounded branch from a stopping-time bound.
+
+\section{Posterior splits and prescribed probabilities}\label{s:posterior}
+Give the inputs independent uniform priors $u,v$. Each transcript
+prefix imposes separate consistency conditions on the two records
+of input and tape. The records therefore remain independent. The
+two input posteriors form a bounded martingale, with only the
+speaker's posterior changing at each message. The common answer
+is determined almost surely at termination, since two conditionally
+independent answers agree. For a fixed answer the conditional
+transcript law depends only on the first input by one simulator,
+and only on the second by the other. Positivity makes it independent
+of both. Thus terminal posteriors are forced by the answer.
+
+Conversely, a move of a posterior $p=\sum_l a_l p_l$ to $p_l$ with
+prior probability $a_l$ uses message probability $a_l p_l(i)/p(i)$
+on input $i$. We call this a split. The product along a path
+telescopes. Given terminal pairs $(p_z,q_z)$ of prior masses
+$\lambda_z$, the table is
+\begin{equation}\label{e:table}
+     G_z(i,j)=\lambda_z\,p_z(i)q_z(j)/(u_i v_j).
+\end{equation}
+At a given label the path is distributed according to prior leaf
+masses normalized by $\lambda_z$, independently of the input pair.
+Each party can then simulate its own tape conditional on its input
+and consistency with the path. The separate tape constraints prove
+the required joint simulation. For every transcript event the ratio
+of its probability at any input to its prior probability, when
+defined, lies between the positive minimum and finite maximum of
+$G_z(i,j)/\lambda_z$. In particular, using a uniform prior in tail
+bounds only changes constants.
+
+We work in finite affine coordinates. A split tree is bounded,
+moves one coordinate vector at a time with unchanged conditional
+mean and stops almost surely. Its terminal list may at first
+have unrestricted probabilities. Every affine function of one side
+and every product of two such functions on opposite sides is a
+bounded martingale. Consequently terminal equalities for these
+quantities hold conditionally at every reached node. A separately
+convex continuous function has nondecreasing expectation.
+We use these facts also at almost surely finite stopping times,
+by freezing and bounded convergence. Section~\ref{s:pad} converts
+the list to prescribed masses and then to~\eqref{e:table}.
+
+\section{A branch with a forced delay}\label{s:sink}
+We recall the following construction from~\cite[Lemmas 4.1 and 9.3]{PW}.
+Alice holds a marker $m$ and the even entries of $x\in\mathbb R^6$,
+Bob the odd entries. Indices are taken modulo six. With $e_i$ the
+coordinate vectors, take the following forty terminal pairs.
+\[
+\begin{array}{c|l|l}
+m& x &\text{range}\\ \hline
+0&e_i+v e_{i+1}-2e_{i+2}&0\le i<6,\ v=0,1\\
+0&a e_i+b e_{i+1}&0\le i<6,\ a,b\in\{1/4,1\}\\
+0&-e_1&\\
+1&e_0-e_1&\\
+1&v e_1&v=0,1
+\end{array}
+\]
+
+\pa{Upper bound}
+At $(m,x)=(t,t e_0)$ with $t=2^{-L}/5$ for integer $L\ge0$,
+put $s=t/(1-t)$. Bob sends $x_1$ to $-1$ with probability $t$,
+otherwise to $s$. At $-1$, Alice moves $(m,x_0)$ to $(1,1)$ with
+probability $t$ and to $(0,0)$ otherwise. At $s$ she moves the pair
+to $(1,0)$ with probability $t$ and to $(0,s)$ otherwise. At
+$(1,0)$ Bob interpolates $s$ between zero and one. The only possibly
+unfinished state is the marker-zero pair $s e_0+s e_1$.
+
+At an adjacent pair $a e_i+b e_{i+1}$ with $a<1/4$ the first
+owner uses the split
+\[
+ a(e_i+b e_{i+1}-2e_{i+2})+
+ (1-a)(b e_{i+1}+g(a)e_{i+2}),\qquad g(a)=2a/(1-a).
+\]
+On the first branch the other owner interpolates $b$ between zero
+and one. Two continuing steps send equal entries $a$ to equal
+entries $g(a)$. After $j$ pairs the value is
+$2^j t/(1-2^j t)$, reaching $1/4$ at $j=L$. This costs
+$2L+O(1)$ binary messages.
+
+\pa{A bound applying to all trees}
+Write $E,O$ for the triples and $H_i$ for the opposing triple. Put
+\[
+ \begin{split}
+ V&=\norm E_1\norm O_1,\qquad
+ L_{i,+}=5x_{i-1}+x_{i+1},\quad L_{i,-}=x_{i-1},\\
+ B&=\sum_{i,\delta=\pm1}(\delta x_i)_+
+                      \big(\norm{H_i}_1-L_{i,\delta}\big)_+ .
+ \end{split}
+\]
+The function $B$ is separately convex and vanishes when either
+triple is zero. At the forty terminals $B\le2m$. For the first row
+the three active linear forms are $v,3,v$ when the corresponding
+entries are nonzero. In the second row they are $b,5a$. At marker
+one only $e_0-e_1$ contributes, with value two. Directly on the
+same list,
+\begin{equation}\label{e:end}
+ 1+\sum_i x_i\le3\one_{\{V>0\}}+2m,\qquad
+                 V>0\ \Longrightarrow\ V\ge1/16 .
+\end{equation}
+
+For any bounded split process stopped almost surely, including a
+projection of a larger tree with other terminal types, put
+$D=\E B_{\rm end}$. Then
+\begin{equation}\label{e:step}
+                     \E V_{j+1}\le5\E V_j+D .
+\end{equation}
+Indeed write the frozen norm as a sum of positive parts over its
+entries and both signs. Multiply each by the moving norm, bounded by
+$L_{i,\delta}$ plus its positive excess. The linear forms average
+conditionally to their old values, at most five times the old
+moving norm. The excess terms sum to at most $B_{j+1}$, whose
+expectation is at most $D$ by separate Jensen. The process is
+frozen after stopping.
+
+\section{A finite graph of splits}\label{s:cut}
+We formulate the incidence argument of~\cite[Section 6]{PW} for
+the classical lists used below. The graph is finite and directed,
+with no loops, multiple edges or pairs of opposite edges. There
+is a starting vertex $i_0$. Every sink has one incoming edge.
+Alice has one block per edge and a special block $h_0$ incident
+only to $i_0$. Each block has a signed mass entry and a vector
+of data for its destination. The masses sum to one. Write $P_h(a)$
+for mass one in block $h$, data $a$ there and zeros elsewhere.
+Bob has vertex coordinates $\beta$ of sum one and an odd triple
+$b$. Write $\eta_i$ for a vertex basis vector. The root is
+$(P_{h_0}(a_*),(\eta_{i_0},0))$.
+
+Each ordinary vertex $i$ has a finite set of prescriptions for each
+incoming block $h$. In a prescription, $a$ is the incoming data,
+$s$ an optional additional parameter, and $(a,s)$ ranges over a
+rational polytope. Use a fixed set of outgoing edges $f$, positive
+rational weights $d_f$ summing to one and affine maps $v_f$.
+The following are the only allowed terminal pairs. A polytope in
+a prescription means to list the images of its vertices.
+\begin{enumerate}
+\item A list at $i$ has Bob at $(\eta_i,0)$ and Alice at
+\begin{equation}\label{e:list}
+                  2P_h(a)-\sum_f d_f P_f(v_f(a,s)).
+\end{equation}
+The starting block counts as incoming. A dead vertex has no lists.
+\item For each edge $f=(i,j)$ put Bob at $(2\eta_i-\eta_j,0)$.
+Alice has $P_f$ with data in the indicated test polytope.
+\item At a sink $j$ with incoming edge $l$ put $\beta=\eta_j$.
+Alice has only block $l$ with mass one. Its data $(m,x_0,x_2,x_4)$
+and Bob's $b$ are the forty pairs of Section~\ref{s:sink}.
+The edge test for $l$ has Alice at $D_l(t)=P_l(t,t,0,0)$ for
+$0\le t\le1/5$.
+\end{enumerate}
+All test polytopes for ordinary destinations are specified below
+as containing boxes. For a valid trajectory, Alice can split with
+probability $1/2$ to~\eqref{e:list} and with probability $d_f/2$
+to each $P_f(v_f)$. Bob then splits $\eta_i$ equally between the
+edge test and $\eta_j$. A list or test can be interpolated to
+vertices with a single further message. This constructs a tree
+whenever the chosen successors remain valid and every sink can
+be completed.
+
+\begin{lemma}[Vertex cut]\label{l:cut}
+Start with Bob at $(\eta_i,0)$ at an ordinary vertex and Alice
+possibly random with mean $P_h(a)$ for an incoming block. Retain
+the conditional continuations. Stop at termination or the first
+$\beta_i\le0$, counting simultaneous events as crossings. Only
+outgoing crossings occur. The lists for $h$ have total probability
+$1/2$, and all other lists have probability zero.
+
+Write $p_\lambda$ for twice the probability of prescription
+$\lambda$ for $h$, and $(a_\lambda,s_\lambda)$ for its conditional
+mean parameters when positive. Then $\sum p_\lambda a_\lambda=a$.
+Each outgoing edge $f$ has equal test and crossing probabilities
+\[
+ W_f=\tfrac14\sum_{\lambda:\,f\in\lambda}p_\lambda d_{\lambda f}.
+\]
+Both events have the same conditional Alice mean, obtained by
+averaging $P_f(v_{\lambda f}(a_\lambda,s_\lambda))$ with weights
+$p_\lambda d_{\lambda f}$ normalized by $4W_f$ if $W_f>0$.
+An ordinary crossing to $j$ has Bob exactly at $(\eta_j,0)$.
+\end{lemma}
+\begin{proof}
+At all terminals each entry of Alice block $h'$ times $\beta_j$
+vanishes for $j$ not incident to $h'$. Products of nonsink blocks
+with $b$ vanish as well. Both identities hold at all reached
+histories. Thus two nonzero vertex coordinates confine Alice to
+the sole joining edge, and three are impossible.
+
+On $f=(i,j)$ we cannot have $\beta=r\eta_i+(1-r)\eta_j$ for
+$r<0$. If there were such a history, stop on first leaving this
+region. There is no terminal in it. Until exit Alice is confined
+to $f$, and Bob must make the exit move, keeping that block fixed.
+Therefore $\beta_i\ge0$ at exit, contradicting bounded optional
+stopping.
+
+Before the vertex cut all Alice blocks are incident to $i$.
+A crossing is a Bob move preserving that support, hence uses
+a single joining edge. On an outgoing crossing $\beta_j=1$
+by the preceding orientation constraint. On an incoming crossing
+from $j$ one has $\beta_j\ge1$. The only negative contribution
+to another vertex coordinate at the cut is $-1$ from an outgoing
+edge test. No neighbor is both incoming and outgoing, so the
+mean-zero condition on each incoming neighbor excludes all incoming
+crossings. The same argument at a sink confines its future to its
+own terminals, also if the initial odd triple is nonzero.
+
+For each outgoing edge, the means of $\beta_j$ and of every product
+of an Alice entry with $\beta_j$ equate the probabilities and
+unnormalized Alice means at the test and crossing. A nonsink
+crossing has $b=0$ by its incident edge. Each other incoming
+block has initial mean mass zero and can contribute only twice
+its own list probability. Thus just the lists for $h$ remain,
+with probability $1/2$ by the mass of $h$. Its data give the
+incoming mean identity. Comparing masses and data in each outgoing
+block in~\eqref{e:list} now gives the stated formulas. At a dead
+vertex the required list mass is impossible.
+\end{proof}
+
+Each use of this lemma can be conditioned on any specified finite
+sequence of preceding crossings of positive probability. The event
+is observable at the last cut. No condition is imposed on its
+future. This distinction allows us to reason about means even if
+no single history has its conditional mean as its position.
+
+\begin{lemma}[Delay at a visit]\label{l:visit}
+Suppose the cut has a sink crossing of probability $w\in[1/12,1/8]$
+and conditional Alice mean $D_l(t)$. With $T$ measured from the
+start of the whole tree, conditionally on this visit,
+\[
+                       \pp(T>r)\ge1/45-5^r t .
+\]
+\end{lemma}
+\begin{proof}
+Project to the marker and even coordinates of block $l$ and the
+odd triple $b$. Stop at the cut except on its sink crossing, which
+we continue to termination. Initially $V=0$ since $b=0$. All other
+cut outcomes have $b=0$. On the sink event the conditional mean
+marker is $t$ and the conditional mean of $\sum_i x_i$ is also $t$.
+For Alice use the crossing mean and optional stopping, and for
+Bob use zero initial mean and vanishing of $b$ elsewhere.
+By~\eqref{e:end} the sink event with $V_{\rm end}>0$ has probability
+at least $w(1-t)/3\ge1/45$. Also $D\le2wt$. Hence~\eqref{e:step}
+gives $\E V_r\le wt(5^r-1)/2$. The part of the indicated event
+completed within $r$ relative steps has mass at most $16\E V_r\le
+5^r t$. Absolute termination by $r$ implies completion by $r$
+relative steps. Subtraction proves the claim.
+\end{proof}
+
+\section{Forcing a graph with rational output probabilities}\label{s:pad}
+The graph constrains terminal support. Its realizing distribution
+could have irrational entries and is unavailable on negative
+instances. We adapt the two flags of~\cite[Section 7]{PW} to impose
+one rational distribution in both cases.
+
+Translate the two graph roots to zero and write $(a_j,b_j)$,
+$1\le j\le M$, for the translated pairs, with $M>1$. Enclose the
+points on each side in rational simplices with centers zero and
+vertices $A_l,B_k$ of counts $p,q$. Take the coordinate unit
+vectors and minus the all-ones vector scaled by sufficiently large
+integers. All barycentric coordinates $a_{jl},b_{jk}$ can thus
+be made at least $1/(2p),1/(2q)$ respectively. Put $R_{lk}=1/(pq)$.
+Adjoin one flag to each side, writing $[r,x]=(r,(1-r)x)$ and
+$\star=[1,0]$. Set
+\[
+ \tau=1/(16Mpq),\qquad \rho=\tau/4,\qquad
+ H_{lk}=\tau\sum_j a_{jl}b_{jk}-\rho R_{lk}.
+\]
+Use root $([1/2,0],[2\rho,0])$ and the following labels.
+\[
+\begin{array}{c|c|c|c}
+\text{label}&\text{Alice}&\text{Bob}&\text{mass}\\ \hline
+ M_0&\star &[1/2,0]&2\rho\\
+ V_0&[0,0]&\star&\rho\\
+ H_j&[0,a_j]&[0,b_j]&\tau\\
+ U_k&\star &[0,B_k]&\sum_l H_{lk}\\
+ S_{lk}&[1/2,A_l]&[0,B_k]&(1-4\rho)R_{lk}-2H_{lk}
+\end{array}
+\]
+All masses are positive since $H_{lk}\ge(M-1)\tau/(4pq)>0$
+and $2H_{lk}\le2M\tau=R_{lk}/8$.
+
+\begin{lemma}\label{l:flags}
+The displayed masses have the root product moments even if the
+graph has no realizing tree. Any realizing graph tree extends to
+this distribution with bounded additional communication. Conversely
+every realization of the distribution reaches the graph root with
+both flags zero at a stopping time on an event of mass at least
+$\rho$, with its full continuation supported on graph terminals.
+\end{lemma}
+\begin{proof}
+Check moments in homogeneous coordinates, adjoining a constant one
+to each side. In the last three rows, $H_j$ together give coefficients
+$H_{lk}+\rho R_{lk}$ on pairs of zero-flag simplex vertices.
+Each $[1/2,A_l]$ is half apex and half zero-flag vertex. Thus the
+$-2H_{lk}$ terms cancel both the $H_{lk}$ coefficients and the
+apex contributions from $U_k$. What remains has the product
+moments of mass $\rho$ at the zero-flag graph root and mass
+$1-4\rho$ at $([1/2,0],[0,0])$. Combining with $M_0,V_0$ gives
+the claimed moments, as can also be seen from the first splits below.
+
+Let $\pi_j$ be the terminal probabilities of a graph tree.
+Optional stopping gives $\sum_j\pi_j a_{jl}b_{jk}=R_{lk}$.
+With $y_j=\tau-\rho\pi_j\ge3\tau/4$ this yields
+$H_{lk}=\sum_j y_j a_{jl}b_{jk}$. Bob first splits to $[1/2,0]$
+with probability $4\rho$ and $[0,0]$ otherwise. In the first case
+Alice splits equally to $\star$ or $[0,0]$. The former gives $M_0$.
+In the latter case Bob splits equally to $\star$ or $[0,0]$,
+giving $V_0$ or the zero-flag graph root. Run the graph tree
+there. This contributes $\rho\pi_j$ at $H_j$.
+
+In the remaining branch of mass $1-4\rho$, announce $j$ with
+probability $2pq\,y_j/(1-4\rho)$, leaving the remaining probability
+unselected. The sum is at most $2pqM\tau/(1-4\rho)<1$.
+For selected $j$ propose $a_j,b_j$ independently with probabilities
+$1/p,1/q$, retaining flags $1/2,0$. The fallback barycentric
+vectors $(1-a_{jl})/(p-1)$ and $(1-b_{jk})/(q-1)$ preserve
+the means. On joint success, of unconditional mass $2y_j$, Alice
+splits equally to zero flag with payload $a_j$ or to her apex.
+At the apex Bob interpolates $b_j$ to vertices. This supplies the
+missing $y_j$ at $H_j$ and all $U_k$ masses. On all unselected
+or unsuccessful outcomes interpolate both payloads to vertices
+at unchanged flags. Their starting barycentric product was
+$(1-4\rho)R$ and the joint successes removed $2H$, proving the
+last row. The number of additional messages and bits is bounded
+in terms of the fixed list sizes.
+
+For the converse denote the actual coordinates by $(\alpha,X)$
+and $(\zeta,Y)$, including the payload scaling. Conditional terminal
+identities and inequalities give
+\[
+      \alpha,\zeta\ge0,\qquad \alpha(\zeta-1/2)\le0,\qquad \zeta X=0 .
+\]
+A flag at zero is absorbed. At the first hit of $\alpha=0$ Alice
+moves, so $\zeta\le1/2$ from the preceding positive $\alpha$.
+After this hit only $V_0,H_j$ are possible, with conditional
+probabilities $\zeta,1-\zeta$ for $V_0$ and the union of the $H_j$.
+All $V_0$ paths have this hit with $\zeta>0$. Hence the probability
+of this hit with $\zeta>0$ followed by an $H_j$ is at least $\rho$.
+
+From such a hit with $\zeta>0$ take the first subsequent hit of
+$\zeta=0$. Bob makes the move, leaving $X=0$ by the preceding
+identity. After the first hit translate $X,Y$ back by adding
+the original graph roots. At $V_0$ this gives the original root,
+and at $H_j$ the graph terminal. On all those points the mass of
+$h_0$ times each noninitial vertex coordinate and each odd entry
+vanishes. At the second hit Alice's restored $h_0$ mass is one.
+The product identities force Bob's restored position to be the
+initial vertex with zero odd triple. Use only the event of reaching
+these hits, known at the second hit. It has mass at least $\rho$
+by the preceding estimate. The whole future then has both flags
+zero and ends on the required graph list.
+\end{proof}
+
+For each side choose independent affine coordinates by dropping
+one redundant mass or vertex entry. Center the augmented coordinates
+at the root, append minus their sum, multiply by a sufficiently
+small positive rational and add the uniform probability vector.
+This embeds them affinely onto the sum-one hyperplane and sends
+every terminal to its strict interior in the probability simplex.
+Equation~\eqref{e:table} now gives the required table by the product
+moments, including on negative instances. Every protocol yields a
+bounded split tree under the inverse affine transformations, since
+conditional posteriors are convex combinations of the terminal
+posteriors. The conversion and Lemma~\ref{l:flags} therefore preserve
+existence and the tail comparisons up to fixed factors and additive
+overhead.
+
+\section{A prescribed power law}\label{s:power}
+\begin{proof}[Proof of Theorem~\ref{t:power}]
+Write $\alpha=a/b$ for positive integers $a,b$. Put $K=12^b$,
+$p_*=12^{-a}$ and $w_*=(1-4p_*)/8$. We force visits of probability
+$p_*^n$ and work of order $K^n$. The choice of constants keeps
+$w_*$ between $1/12$ and $1/8$.
+
+\pa{Linear test}
+Use the initialization $I(z,u,t)=(1,z,u,1,t)$ and the linear map
+\[
+ F(A,B,C,D,E)=((A-2B+C)/4,(B-C)/4,C/4,D/8,E/4).
+\]
+At each visit to the test the state must belong to
+$\mathcal P=[-1,1]^5\cap\{A+D\ge E\}$. Induction gives
+\begin{equation}\label{e:quad}
+ F^j I(z,u,t)=4^{-j}(1-2jz+j^2u,\ z-ju,\ u,\ 2^{-j},\ t).
+\end{equation}
+With $L=K^n$, $z=1/L$, $u=z^2$, the first entry vanishes at $j=L$.
+Membership at every step forces $t\le2^{-L}$. Conversely
+$t=2^{-L}/5$ works. For $j\le L$ the fourth entry suffices.
+For $j>L$ the square $(1-j/L)^2$ is at least $1/L^2\ge2^{-L}/5$.
+The last inequality follows from $L^2\le5\cdot2^L$ for positive
+integers, by checking through three and then using induction.
+The cube constraints follow from $(1+j)^2\le4^j$.
+
+\pa{Graph}
+Use disjoint directed three-cycles $G_i,C_i$ for $i=0,1,2$,
+indices modulo three, and three distinct sinks $S_i$. Add
+$G_i\to C_i$ and $G_i\to S_i$. Start at $G_0$ with data $(1,1)$.
+The generator and checker edge test boxes are respectively
+$[0,1]^2$ and $[-1,1]^5$. The sole generator prescription for
+incoming block $h$ is
+\[
+ 2P_h(z,u)-4p_*P_g(z/K,u/K^2)
+ -4w_*P_c(I(z,u,t))-4w_*D_l(t),
+\]
+where $g,c,l$ lead to $G_{i+1},C_i,S_i$ and
+$(z,u,t)\in[0,1]^2\times[0,1/5]$. At checker vertices take
+$2P_h(v)-P_f(F(v))$ on $\mathcal P$ with $f$ the next cycle edge.
+All data and lists are rational.
+
+\pa{Upper tail}
+For the explicit splits of Section~\ref{s:cut} take $t=2^{-K^n}/5$
+at visit $n$, starting with $n=0$. Equation~\eqref{e:quad} makes
+every checker step valid. Generator advances have probability
+$p_*$ and checker advances probability $1/4$. Ordinary steps cost
+bounded bits and their count has geometric tail. A single sink can
+cost $O(K^n)$ at visit $n$. Divide the deadline between ordinary
+steps and the sink. Summing $p_*^n$ for $K^n$ above a constant
+multiple of the deadline gives the required upper tail, since
+$p_*=K^{-\alpha}$. All local splits here are rational and computable
+by finite interpolation. The terminal probabilities $\pi_j$ used
+in Lemma~\ref{l:flags} are computable reals. Truncate the geometric
+ordinary steps at a known horizon and finish the finitely many
+resulting sink trees. The omitted mass bounds every approximation
+error. Local comparisons against independent uniform private coins
+therefore terminate almost surely.
+
+\pa{Lower tail}
+Lemma~\ref{l:cut} forces the conditional generator data
+$(K^{-n},K^{-2n})$ after $n$ advances and the visit probability
+$p_*^n$ in the graph tree. The checker and sink means at this
+visit use the very same mean $\bar t$ from the generator list.
+Every finite checker sequence has positive crossing probability.
+Its successive means are in $\mathcal P$ and evolve by $F$.
+Thus~\eqref{e:quad} implies $\bar t\le2^{-K^n}$.
+The sink crossing has probability $w_*$. By Lemmas~\ref{l:flags}
+and~\ref{l:visit}, under the prior in the full protocol,
+\[
+           \pp(T>r)\ge \rho p_*^n(1/45-5^r 2^{-K^n}).
+\]
+Choose the least $n$ with $K^n\ge4r+8$. Then the parenthesis
+exceeds $1/90$ and $K^n<K(4r+8)$. The comparison after
+\eqref{e:table} gives both estimates separately at every input.
+
+\pa{Sizes}
+The thirteen blocks consist of four blocks of three entries
+at generator destinations, six blocks of six entries
+at checker destinations and three of five at sinks. Thus Alice
+has $63-1$ free coordinates before the flag. Bob has $9-1+3$.
+There are $32$ generator images, $240$ checker images ($40$
+vertices of the clipped cube per incoming block), $210$ tests and
+$120$ sink terminals. The cube count follows by taking the retained
+cube vertices and intersections of the cutting plane with cube
+edges. With $M=602$ and simplex sizes $63,12$, the two flags give
+$2+M+12+63\cdot12=1372$ labels. The two final probability vectors
+have lengths $64,13$.
+\end{proof}
+
+\section{A fixed graph for recursive trees}\label{s:program}
+A tree is a prefix-closed subset of $\mathbb N^{<\mathbb N}$.
+We use a fixed effective family of decidable trees $T_s$ in which
+existence of an infinite branch is $\sg$-complete. Recall the
+normal form~\cite{Marker,Mos}. Encode the existential function and
+Skolem functions for the arithmetic quantifiers as one sequence.
+On a prefix of length $n$ run the first $n$ verification tests for
+$n$ steps, deferring a computation that queries beyond the prefix.
+A completed rejection rules out all extensions. Every failure on
+a total sequence is detected eventually. Bounded universal simulation
+gives a uniform family and also embeds any uniformly decidable
+tree family by testing all prefixes. A universal interpreter with
+the index in its initial registers suffices.
+
+\pa{Program}
+Use a fixed finite counter program. At vertex $B$ it begins one
+symbol. At $U$ it can wait, incrementing the symbol counter and
+returning to $U$, or end. On end, append the symbol to the stored
+prefix and run the total tree test. Failure goes to a dead vertex.
+Success clears the symbol counter and returns to $B$. These are the
+only nondeterministic choices. Increments, zero tests and positive
+decrements suffice. For example, two stacks of nonzero digits in
+a fixed base store the two sides of a Turing tape. Multiplication
+and division with remainder by the base use loops transferring
+units to spare counters. This requires only fixed finite control
+and a fixed number of counters.
+
+A counter $c$ is represented by $(z,u)=(2^{-c},4^{-c})$. All data
+are in unit boxes. Increment acts by $(z/2,u/4)$, a positive
+decrement requires $z\le1/2,u\le1/4$ and acts by $(2z,4u)$, and
+a zero branch requires $z=1$. Other counters stay fixed. Include
+a scalar $w\in[0,1]$. The unique transition from $B$ requires
+$w=0$, chooses $t\in[0,1/5]$ and sets $w'=t$. A wait requires
+$w\le1/2$ and doubles it. End resets $w$ to zero. All remaining
+instructions preserve $w$.
+
+\pa{Testing a mean counter}
+For each counter initialize a triple $(A,D,E)=(u,z,1)$.
+Apply $(A,D,E)\mapsto(A,D/2,E/4)$ repeatedly, requiring
+$0\le A,D,E\le1$ and $2A-3D+E\ge0$ on every visit. In the initial
+coordinates the inequalities are
+\begin{equation}\label{e:dyadic}
+               2u-3\cdot2^{-j}z+4^{-j}\ge0\qquad(j\ge0).
+\end{equation}
+For a true counter this expression is
+$2(z-2^{-j})(z-2^{-j-1})\ge0$. If a convex combination of pairs
+passing all tests has a true counter as mean, every positive
+component is that counter. Indeed for $c>0$ the two slacks at
+$j=c-1,c$ are zero at the mean. Both vanish on all positive
+components. Their lines meet only at the true pair. At $c=0$ use
+$z\le1$ and the line $j=0$. This proves extremality without a
+curved constraint.
+
+\pa{Lists}
+Replace each program edge $e:i\to j$ by
+$i\to R_e\to L_e\to j$ with private relays. Add a private checker
+three-cycle for each $e$ with an entrance from $R_e$, and one sink
+edge from the relay for the unique instruction out of $B$. The
+graph has no reverse, repeated or loop edges. Add $h_0$ at $B$,
+with initial program data and $w=0$. Ordinary edge tests use the
+whole unit box for their data. For each incoming block use
+\eqref{e:list} as follows.
+\begin{enumerate}
+\item At a program vertex use one prescription per instruction,
+with its pre-update guard and the single successor $R_e$.
+Transmit the pre-update data, including the additional parameter
+$t$ only out of $B$. A dead vertex has no prescription.
+\item At $R_e$ use the same guard, with equal weights on its
+$d$ successors. Send updated data to $L_e$ and the stack of
+pre-update triples $(u,z,1)$ to the checker. At the instruction
+out of $B$ the third destination is the sink with $D_l(t)$.
+Thus $d$ is two or three.
+\item At $L_e$ pass the updated data unchanged on the unit box.
+Each checker list applies the triple update on the product of
+the test polytopes.
+\end{enumerate}
+The entire graph, its polytopes and their numbers of vertices are
+fixed. The tree index changes only the initial counter data and
+the subsequent rational translation and encoding.
+
+\begin{lemma}\label{l:branch}
+The table from this graph is feasible if and only if $T_s$ has a
+branch. On a positive sequence of ordinary crossings, all counter
+means follow the actual program.
+\end{lemma}
+\begin{proof}
+Use Lemma~\ref{l:flags} and condition on its two hits. By
+Lemma~\ref{l:cut} at a program vertex the incoming mean is a
+mixture of the pre-update means for the chosen instructions with
+weights $p_e$. The crossing to $R_e$ has probability $p_e/4$.
+At $R_e$ every successor has probability $1/(4d)$ and receives
+the corresponding affine image of the same pre-update mean. Each
+finite checker path has positive probability. Its means enforce
+all of~\eqref{e:dyadic}. Extremality at every true counter forces
+the correct value for every positive instruction. Zero and positive
+branches are therefore forced and $L_e$ transmits the correct
+updates. A dead vertex cannot be reached.
+
+At the relay out of $B$ the sink crossing has probability $1/12$.
+The mean $\bar t$ must be positive by Lemma~\ref{l:visit}, since
+otherwise the conditional tail would never tend to zero. At $U$
+choose end whenever its crossing has positive probability.
+Otherwise wait has full instruction weight, doubling the positive
+mean $w$. This cannot continue forever. End resets $w$, and the
+total deterministic verification must accept and return to $B$.
+Repeating constructs an infinite branch. Only its finite crossing
+prefixes are required to have positive probability.
+
+Conversely, on a fixed branch with next symbol $k$ choose
+$t=2^{-k}/5$ at $B$, wait $k$ times, then end. These choices
+satisfy every guard. Use the explicit graph splits and the sink
+tree in Section~\ref{s:sink}. The probability of a further ordinary
+crossing is at most $1/4$ per step, and every selected sink is
+finite. Almost-sure termination follows. Apply Lemma~\ref{l:flags}.
+\end{proof}
+
+\section{Schedules and effective protocols}\label{s:effective}
+We prove two equivalences for this reduction. The first is the
+classical stopping-time counterpart of~\cite[Lemma 8.2]{PW}. The
+availability of a tail bound on the exact tree allows a direct
+estimate of the next symbol from the mass of the current event.
+
+\begin{lemma}\label{l:schedule}
+Relative to any oracle, the table admits a protocol with a tail
+bound computable in the oracle if and only if its tree has a
+branch bounded coordinatewise by a function computable in that
+oracle.
+\end{lemma}
+\begin{proof}
+If a function bounds the branch, then on the first $n$ ordinary
+steps the sink work is bounded by twice the maximum of the first
+$n+1$ symbol bounds plus a constant. Ordinary work is $O(n+1)$
+bits, including the fixed overhead. The probability of continuing
+$n$ steps is at most $4^{-n}$. This gives the required schedule
+without requiring the branch itself to be computable.
+
+Conversely let $r(j)$ be a schedule. Track a positive marked event
+of entry at $B$ with known rational lower bound $v$ on its
+unconditional probability, starting with $\rho$. Upon reaching
+$R_e$ out of $B$ the bound is $v/4$. Choose $j$ with
+$2^{-j}<v/360$. Lemma~\ref{l:visit} gives
+\[
+       2^{-j}\ge(v/4)(1/45-5^{r(j)}\bar t)
+       \quad\Longrightarrow\quad
+       \bar t\ge d:=1/(90\cdot 5^{r(j)}).
+\]
+The inequality is automatic if the parenthesis is negative.
+Pass through $L_e$ to $U$, retaining the mean $w\ge d$. If the
+instruction weight of end is at least $d/4$, choose end.
+Otherwise choose wait. Its pre-update mean is at least
+$w-d/4\ge3w/4$, since the end component has value at most one
+and the wait weight is at most one. The next mean is at least
+$3w/2$. Thus the number of waits is bounded by a computable
+integer $D$ with $(3/2)^D d>1$.
+
+Every chosen instruction has weight at least $d/4$ and each
+deterministic one has weight one. A complete instruction through
+its two relays has crossing probability at least its weight
+divided by $4\cdot12\cdot4$. A lower bound for the next visit mass
+is therefore effective from $v,d$ and an upper bound on the number
+of instructions through the next return. The latter is obtained by
+running the total verifier on the finitely many candidate prefixes
+allowed by all bounds so far, counting also the bounded waits and
+reset work. Rejections can be counted up to the dead vertex.
+Using the maximum over these prefixes needs no knowledge of the
+particular choices. Iterate to get an oracle-computable function
+bounding the successive symbols of some branch.
+\end{proof}
+
+\begin{lemma}\label{l:present}
+The table admits a computable presentation exactly when the tree
+has a computable branch.
+\end{lemma}
+\begin{proof}
+The explicit construction on a computable branch has computable
+transitions, including the flag correction by truncation as in
+Section~\ref{s:power}. Use finite decision trees for the rational
+splits, omitting zero weights decidably at the graph nodes.
+The flag probabilities use computable reals only in a finite
+set of choices, whose positive support can be fixed.
+
+Conversely, hardwire one positive finite history at the second
+hit in Lemma~\ref{l:flags}. Such a history exists by countability.
+Below it positive-mass finite histories are enumerable and
+posteriors are computable there by normalizing their input
+likelihoods. To avoid testing equality of computable reals we
+use the crossing recognition argument of~\cite[Lemma 7.5]{PW}.
+For an ordinary vertex word $i_0,\ldots,i_l$ enumerate windows
+\[
+           0=n_0<n_1\le m_1<n_2\le m_2<\cdots<n_l\le m_l .
+\]
+Require $\beta_{i_a}>0$ from $n_a$ through $n_{a+1}-1$ for $a<l$
+and from $n_l$ through $m_l$ for the last vertex. At each $m_a$,
+$a\ge1$, require a nonzero Alice block not incident to $i_{a-1}$.
+These are strict tests on finite histories.
+
+If they pass, the old coordinate could not have crossed before
+$n_a$ and must be zero by $m_a$ by incidence. The positive new
+coordinate throughout the window forces exactly the specified
+crossing by Lemma~\ref{l:cut}. Conversely, take actual crossing
+times for the $n_a$. After each arrival Alice is confined to the
+edge just crossed. Before the next crossing she must use a
+different edge while the current vertex coordinate is positive.
+If there is no next crossing, an ordinary list or outgoing test
+at this vertex uses such an edge by termination. No other edge
+joins the same two vertices. These observations give the required
+$m_a$, including at the last arrival. Thus positive probability
+of a finite ordinary word is semidecidable.
+
+Search in parallel over extensions through the next complete symbol
+and return to $B$. One succeeds by Lemma~\ref{l:branch}. It is
+essential to keep the whole event of that word, rather than a
+particular witnessing continuation. Repeating the search on
+extensions of the word computes a branch.
+\end{proof}
+
+For example, take the recursive binary tree of strings $s$ such
+that if machine $i<|s|$ on input $i$ returns a bit within $|s|$
+steps then $s(i)$ is the opposite bit. An infinite branch exists
+by choosing the opposite of every eventual bit, but diagonalization
+excludes any computable branch. All symbols are bounded by one,
+so the geometric upper bound gives a finite exponential moment
+for some protocol. Lemma~\ref{l:present} excludes computable
+presentations, as in the quantum example of~\cite[Section 9]{PW}.
+
+\section{Decision complexity}
+The following compactness argument handles unbounded real
+transition probabilities without any effectiveness assumption
+on a protocol. We use integer cost functions to keep every
+finite feasibility test algebraic.
+
+\begin{lemma}\label{l:compact}
+For any nondecreasing unbounded $g:\mathbb N\to\mathbb N$ and integer
+$K$, existence of an exact private protocol with $\E g(T)\le K$
+is equivalent to feasibility of a sequence of finite semialgebraic
+systems, the $n$th computable from the table, $K$ and $g(0),\ldots,g(n)$.
+\end{lemma}
+\begin{proof}
+At each node retain the posterior pair, a vector of eventual
+label probabilities and the conditional expected cost. The child
+vectors have this parent vector as their mean. At leaves impose
+the specified posterior pair and unit label vector for the
+output, and cost $g(\text{depth})$. At open nodes the cost is at
+least $g(\text{depth})$. At the root prescribe uniform priors, the
+given label distribution under them and cost at most $K$.
+
+One plus the dimension of these vectors is a uniform arity bound
+for testing any finite horizon. The conditional child vector on a
+positive subtree is integrable. Its mean is in the convex hull of
+the actual positive-mass child vectors. Indeed it lies in the closed
+convex hull. A supporting hyperplane at a relative boundary mean
+contains every child by nonnegativity of the slack. Reduce affine
+dimension until reaching relative interior, which belongs to the
+convex hull itself. Carathéodory's theorem now suffices. Apply
+recursively to finite depth keeping the frozen coordinate at every
+split. This handles countable original alphabets. For binary trees
+one can simply retain arity two.
+
+Store all vectors multiplied by node mass, including the cost,
+which is then bounded by $K$. Stored posterior and label vectors
+are nonnegative and each sums to the mass. Child masses and stored
+data sum to those of the parent at each open internal node. Impose
+the frozen coordinate by cross multiplication of the two masses
+and the stored posteriors. Pad descendants of syntactic leaves by zeros. At open positions
+permit zero masses without requiring the stored cost to vanish.
+Cost leaking to a zero-mass position can only
+decrease the cost charged to actual leaves. There are finitely many
+discrete choices of speaker, stopping and label at each node.
+These constraints through depth $n$, with the lower cost bound
+on the open frontier, are compact and semialgebraic. Rational
+real-closed-field feasibility is decidable.
+
+If all horizons are feasible, compactness gives an infinite
+consistent assignment by taking successive subsequences on every
+finite prefix. Running mass at depth $n$ is at most $K/g(n)$
+once $g(n)>0$, hence vanishes. The stored label probabilities
+therefore yield exactly the terminal masses. The actual leaf cost
+is at most $K$ by finite truncation. Dividing by positive node
+masses gives the desired splits. Section~\ref{s:posterior}
+implements the protocol.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{t:degrees}]
+A countable split tree, with transition probabilities and posteriors
+represented by real Cauchy names, can be coded by a single sequence
+of integers. The split equations, terminal conditions, prescribed
+leaf masses and convergence of the running mass to zero are
+arithmetic conditions on this sequence, using finite partial sums.
+This gives the $\sg$ upper bound. Lemma~\ref{l:branch} gives hardness.
+
+For finite mean use $g(n)=n$ in Lemma~\ref{l:compact}, and quantify
+over $K$ before the universal horizon. For some finite exponential
+moment take $g(n)=2^{\lfloor n/d\rfloor}$ and also quantify over
+positive integers $d$. These are $\Sigma^0_2$ upper bounds. For
+hardness use a predicate $\exists a\,\forall j\,R(s,a,j)$ with
+decidable $R$. The tree guesses $a$ in its first symbol, uses
+zeros thereafter and verifies the first finitely many tests at
+each length, increasing to all tests. A branch, when it exists,
+has bounded symbols, yielding a finite exponential moment. A
+negative instance has no protocol. The same argument works for
+any fixed positive rational moment with the integer ceiling of
+the corresponding cost, and for a stretched exponential moment
+$\E\exp(cT^\theta)<\infty$ for some $c>0$ and fixed rational
+$0<\theta\le1$, using $2^{\lfloor n^\theta/d\rfloor}$.
+
+Existence of a computable tail bound is equivalent to existence
+of a computable nondecreasing unbounded integer $g$ and $K$ as in
+the lemma. Take a strictly increasing majorant of the deadlines
+and count those strictly less than $T$. The expected count is
+at most $\sum_j 2^{-j}$. Conversely search for $n$ with
+$g(n)>2^jK$ and apply Markov's inequality. Quantifying over an
+index for $g$ and $K$ gives a $\Sigma^0_3$ test. For each $n$
+require a finite computation of an initial segment through at
+least $n$ witnessing growth to at least $n$, monotonicity and
+the finite horizon test at $n$.
+
+A computable presentation also has a $\Sigma^0_3$ existence test.
+After choosing an index, totality with the prescribed approximation
+accuracy and validity of the local probabilities are $\Pi^0_2$
+conditions, using consistent rational Cauchy names. For each input
+pair require finite-depth stopped masses for each label to
+approach its target from below to arbitrary precision. Upper
+bounds on all finite partial masses and these lower approximations
+give exactness and termination. At each leaf the input likelihoods
+must be proportional to the target label probabilities. These are
+closed equalities on computable reals and suffice for privacy by
+Section~\ref{s:posterior}. For hardness of both $\Sigma^0_3$ cases
+take $\exists a\,\forall j\,\exists k\,R(s,a,j,k)$. A branch names
+$a$ then successive witnesses $k$, checked at each step. For a
+good $a$ the least witnesses can be computed by search. Otherwise
+there is no branch. Apply Lemmas~\ref{l:schedule}
+and~\ref{l:present}.
+
+Finally the cost test for schedules relativizes. Existence of a
+hyperarithmetic schedule is existential quantification over a
+hyperarithmetic function in an arithmetic predicate, hence $\pg$
+by Kleene's quantification theorem~\cite[Theorem 3H.1]{Mos}.
+A recursive tree with a hyperarithmetically bounded branch has a
+hyperarithmetic branch. Restrict to the bounded tree and use one
+jump of the bound to decide whether extensions exist at every
+finite level. Finite branching makes this sufficient, and one more
+jump preserves hyperarithmeticity. By Lemma~\ref{l:schedule} the
+schedule question on the reduction is therefore exactly existence
+of a hyperarithmetic branch. By Spector--Gandy
+\cite[Theorem 3H.2]{Mos}, any $\pg$ predicate can be written as
+existence of a hyperarithmetic witness for an arithmetic test.
+Encoding the finitely many Skolem functions for that test preserves
+hyperarithmeticity by finite jumps and least-witness search. The
+bounded simulation in Section~\ref{s:program} then gives the
+required recursive trees. For hardness on feasible instances take
+the disjoint union under different first symbols with a fixed
+recursive ill-founded tree having no hyperarithmetic branch
+\cite[Lemma 7.18]{Marker}. Using that tree alone gives the claimed
+example beyond every hyperarithmetic schedule.
+\end{proof}
+
+\section{Distinct stretched exponential requirements}
+For completeness we transfer the growth separation of
+\cite[Proposition 9.4]{PW} to this classical construction. The
+decision degrees for the different stretched moments coincide.
+The classes of tables do not.
+
+\begin{theorem}
+For each rational $0<\theta<1$ some table admits a computable
+protocol with $\E\exp(cT^\theta)<\infty$ for some $c>0$,
+while every protocol has $\E\exp(cT^\gamma)=\infty$ for every
+$\gamma>\theta$ and $c>0$. Alphabet sizes can be fixed throughout.
+\end{theorem}
+\begin{proof}
+Write $\theta=u/v$. Use the program of Section~\ref{s:program}
+with a specialized verifier forcing the unique sequence
+$b_0=1$, $b_{i+1}=\lceil vb_i/u\rceil$, $k_i=2^{b_i}$, with
+symbols $k_i$. Keep $u,v$ as initial counters. Verify each claimed
+symbol by successive doubling from one and compare by simultaneous
+decrements. Transfers to spare counters cost a geometric sum of
+$O(k_i)$ steps. Repeated addition and division with remainder
+update the exponent in $O_{u,v}(1+b_i)$ steps. This is a fixed
+program retaining the stage data. The number $\ell_i$ of ordinary
+edges before stage $i\ge1$ satisfies
+\[
+        k_{i-1}\le\ell_i=O_{u,v}(k_{i-1}),\qquad
+        k_{i-1}\le k_i^\theta<2^\theta k_{i-1}.
+\]
+Here $k_i\ge2k_{i-1}$. In the explicit tree a visit has mass at
+most $4^{-\ell_i}$. Ordinary steps, including any later checker
+continuation, have a geometric tail in total count. Sink work
+on entry at stage $i$ is at most $2k_i+O(1)$. Summing over $i$
+gives a finite stretched moment for small $c$ for the sink work.
+The total cost has such a moment by subadditivity of $x^\theta$
+and Cauchy--Schwarz, decreasing $c$ if necessary.
+
+
+For the converse, write $M_i$ for the unconditional marked
+probability of reaching the relay out of $B$ at stage $i$ along
+the prescribed word, and $t_i$ for its mean parameter. Initially
+$M_0\ge\rho/4$. Given $M_i>0$, Lemma~\ref{l:visit} implies
+$t_i>0$. Every one of the first $k_i$ waits is forced because
+an earlier end would reject. The mean at the next $U$ is
+$2^{k_i}t_i$. A further wait could receive positive instruction
+weight, but its conditional scalar mean must be zero. Otherwise
+the doubling argument of Lemma~\ref{l:branch} forces a later
+positive end, which would reject. Thus, writing $p_i$ for the
+end weight at this visit,
+\[
+                 0<2^{k_i}t_i\le p_i,\qquad
+                 M_{i+1}\ge M_i p_i\,12^{-(\ell_{i+1}-\ell_i)} .
+\]
+Indeed every other edge in the prescribed sequence crosses
+with probability at least $1/12$. This proves positivity
+inductively and accounts for an arbitrarily small end weight.
+
+Use natural logarithms here and put $H_i=-\ln M_i$ and
+$L_i=-\ln t_i$. As $\ell_{i+1}-\ell_i=O_{u,v}(k_i)$, we get
+\[
+ k_i\ln2+\ln(1/p_i)\le L_i,\qquad H_{i+1}\le H_i+C_1L_i .
+\]
+At $r_i=\lfloor L_i/(2\ln 5)\rfloor$ Lemma~\ref{l:visit}
+implies $\pp(T>r_i)\ge M_i/90$ for large $i$. If
+$\E\exp(cT^\gamma)=K'<\infty$ for $\theta<\gamma\le1$, then
+$c r_i^\gamma\le H_i+\ln(90K')$. Hence
+$L_i\le C_2(1+H_i)^{1/\gamma}$ and
+$1+H_{i+1}\le C_3(1+H_i)^{1/\gamma}$. Iteration gives
+$\ln(1+H_i)=O(\gamma^{-i})$ when $\gamma<1$, or $O(i)$ at one.
+But $L_i\ge k_i\ln 2$ implies
+$\ln(1+H_i)\ge\gamma\ln k_i-O(1)\ge
+\gamma(\ln2)\theta^{-i}-O(1)$, a contradiction.
+A larger exponent would imply the case $\gamma=1$.
+\end{proof}
+
+\begin{thebibliography}{9}
+\small
+\bibitem{Geom} S. Basu, H. A. Khorasgani, H. K. Maji and H. H. Nguyen.
+\href{https://www.cs.purdue.edu/homes/hmaji/papers/BKMN22.pdf}{Geometry
+of secure two-party computation}. FOCS, 2022.
+\bibitem{DP} D. Data and M. Prabhakaran.
+\href{https://eprint.iacr.org/2017/692}{Towards characterizing
+securely computable two-party randomized functions}. PKC, 2018.
+\bibitem{Marker} D. Marker.
+\href{https://homepages.math.uic.edu/~marker/math512-F13/512_lecture_notes6-7.pdf}{Descriptive
+set theory, Part II, effective considerations}. Lecture notes,
+Chapters 6 and 7.
+\bibitem{Mos} Y. N. Moschovakis.
+\href{https://www.math.ucla.edu/~ynm/papers/hyp.pdf}{Hyperarithmetical sets}.
+In \emph{Martin Davis on Computability, Computational Logic, and
+Mathematical Foundations}, 107--149, 2016. Theorem numbers refer
+to the author's text.
+\bibitem{PW} Q. Peng and P. Wu.
+\href{https://zenodo.org/records/25671648/files/main.pdf}{$\sg$-completeness
+of exact infinite-round LOCC and depth beyond every hyperarithmetic
+bound}. Zenodo 25671648, December 27, 2026.
+\bibitem{Z} G. Zyskind.
+\href{https://hexagonmath.org/2612.03590v2}{Undecidability of private
+randomized two-party computation}. Hexagon 2612.03590v2, 2026.
+\bibitem{Stat} G. Zyskind.
+\href{https://hexagonmath.org/2612.03926v2}{Statistical and perfect
+privacy in two-party sampling}. Hexagon 2612.03926v2, 2026.
+\end{thebibliography}
+
+\appendix
+\section{Scope of formal verification}\label{sec:formal}
+The file \code{checks/Delay.lean} uses Lean 4.36.0 with Mathlib's
+finite nonnegative sums, order results and algebraic tactics.
+In namespace \code{Delay}, \code{advance} and \code{trajectory}
+prove~\eqref{e:quad} by induction, and \code{forced} proves the
+upper bound on $t$ given $Lz=1$, $u=z^2$ and the half-space
+inequality at every iterate. The lemmas \code{same\_mean} and
+\code{cross\_mass} check the equal-weight generator at
+$p_*=1/12$. The lemma \code{pair\_growth} verifies the two scalar
+split identities given $a<1/4$.
+
+Theorems \code{growth} and \code{conditional\_tail} use the
+recurrence with additive term $t/6$, initial value zero and,
+for the latter, the mass bounds in Lemma~\ref{l:visit} with
+$w=1/12$ and $t\ge0$. Theorem \code{deadline} proves the
+$1/256$ bound given $L\ge4r+8$.
+Theorems \code{counter}, \code{extreme} and \code{mean\_zero}
+verify nonnegative slack outside the open interval between two
+adjacent dyadics, uniqueness at two active lines for positive
+spacing, and vanishing of positively weighted nonnegative terms
+in a zero sum. The incidence and stopping arguments, table
+encoding, general weights, computability and complexity results
+are written proofs. The separate rational computations check
+finite lists and examples.
+\end{document}
