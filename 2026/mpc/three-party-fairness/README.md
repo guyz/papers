@@ -2,7 +2,7 @@
 
 **Guy Zyskind** · University of Miami
 
-The manuscript is licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+Submitted to Hexagon on December 28, 2026, as `2612.10644`. The manuscript is licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 [Paper](main.pdf) · [LaTeX source](main.tex) · [Lean lemmas](Lean/FairStops.lean) · [Exact checks](checks/) · [AI disclosure policy](../../../AGENTS.md#statement-on-ai-use)
 
