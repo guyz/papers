@@ -2,7 +2,7 @@
 
 **Guy Zyskind** · University of Miami
 
-Submitted to Hexagon on December 28, 2026, as `2612.10643`. The manuscript is licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+Published on December 28, 2026, as [Hexagon 2612.10643v1](https://hexagonmath.org/abs/2612.10643v1). The manuscript is licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 [Paper](main.pdf) · [LaTeX](main.tex) · [Exact certificates](checks/flows.json) · [AI disclosure policy](../../../AGENTS.md#statement-on-ai-use)
 
