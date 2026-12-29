@@ -2,7 +2,7 @@
 
 **Guy Zyskind** · University of Miami
 
-[Paper](main.pdf) · [LaTeX](main.tex) · [Lean](checks/OneReply.lean) · [Reference implementation](checks/one_reply.py) · [AI disclosure policy](../../../AGENTS.md#statement-on-ai-use)
+[Hexagon 2612.11611v1](https://hexagonmath.org/abs/2612.11611v1) · [Paper](main.pdf) · [LaTeX](main.tex) · [Lean](checks/OneReply.lean) · [Reference implementation](checks/one_reply.py) · [AI disclosure policy](../../../AGENTS.md#statement-on-ai-use)
 
 Three noncolluding replicas can each return one group element. Each query is uniform on the same finite space for every requested index. The client adds the three replies and applies a sign it knows. The identity holds over the integers, so the queries and coefficients work unchanged in any abelian group, including groups with torsion. Each coefficient is between −2 and 2.
 
