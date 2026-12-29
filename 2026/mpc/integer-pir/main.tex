@@ -1,0 +1,574 @@
+% Compile twice with pdfLaTeX, or use Tectonic.
+\documentclass[11pt,letterpaper]{article}
+\usepackage[letterpaper,margin=1.03in,top=.95in,bottom=.98in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,amsthm,microtype,booktabs}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Perfectly Smooth Three-Query Decoding over the Integers},
+ pdfauthor={Guy Zyskind},pdfsubject={Locally decodable codes and private information retrieval}}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newcommand{\F}{\mathbb F}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\E}{\mathbb E}
+\newcommand{\ind}{\mathbf 1}
+\newcommand{\hx}[1]{\href{https://hexagonmath.org/abs/#1}{Hexagon #1}}
+\newcommand{\pa}[1]{\par\medskip\noindent\textbf{#1.}\enspace}
+\newcommand{\src}{https://github.com/guyz/papers/tree/main/2026/mpc/integer-pir}
+\setlength{\emergencystretch}{1.6em}
+\clubpenalty=9000
+\widowpenalty=9000
+\raggedbottom
+\numberwithin{equation}{section}
+\title{\bfseries\fontsize{17}{21}\selectfont Perfectly Smooth Three-Query Decoding\\over the Integers}
+\author{Guy Zyskind\\[-1pt]\normalsize University of Miami\\[-1pt]
+\normalsize\href{mailto:guyzyskind@miami.edu}{\texttt{guyzyskind@miami.edu}}}
+\date{}
+\IfFileExists{lmmi5.pfb}{}{\DeclareMathSizes{10}{10}{7}{6}\DeclareMathSizes{10.95}{10.95}{8}{6}\DeclareMathSizes{9}{9}{7}{6}}
+\DeclareMathSizes{17}{14}{10.95}{9}
+\begin{document}
+\pagenumbering{roman}
+\maketitle
+\thispagestyle{plain}
+\begingroup
+\renewenvironment{abstract}{\begin{center}\bfseries Abstract\end{center}
+  \begin{list}{}{\setlength{\leftmargin}{1em}\setlength{\rightmargin}{1em}
+                 \setlength{\listparindent}{1.3em}\setlength{\parsep}{0pt}}
+  \item\relax}{\end{list}}
+\begin{abstract}
+Can three servers retrieve a record privately by adding and subtracting elements
+of an arbitrary abelian group, with one group element per reply and the same
+short queries for every group? We construct such a protocol. For $n$ records
+each query has $2^{O(\sqrt{\log n\log\log n})}$ bits.
+The three coefficient vectors sum over the integers to the requested unit
+vector times a sign known to the client. Every coefficient has absolute value
+at most two.
+
+Su constructed a zero-one matrix of length $L$ with $L/8$ disjoint signed
+recovery triples per coordinate at the same asymptotic scale. We allow
+signed entries and partition \emph{all} positions into recovery triples for
+each coordinate. Every individual read is uniform and decoding succeeds with
+probability at least $1-3\delta$ after a $\delta$ fraction of corruptions.
+The construction uses an eight-state table and two binary masks. A ternary
+mask selects which binary mask recovers the record. The other contributes
+zero to the sum of the replies. For each target, each query map permutes the full
+seed space.
+\end{abstract}
+\endgroup
+\clearpage
+\section*{Statement on AI Use}
+I asked for practical applications of recent results in coding theory to
+private information retrieval. I chose to pursue the three-server construction
+and asked for comparisons with existing protocols, including the cost of
+retrieving large records. I also asked for a separate study of prior work
+before publication.
+
+GPT-6 working in Codex identified Su's recovery triples as a starting point,
+derived the eight-state table and proposed selecting between two masks to
+obtain one reply per server. It developed the proofs, wrote the manuscript
+and implemented the comparisons. It formalized the finite construction,
+privacy and recovery arguments in Lean. Appendix~\ref{app:formal} specifies
+the scope of these checks.
+\clearpage
+\pagenumbering{arabic}
+\section{Introduction}
+
+A client wants record $M_j$ from three replicas of $M\in G^n$.
+Each server can add and negate elements of the abelian group $G$.
+Can the client send a short query to each replica, receive one element
+of $G$ from each, and recover $M_j$ exactly, while each individual query
+hides $j$? We require a single protocol whose queries and integer coefficients
+are independent of $G$. In particular the protocol must work for $\Z$.
+This requirement is useful when a group is presented only through its
+operations, or when the same queries will be evaluated on several groups.
+
+Su~\cite[Theorem 1 and Section 6]{su} gives an integer identity for
+three-query local decoding over every abelian group. For each message
+coordinate there are $L/8$ disjoint recovery triples in a code of length
+$L$, where $\log\log L=O(\sqrt{\log n\log\log n})$. The decoder chooses
+from states that pass a test at the target. A server observing a single
+position needs a distribution independent of the target. Indeed, a fixed
+signed sum giving the positive unit vector for every seed is incompatible
+with that privacy requirement over $\Z$ (Lemma~\ref{l:sign}).
+
+\begin{theorem}\label{thm:main}
+For every $n\ge 2$ there are a finite set $S$, three maps
+$A_t:S\to\{-2,-1,0,1,2\}^n$ and, for each $j\in[n]$, permutations
+$Q_{t,j}$ of $S$ and a function $\epsilon_j:S\to\{-1,1\}$ such that
+\begin{equation}\label{eq:main}
+  \sum_{t=0}^2 A_t(Q_{t,j}(s))=\epsilon_j(s)e_j
+  \quad\text{in }\Z^n\quad\text{for every }s\in S.
+\end{equation}
+Here $\log_2|S|=2^{O(\sqrt{\log n\log\log n})}$. Each query can be
+generated and each individual coefficient evaluated in $n^{o(1)}$
+bit operations, with expected time for exact random sampling.
+\end{theorem}
+
+Sample $s$ uniformly. Send $Q_{t,j}(s)$ to server $t$, which returns
+$\sum_i A_t(Q_{t,j}(s))_i M_i$. Equation~\eqref{eq:main} gives recovery
+by adding the replies and applying $\epsilon_j(s)$. Every single query is
+uniform on $S$. This is one-round information-theoretic PIR
+\cite{cgks} with three group elements of download. The client need not
+know a modulus or divide in $G$. We assume honest answers, fresh
+independent seeds and privacy against one server. We count group elements
+separately from bits since an element of $G$ need not have a bounded
+representation.
+
+\begin{proposition}\label{p:ldc}
+For every abelian group the same integer matrix gives an additive code of
+length $L=3|S|$ and relative distance at least $1/3$. Its nonadaptive
+three-query decoder has uniform individual reads, perfect completeness
+and failure probability at most $3\delta$ under a fraction $\delta$ of
+symbol errors.
+\end{proposition}
+\begin{proof}
+Index the columns by $(t,q)$ and take column $A_t(q)$. For fixed $j$ the
+triples $\{(t,Q_{t,j}(s)):0\le t\le 2\}$ partition the columns since
+each $Q_{t,j}$ is a permutation. Two messages differing at $j$ must
+differ somewhere in each triple after encoding. A corrupted position
+spoils at most one seed. Sample a uniform seed and read the three positions
+in a uniformly random order. Each read is uniform on all $L$ positions.
+The decoder uses the same sign as the PIR client.
+\end{proof}
+
+\subsection{What the sign permits}
+
+\begin{lemma}\label{l:sign}
+Suppose that for $n\ge2$ the marginal distribution of each server's query
+is independent of $j$ and its integer coefficient vector has finite
+expectation. If the sum of the vectors is $\epsilon_j e_j$ almost surely,
+then $\E\epsilon_j=0$ for every $j$. In particular, a multiplier in
+$\{-1,1\}$ must be balanced.
+\end{lemma}
+\begin{proof}
+By linearity of expectation the expected sum is independent of $j$. Its
+$j$th coordinate is zero when the target is any $k\ne j$. For target $j$
+that coordinate equals $\E\epsilon_j$.
+\end{proof}
+
+The fixed signs of Su's recovery formula can be incorporated into the
+three server maps. The resulting multiplier is always $+1$, so the lemma
+rules out simply resampling those oriented triples to get private queries.
+Our multiplier depends on the seed. It is harmless for retrieval but
+does not give three additive shares of a prescribed point function over
+the integers.
+
+\subsection{Prior work}
+
+The conversion from perfectly smooth local decoding to PIR is standard
+\cite[Lemma 6.2]{yek}. Perfect smoothness means that each read is
+uniform on the code positions, even when the requested coordinate is
+fixed. Disjoint triples alone give an upper bound on the mass of any one
+position. Our contribution is to achieve the partition in
+Proposition~\ref{p:ldc} with a bounded integer identity, starting from
+Su's two controls and binary permutations.
+
+The distinction between fixed and arbitrary groups affects the best
+comparison. Li~\cite[Theorems 1.1 and 1.2]{li} constructs perfectly private
+distributed point functions on $2t+1$ servers against $t$ collusions for
+every finite abelian output group. For records in a group of known finite
+exponent $m$, take $t=1$, output group $\Z/m\Z$ and point value one.
+Each server weights the records by integer representatives of its share
+vector and adds. The client adds the three replies. Multiples of $m$
+act as zero. For fixed $m$, the key bound
+$2^{O_m((\log\log n)^2)}$ is asymptotically smaller than ours and the
+reconstruction needs no sign. This comparison applies to a long vector
+of counters with the same modulus, regardless of the vector length.
+The modular identity alone does not ensure cancellation over $\Z$.
+
+Ball, Podolskii and Prior~\cite[Corollary 23]{bpp} obtain one linear
+answer per server with $2^{O((\log\log n)^2)}$ query bits over a selected
+prime field. Bhattacharyya~\cite{bha} attains this scale for perfectly
+smooth binary linear decoding with XOR reconstruction. Wang~\cite{wang}
+gives two-server arithmetic PIR over all finite fields, measuring
+communication in field elements and allowing longer answers.
+For arbitrary abelian groups, Stade~\cite{stade} proves the stronger
+local \emph{correction} property at length $(5n)^n$. Our decoder recovers
+message symbols. Throughout, logarithms are to base two unless indicated.
+
+\section{A table and a choice between two masks}\label{s:table}
+
+The proof uses two tests of a record index $i$ against a target $j$.
+Write $a=a_j(i)$ and $b=b_j(i)$ for their bit values. The only index
+passing both tests, meaning $a=b=0$, is $i=j$. The first test controls
+a permutation of eight states. The second controls addition in $\F_3$.
+We first construct the local rule. Section~\ref{s:short} gives short
+descriptions of masks closed under that rule.
+
+\subsection{The local identity}
+
+Let $X_0=\{0,\ldots,7\}$. The permutations $\pi_t$ of $X_0$ are given
+by their lists of images, with $\pi_0$ the identity and
+\[
+ \pi_1=(6,7,4,5,2,0,3,1),\qquad
+ \pi_2=(1,0,3,2,6,4,7,5).
+\]
+For $x\in X_0$ and $y\in\F_3$ let $C_t(x,y)$ be entry $y$ of the
+indicated triple, starting with entry zero.
+\begin{center}
+\begin{tabular}{cccc}
+\toprule
+$x$ & $C_0(x,\cdot)$ & $C_1(x,\cdot)$ & $C_2(x,\cdot)$\\
+\midrule
+0 & $(1,1,0)$ & $(0,-1,-1)$ & $(0,0,0)$\\
+1 & $(0,0,0)$ & $(0,0,1)$ & $(-1,0,0)$\\
+2 & $(0,0,0)$ & $(1,1,0)$ & $(0,-1,-1)$\\
+3 & $(0,0,1)$ & $(-1,0,0)$ & $(0,0,0)$\\
+4 & $(-1,0,0)$ & $(0,0,0)$ & $(0,0,1)$\\
+5 & $(0,1,0)$ & $(0,1,0)$ & $(-1,0,-1)$\\
+6 & $(1,0,1)$ & $(0,-1,0)$ & $(0,-1,0)$\\
+7 & $(1,0,0)$ & $(0,0,0)$ & $(0,0,-1)$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Write $D(x,y)=\sum_{t=0}^2 C_t(x,y)$. The table has the two properties
+\begin{align}
+ \sum_{t=0}^2 C_t(\pi_t^a x,y+tb)
+   &=\begin{cases} D(x,y)&a=b=0,\\0&\text{otherwise},\end{cases}
+       \label{eq:cancel}\\
+ D(x,0),\,D(x,2)&\in\{-1,1\}.\label{eq:units}
+\end{align}
+These follow by substitution for the $8\cdot3\cdot4$ choices of
+$(x,y,a,b)$. For example, for $x=5$ the three values of $D$ are
+$(-1,2,-1)$. A target multiplier of two would lose information in a
+group with elements of order two. More generally, summing
+\eqref{eq:cancel} for $(a,b)=(0,1)$ over $y$ gives
+$\sum_y D(x,y)=0$. Three signs cannot have this sum.
+
+To obtain the permutations, number the eight sibling pairs in Su's
+sixteen-leaf tree from zero. Take the pair of labels
+$\{4h+w,4h+2+(v\mathbin{\mathrm{xor}}w)\}$ for bits $h,v,w$ and number
+it $4h+2w+(v\mathbin{\mathrm{xor}}w)$. Su's inverse permutations
+\cite[Section 2]{su} act on these eight sets by $\pi_t$. For these
+permutations the nontarget identities in \eqref{eq:cancel} are linear
+equations in the 72 entries. The displayed solution also gives the two
+unit columns of \eqref{eq:units}. Only the identities and the action
+verified below are needed for the proof.
+
+\subsection{Making every seed usable}
+
+Let $X,Y$ be finite spaces of descriptions of functions
+$x:[n]\to X_0$ and $y:[n]\to\F_3$. Different descriptions may specify
+the same function. Assume there are permutations $U_{t,j},V_t$ of $X$
+and $L_{t,j}$ of $Y$ whose evaluations satisfy
+\begin{align*}
+ (U_{t,j}x)(i)&=\pi_t^{a_j(i)}x(i),&
+ (V_tx)(i)&=\pi_t x(i),&
+ (L_{t,j}y)(i)&=y(i)+tb_j(i).
+\end{align*}
+Using $V_t$ forces the first test to be nonzero everywhere. By
+\eqref{eq:cancel} the resulting contribution will vanish even at $j$.
+
+Take $S=X\times X\times Y$. Draw $s=(x,x',y)$ uniformly. The client
+can tell from $y(j)$ whether the first copy is guaranteed to give a
+unit. If it is not, the second copy will use $y(j)+1=2$. Send
+\begin{equation}\label{eq:perm}
+ Q_{t,j}(s)=
+ \begin{cases}
+ (U_{t,j}x,V_tx',L_{t,j}y)&y(j)\ne1,\\
+ (V_tx,U_{t,j}x',L_{t,j}y)&y(j)=1.
+ \end{cases}
+\end{equation}
+For a received triple $(z,z',u)$ server $t$ uses the vector
+\begin{equation}\label{eq:server}
+ A_t(z,z',u)_i=C_t(z(i),u(i))-C_t(z'(i),u(i)+1).
+\end{equation}
+Both terms are combined before the server replies.
+
+\begin{lemma}\label{l:two}
+The queries in \eqref{eq:perm} are permutations of $S$. The vectors
+in \eqref{eq:server} satisfy \eqref{eq:main} with
+\[
+ \epsilon_j(s)=
+ \begin{cases}
+ D(x(j),y(j))&y(j)\ne1,\\
+ -D(x'(j),2)&y(j)=1 .
+ \end{cases}
+\]
+\end{lemma}
+\begin{proof}
+Fix $t,j$. Invert $L_{t,j}$ on the last component. This recovers $y$
+and hence determines which of the two lines in \eqref{eq:perm} was
+used. Invert the two specified binary permutations. Thus every query
+has a unique preimage, including when descriptions are redundant.
+
+For the copy receiving $V_t$, equation~\eqref{eq:cancel} with $a=1$
+gives zero in every coordinate. For the other copy a test is nonzero
+at every $i\ne j$. In both cases adding one to the ternary input
+commutes with the shift by $tb_j(i)$. Only the active copy at $j$
+remains, with the stated sign by \eqref{eq:units}. Each coefficient is
+a difference of two members of $\{-1,0,1\}$.
+\end{proof}
+\section{Short queries}\label{s:short}
+
+Suppose the tests $a_j$ lie in the binary span of $p$ functions
+$f_1,\ldots,f_p$ on $[n]$, including the constant one. Suppose the
+$b_j$ lie in the ternary span of $q$ functions $g_1,\ldots,g_q$ and
+take values in $\{0,1\}$. Fix coefficient vectors for the constant
+one and all tests. We use the same two-test hypothesis as
+Su~\cite[Proposition 3]{su}.
+
+\begin{proposition}\label{p:short}
+Under these hypotheses and the joint zero condition, the construction
+uses
+\[
+ |S|=2^{4p+2p^3}3^q,\qquad
+ \lceil\log |S|\rceil=4p+2p^3+\lceil q\log 3\rceil.
+\]
+\end{proposition}
+\begin{proof}
+An element of $X$ consists of two binary coefficient vectors of length
+$p$ and a binary array of length $p^3$. The vectors give functions $h,v$
+in the span of the first list. The array gives a function $w$ in the
+span of all ordered products $f_r f_s f_u$. At each index encode the
+three bits as
+\[
+ x=4h+2w+(v\mathbin{\mathrm{xor}}w).
+\]
+Writing $a$ for a binary control function, the transformations below
+use arithmetic in $\F_2$.
+\begin{center}
+\begin{tabular}{c c c c}
+\toprule
+$t$ & first bit & second bit & third bit\\
+\midrule
+0 & $h$ & $v$ & $w$\\
+1 & $h+a$ & $v+a$ & $w+a(1+hv)$\\
+2 & $h$ & $v+a$ & $w+ah(1+v)$\\
+\bottomrule
+\end{tabular}
+\end{center}
+For $a=0$ each map fixes the state. Substitution of the eight inputs
+at $a=1$ gives the lists of images of $\pi_t$.
+Use $a=a_j$ for $U_{t,j}$ and $a=1$ for $V_t$.
+
+These maps act on descriptions. Write $c,A,H,V$ for the coefficient
+vectors of $1,a,h,v$. To the third array add
+$A\otimes c\otimes c+A\otimes H\otimes V$ at server one and
+$A\otimes H\otimes c+A\otimes H\otimes V$ at server two.
+Evaluation of a pure tensor gives the pointwise product of the
+corresponding functions, by distributivity. Inverting the translations
+of the first two vectors recovers $H,V$, so the change to the array
+can be undone. No independence of the generators is needed.
+
+An element of $Y$ is a ternary coefficient vector of length $q$.
+Adding $t$ times the vector for $b_j$ implements $L_{t,j}$ and is
+invertible. We have $|X|=2^{2p+p^3}$ and $|Y|=3^q$. Now apply
+Lemma~\ref{l:two} to $X\times X\times Y$.
+\end{proof}
+
+\subsection{The two tests and their cost}
+
+We include the parameter argument to track the cost of the cubic
+array. Following Su~\cite[Proposition 5]{su}, choose powers
+$A_2=2^u$, $A_3=3^v$ and label the records by distinct $h$-subsets
+$J_i$ of $[d]$, with $h=A_2A_3-1$. For $\lambda=2,3$ put
+\begin{equation}\label{eq:bin}
+ c_{\lambda,j}(i)=1-\binom{|J_i\cap J_j|}{A_\lambda-1}
+ \quad\text{in }\F_\lambda.
+\end{equation}
+Take $a_j=c_{2,j}$ and $b_j=c_{3,j}$. Indeed, write
+$z=|J_i\cap J_j|=sA_\lambda+r$ with $0\le r<A_\lambda$.
+In $\F_\lambda[T]$ we have
+$(1+T)^z=(1+T^{A_\lambda})^s(1+T)^r$. The coefficient of
+$T^{A_\lambda-1}$ is one if $r=A_\lambda-1$ and zero otherwise.
+Thus the tests are bit-valued and both vanish precisely when
+$A_2A_3$ divides $z+1$. Since $1\le z+1\le A_2A_3$, this is
+equivalent to $J_i=J_j$.
+
+The binomial coefficient counts subsets of $J_j$ of the prescribed
+size contained in $J_i$. Include the constant and all functions
+$i\mapsto\ind\{R\subseteq J_i\}$ for $|R|=A_\lambda-1$. This gives
+\[
+ p=1+\binom d{A_2-1},\qquad q=1+\binom d{A_3-1}.
+\]
+The coefficient of each such function in~\eqref{eq:bin} is $-1$ if
+$R\subseteq J_j$ and zero otherwise.
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+Choose the least integer $r\ge1$ with $r\,4^r\ge\log n$.
+Set $s=2^r$, $A_2=s$, $A_3=3^{\lceil\log_3 s\rceil}$ and $d=s^8$.
+Then $s^2-1\le h<3s^2$ and $d/h\ge s^2$. Thus
+\[
+ \binom dh\ge(d/h)^h\ge s^{2h}\ge s^{s^2}\ge n.
+\]
+Both list sizes are at most $1+d^{3s}$. For $r\ge2$, minimality
+gives $r4^r<8\log n$ and $r=O(\log\log n)$. Consequently
+$rs=O(\sqrt{\log n\log\log n})$, and Proposition~\ref{p:short}
+gives the stated bit bound. Bounded $n$ is covered directly by the
+same construction.
+
+Use the first $n$ labels in lexicographic order. A label can be
+recovered from its index by scanning $[d]$ and counting completions
+of each possible prefix with binomial coefficients. Here $d$ and the
+bit lengths of the counts are polynomial in $\log(n+1)$. Listing the
+tests for a target or the generator values at an index, then forming
+or evaluating the two arrays, takes
+$O((p^3+q)\operatorname{polylog}(n+1))$ elementary operations.
+One may transmit the ternary vector in binary by mixed-radix conversion
+in time polynomial in $q$, still $n^{o(1)}$. Independent uniform trits
+can be sampled by rejecting one of the four outcomes of two fair bits.
+This bounds expected randomness and time, without a worst-case bound
+on the number of fair bits. The query length is fixed. A server can
+scan all $n$ records in $n^{1+o(1)}$ bit operations on the coefficients
+and $O(n)$ group operations, without database preprocessing.
+\end{proof}
+
+\section{A rectangular implementation}\label{s:grid}
+
+The asymptotic construction can require very large arrays. A direct
+variant gives a simpler comparison at finite sizes. Pad the database
+with zeroes to $m$ rows and $k$ columns. Use inequality with the
+requested row for $a_j$ and inequality with the requested column for
+$b_j$. Each binary mask assigns one independent state to each row.
+The ternary mask assigns one trit to each column. All maps in
+Lemma~\ref{l:two} are now coordinatewise permutations. With five trits
+per byte the upload to one server is
+\[
+ \lceil 6m/8\rceil+\lceil k/5\rceil\quad\text{bytes}.
+\]
+The client needs $O(m+k)$ work plus a constant number of operations on
+records. Each replica can evaluate both terms in one scan with a constant
+number of group operations per record. Choosing $m,k$ of order
+$\sqrt n$ gives square-root upload.
+
+\pa{Cost of returning just one element}
+A simpler use of the table sends one binary mask and one ternary mask
+transformed by $U_{t,j},L_{t,j}$. Server $t$ returns the two sums
+with coefficients $C_t(x,y)$ and $-C_t(x,y+1)$ separately, where $x,y$
+denote the received values at a record. The client uses the first sum
+if the original $y(j)\ne1$ and the second otherwise. This follows from
+\eqref{eq:cancel}--\eqref{eq:units}. Replacing 6 by 3 in the upload
+formula gives its cost. At $n=2^{20}$, minimizing each packed length
+gives aggregate uploads of 2,382 and 1,683 bytes respectively. The
+additional 699 bytes buy a saving of three records. The costs coincide
+at 233 bytes per record.
+
+\pa{Local comparison}
+For $2^{20}$ records of 4 KiB, the following measurements use replicas
+of a 4 GiB array on one Apple M5 Max. Each record consists of 512
+coordinates in $\Z/2^{64}\Z$. Communication totals cover the requests
+and replies of all servers. Times in milliseconds are medians of five trials after a warmup.
+The client time includes query generation and recovery. Server times
+are summed over sequential replicas. Framing and transport are excluded. The code and raw results accompany
+the paper. All methods used the original array without an auxiliary
+index.
+\begin{center}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Method & Upload (B) & Download (B) & Total (B) & Client & Servers\\
+\midrule
+Three servers, one sum each & 2,382 & 12,288 & 14,670 & 0.029 & 149.3\\
+Three servers, two sums each & 1,683 & 24,576 & 26,259 & 0.024 & 147.9\\
+Two servers, blocked subsets & 43,692 & 49,152 & 92,844 & 0.011 & 89.6\\
+Four servers, mixed difference & 1,024 & 16,384 & 17,408 & 0.006 & 116.4\\
+Three servers, quadratic ring & 69,552 & 12,288 & 81,840 & 0.015 & 269.7\\
+Three servers, binary XOR & 1,089 & 12,288 & 13,377 & 0.006 & 124.9\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The two-server comparison toggles the target block in a uniform
+subset mask and subtracts the two sums, with a sign correction.
+The block length minimizing traffic here is six records. The four-server
+comparison toggles a row and a column in independent bit masks and
+uses the mixed difference of the four resulting rectangle sums.
+Both comparisons apply over arbitrary abelian groups.
+
+For the last two comparisons, label records by distinct pairs of
+different indices among 1,449 variables. Let $v$ indicate the requested
+pair and let $r$ be a uniform vector in the quadratic extension
+$R[\omega]/(\omega^2+\omega+1)$ of $R=\Z/2^{64}\Z$ or $\F_2$.
+Send $r+tv$ for $t=1,\omega,\omega^2$. For pair $i,j$ the server
+uses the constant component of $t(r_i+tv_i)(r_j+tv_j)$ as coefficient.
+Since $\sum t=\sum t^2=0$ and $\sum t^3=3$, the three sums recover
+three times the record. Three is a unit in both rings. The binary
+version treats records as bit strings. It uses less communication and
+server time here, but requires XOR access to the representation. The integer
+scheme is relevant when the server must use the specified group law.
+These measurements compare elementary implementations. They give no
+runtime comparison with Li's asymptotic construction.
+
+\appendix
+\section{Formal verification}\label{app:formal}
+The \href{\src/checks}{accompanying Lean 4 source} imports Mathlib and
+uses the namespace \texttt{OneReply}. It uses finite sums, the rings
+$\mathrm{Fin}\ 2$ and $\mathrm{Fin}\ 3$, products of finite types,
+permutations and integer scalar multiplication on additive commutative
+groups. The finite table checks use kernel reduction. No result of
+Su or Li is imported into Lean.
+
+\begin{itemize}
+\item \texttt{cancel}, \texttt{unit\_table}, \texttt{shift\_commutes}
+and \texttt{small} check the identities and coefficient bound.
+Given the permutations and joint zero condition in \texttt{Masks},
+\texttt{query} constructs an equivalence. For finite description
+spaces \texttt{uniform\_slot} and \texttt{privacy} give equality of
+sums of every natural-valued statistic. The former compares with a
+uniform seed and the latter compares any two targets.
+\item \texttt{sign\_unit}, \texttt{row} and \texttt{retrieval} check
+the sign, the integer vector identity and recovery for a finite index
+type and any additive commutative group. \texttt{zero\_mean} proves the
+expectation argument for a uniform finite seed, deterministic queries
+in the seed type and equality of all integer-valued marginal sums.
+\item \texttt{grid} implements the rectangle. \texttt{tensor\_eval},
+\texttt{triangular}, \texttt{mask\_eval}, \texttt{trit\_eval} and
+\texttt{fromControls} implement the construction given finite
+generator lists with coefficient vectors evaluating to the constant
+and the separating bit-valued tests.
+\texttt{seed\_card} computes the number of seeds.
+\texttt{corruption} bounds the number of seeds hitting a marked position
+by the total number of marks across the three tables.
+\end{itemize}
+The subset tests, asymptotics, distance argument, random ordering of
+the reads and passage from counts to probabilities are proved in the
+text. The software tests and timing measurements are separate from the
+formalization. The checked declarations depend only on the standard
+axioms of propositional extensionality, classical choice and quotient
+soundness.
+
+\begin{thebibliography}{10}\raggedright
+\bibitem{bpp}
+M.~Ball, V.~Podolskii and M.~Prior.
+Quasipolynomial-size private simultaneous messages, improved PIR and LDC.
+\href{https://arxiv.org/abs/2612.15483}{arXiv:2612.15483}, 2026.
+
+\bibitem{bha}
+A.~Bhattacharyya.
+Improved bounds for binary linear 3-query locally decodable codes.
+\hx{2612.01538v1}, 2026.
+
+\bibitem{cgks}
+B.~Chor, E.~Kushilevitz, O.~Goldreich and M.~Sudan.
+Private information retrieval.
+\emph{Journal of the ACM} 45(6), 965--981, 1998.
+
+\bibitem{li}
+J.~Li.
+Information-theoretic distributed point functions over finite abelian groups
+and fast unit answers for private information retrieval.
+\hx{2612.03534v1}, 2026.
+
+\bibitem{stade}
+J.~Stade.
+A simple 3-query locally correctable linear code over arbitrary fields.
+\href{https://arxiv.org/abs/2612.07561}{arXiv:2612.07561}, 2026.
+
+\bibitem{su}
+X.~Su.
+Three-query linear locally decodable codes of subexponential length over
+every field. \hx{2612.10344v1}, 2026.
+
+\bibitem{wang}
+R.~Wang. Two-server arithmetic PIR with quasi-polylogarithmic communication.
+\hx{2612.01306v1}, 2026.
+
+\bibitem{yek}
+S.~Yekhanin. Locally decodable codes.
+\emph{Found. Trends Theor. Comput. Sci.} 6(3), 139--255,
+2012. \href{https://www.microsoft.com/en-us/research/wp-content/uploads/2016/02/LDC_now.pdf}{Author's version}, Section 6.1.1.
+\end{thebibliography}
+\end{document}
