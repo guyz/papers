@@ -1,0 +1,28 @@
+16384 packed 0 prove_ms 279.863
+16384 square 0 prove_ms 440.7066
+16384 square 1 prove_ms 429.6471
+16384 packed 1 prove_ms 304.4999
+16384 packed 2 prove_ms 321.9943
+16384 square 2 prove_ms 416.4142
+16384 square 3 prove_ms 421.2067
+16384 packed 3 prove_ms 289.3078
+16384 packed 4 prove_ms 305.3645
+16384 square 4 prove_ms 526.4557
+16384 square 5 prove_ms 438.1859
+16384 packed 5 prove_ms 281.5592
+packed 16384 medians answer=54.01395 prep=21.51735 histogram=42.11815 tree=29.14985 gkr=135.99150 prove=287.87895 verify=39.89725
+square 16384 medians answer=59.07490 prep=22.87355 histogram=47.45540 tree=56.70570 gkr=242.37875 prove=435.00455 verify=35.63660
+2048 packed 0 prove_ms 22.1403
+2048 square 0 prove_ms 25.5866
+2048 square 1 prove_ms 33.27
+2048 packed 1 prove_ms 22.687
+2048 packed 2 prove_ms 23.0182
+2048 square 2 prove_ms 23.9004
+2048 square 3 prove_ms 24.619
+2048 packed 3 prove_ms 25.7267
+2048 packed 4 prove_ms 21.7275
+2048 square 4 prove_ms 32.856
+2048 square 5 prove_ms 34.6695
+2048 packed 5 prove_ms 26.2468
+packed 2048 medians answer=1.69525 prep=2.93295 histogram=1.14555 tree=1.18560 gkr=16.72670 prove=24.01545 verify=6.22485
+square 2048 medians answer=1.53600 prep=2.64615 histogram=1.16640 tree=1.61000 gkr=20.74645 prove=28.35950 verify=4.76880

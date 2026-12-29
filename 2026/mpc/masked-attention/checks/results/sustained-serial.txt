@@ -1,0 +1,35 @@
+metal_setup=2.71988
+device=Apple M5 Max init_ms=82.2392 cut=10 threads=128 groups=1024 bytes=5513691136
+cold_prove=525.2158 cold_verify=53.5865
+input=16384.bin setup=35.00850 entries=50596 claim=17600452 hist=681157 proof=12976 challenge=16 total=18294585
+trial=0 answer=49.6912 prep=26.8896 histogram=38.9957 tree=26.8437 gkr=131.4337 prove=273.8588 read=37.3905 table=0.3743 check=0.1134 last=13.9962 verify=56.3418 total=330.2007
+trial=1 answer=53.6438 prep=28.8872 histogram=39.7765 tree=30.3870 gkr=129.9273 prove=282.6284 read=35.2737 table=0.3005 check=0.1103 last=13.5449 verify=50.5695 total=333.1979
+trial=2 answer=55.3552 prep=27.1038 histogram=42.3772 tree=29.2381 gkr=135.8084 prove=289.8911 read=35.7375 table=0.2809 check=0.1108 last=9.6886 verify=47.0965 total=336.9875
+trial=3 answer=54.9675 prep=26.7619 histogram=43.1748 tree=26.0432 gkr=129.9613 prove=280.9144 read=36.1073 table=0.3615 check=0.1126 last=11.5252 verify=49.2376 total=330.1520
+trial=4 answer=53.4297 prep=26.2779 histogram=52.2208 tree=31.7713 gkr=169.2980 prove=333.0057 read=36.0182 table=0.4005 check=0.1157 last=17.6088 verify=55.8870 total=388.8928
+trial=5 answer=57.3514 prep=36.9965 histogram=65.1128 tree=24.7453 gkr=143.2042 prove=327.4169 read=42.8024 table=0.2717 check=0.1063 last=10.8536 verify=55.2970 total=382.7139
+trial=6 answer=52.0788 prep=31.2426 histogram=40.5312 tree=28.9718 gkr=126.9624 prove=279.7925 read=33.5311 table=0.2703 check=0.0867 last=12.6217 verify=47.6870 total=327.4794
+trial=7 answer=52.1466 prep=25.4277 histogram=44.6595 tree=26.8921 gkr=146.6295 prove=295.7614 read=31.6735 table=0.2861 check=0.1200 last=9.2653 verify=42.4094 total=338.1707
+trial=8 answer=53.3457 prep=22.5463 histogram=57.7300 tree=35.9072 gkr=149.8707 prove=319.4087 read=28.0869 table=0.2585 check=0.0985 last=8.1673 verify=37.8344 total=357.2431
+trial=9 answer=58.4215 prep=20.6494 histogram=40.6527 tree=24.9743 gkr=128.5749 prove=273.2784 read=28.4959 table=0.3596 check=0.0875 last=7.9677 verify=38.1720 total=311.4504
+trial=10 answer=52.3703 prep=20.2168 histogram=37.6721 tree=23.8888 gkr=122.7043 prove=256.8590 read=26.7697 table=0.2563 check=0.0917 last=7.0967 verify=35.2119 total=292.0709
+trial=11 answer=52.2812 prep=21.4057 histogram=38.7160 tree=27.1096 gkr=122.9529 prove=262.4716 read=27.0525 table=0.2238 check=0.0905 last=6.7168 verify=35.1343 total=297.6059
+trial=12 answer=48.3620 prep=21.6544 histogram=39.7475 tree=25.4473 gkr=130.9369 prove=266.1508 read=28.3477 table=0.3339 check=0.0912 last=7.9096 verify=37.9586 total=304.1094
+trial=13 answer=50.3507 prep=22.1278 histogram=37.4550 tree=28.7479 gkr=130.7910 prove=269.5034 read=26.6866 table=0.2701 check=0.0913 last=7.8235 verify=35.8950 total=305.3984
+trial=14 answer=54.5644 prep=21.6199 histogram=38.4455 tree=23.8596 gkr=131.2848 prove=269.7788 read=26.8543 table=0.2383 check=0.1024 last=6.8591 verify=35.1342 total=304.9130
+trial=15 answer=50.6330 prep=21.0808 histogram=57.1531 tree=40.6794 gkr=154.0381 prove=323.5894 read=26.7033 table=0.2188 check=0.0911 last=6.8115 verify=34.7975 total=358.3868
+trial=16 answer=61.0947 prep=22.1941 histogram=62.2291 tree=42.9596 gkr=160.0900 prove=348.5724 read=22.8196 table=0.2965 check=0.0777 last=6.9688 verify=31.0970 total=379.6694
+trial=17 answer=63.7419 prep=18.4683 histogram=38.0657 tree=24.1484 gkr=125.7063 prove=270.1330 read=31.6627 table=0.2299 check=0.0865 last=7.9636 verify=40.9150 total=311.0480
+trial=18 answer=56.4480 prep=17.7823 histogram=46.4076 tree=28.8792 gkr=143.6042 prove=293.1283 read=22.6742 table=0.2660 check=0.0822 last=6.6829 verify=30.6427 total=323.7710
+trial=19 answer=57.5926 prep=18.4261 histogram=39.7683 tree=31.7344 gkr=125.8210 prove=273.3464 read=22.7108 table=0.2797 check=0.0842 last=7.1117 verify=31.0294 total=304.3758
+trial=20 answer=53.2866 prep=18.4948 histogram=39.9316 tree=26.2490 gkr=132.1181 prove=270.0847 read=23.2936 table=0.2313 check=0.0767 last=7.9315 verify=32.5705 total=302.6552
+trial=21 answer=52.8788 prep=21.7867 histogram=39.3407 tree=28.6579 gkr=141.0301 prove=283.6995 read=27.0548 table=0.2739 check=0.0925 last=7.7569 verify=36.0941 total=319.7937
+trial=22 answer=66.6513 prep=21.4403 histogram=75.5130 tree=36.7774 gkr=168.0259 prove=368.4140 read=26.3573 table=0.2186 check=0.0980 last=6.7193 verify=34.3113 total=402.7253
+trial=23 answer=71.0094 prep=21.4849 histogram=72.6238 tree=40.4248 gkr=160.9947 prove=366.5397 read=26.3381 table=0.2585 check=0.0920 last=7.4146 verify=35.0294 total=401.5691
+trial=24 answer=59.6261 prep=21.1864 histogram=57.9819 tree=37.4530 gkr=153.0298 prove=329.2807 read=25.7207 table=0.2718 check=0.0793 last=7.6324 verify=34.7159 total=363.9966
+trial=25 answer=55.9079 prep=21.2195 histogram=74.9197 tree=48.6652 gkr=161.2685 prove=361.9852 read=26.4144 table=0.2677 check=0.0840 last=6.6504 verify=34.3550 total=396.3402
+trial=26 answer=63.7800 prep=21.5856 histogram=57.9181 tree=35.1536 gkr=169.1621 prove=347.6064 read=27.5824 table=0.2805 check=0.0926 last=6.6293 verify=35.6442 total=383.2506
+trial=27 answer=57.7036 prep=21.6395 histogram=71.8547 tree=30.9223 gkr=140.7279 prove=322.8515 read=26.7334 table=0.2732 check=0.0905 last=6.7278 verify=34.8059 total=357.6574
+trial=28 answer=59.9835 prep=21.4391 histogram=41.5531 tree=30.2102 gkr=130.6046 prove=283.8190 read=26.6803 table=0.2954 check=0.0905 last=6.9520 verify=34.9699 total=318.7889
+trial=29 answer=55.3463 prep=21.4581 histogram=38.6315 tree=23.2849 gkr=129.0969 prove=267.8223 read=26.8016 table=0.2673 check=0.0909 last=7.7612 verify=35.9639 total=303.7862
+corruptions_rejected=10

@@ -119,6 +119,9 @@ void answer_table(const PublicData& p,Answer& a,ProverOnly& privateData){
 }
 // All row numerators are signed. A row has 256 entries, so the last
 // packed word is always complete and there are no unspecified padding bits.
+#ifdef PARALLEL_ROWS
+#include "parallel_rows.hpp"
+#else
 Buf encode_answer(const Answer& a){
     Buf out(CLAIMSIZE);
     uint8_t* q=out.data();
@@ -166,6 +169,7 @@ void decode_answer(const PublicData& p,const Buf& src,Answer& a){
     }
     need(q==end);
 }
+#endif
 struct ProjectionData{
     Vec alpha,beta,values;
     P target=0;

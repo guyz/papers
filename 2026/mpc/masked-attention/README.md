@@ -48,6 +48,28 @@ For only the scaling inputs, use `python3 extract.py --long-only` and `python3 b
 
 [bench.py](checks/bench.py) measures the main comparison with a GPU cutoff of 4,096 summands. [confirm.py](checks/confirm.py) uses 1,024 after trying five values on the same data. The additional 21-trial batches are in [results/confirm](checks/results/confirm). System load varied between runs. The paper describes setup, memory use, trial counts and the observed costs of local evaluation.
 
+## Additional measurements after submission
+
+I used the same Metal kernels and varied the maximum number of threadgroups in the GPU reduction. With 128 threads per group and a crossover at 1,024 summands, the [packed prover](checks/results/crosscheck.txt) took 278.48 ms at 1,024 groups and 273.23 ms at 4,096 groups. These are medians of 20 trials per setting on the long input. The difference is small compared with the variation between runs.
+
+The [layout comparison](checks/results/paired.txt) used 4,096 groups for both layouts. Six pairs of five warm trials alternated which layout ran first. At 16,384 tokens the packed median was 287.88 ms versus 435.00 ms for the square, a 33.8% reduction. The packed verifier took 39.90 ms versus 35.64 ms for the square. In the same run, the packed GPU answer alone took 54.01 ms. CPU verification was faster than local integer evaluation here and slower in the paper’s runs. System load affects that comparison.
+
+An optional [parallel implementation](checks/parallel_rows.hpp) assigns each output row its own byte range. In a separate [30-trial comparison](checks/results/codecs.txt) at 1,024 groups, median preparation time fell from 21.05 to 15.04 ms and CPU verification from 38.10 to 33.54 ms. Total prover time rose from 305.08 to 313.54 ms. The paper and the layout comparison use the serial row implementation.
+
+With 30 consecutive warm trials in a single process at the same setting, the [serial run](checks/results/sustained-serial.txt) gave 283.76 ms to prove and 35.77 ms to verify. The [parallel run](checks/results/sustained-parallel.txt) gave 288.81 and 37.42 ms. The parallel run came first. The overlapping timing ranges and changing load give little reason to switch defaults.
+
+To repeat the alternating experiments after regenerating the scaling inputs and building the default binaries, run the following from the checks directory.
+
+```sh
+python3 crosscheck.py build/packed14 measurements/crosscheck
+python3 paired.py build measurements/paired
+PARALLEL_ROWS=1 bash build.sh parallel
+python3 smoke.py parallel
+python3 compare_codecs.py build parallel measurements/codecs
+```
+
+The [row tests](checks/row_test.cpp) and [audit log](checks/results/rows-audit.txt) compare the serial and parallel byte streams and the outputs of both parsers, including altered and truncated inputs. A modified string can still encode a valid row. The full verifier independently checks the statement encoded by each row.
+
 ## Formal coverage
 
 With Lean 4.36.0 and the pinned Mathlib revision, run `lake update` then `lake build` from [checks](checks/). The [Lean log](checks/results/final/lean.log) lists 12 checked declarations and their axioms. Appendix A states the hypotheses and the remaining written arguments. The checked statements cover algebraic identities, the causal bijection and two numerical inequalities. They do not establish the full protocol, the random-oracle bound or the implementation.

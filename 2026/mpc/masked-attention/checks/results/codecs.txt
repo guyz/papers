@@ -1,0 +1,14 @@
+serial 0 prove_ms 435.31
+parallel 0 prove_ms 326.21
+parallel 1 prove_ms 343.3033
+serial 1 prove_ms 407.9308
+serial 2 prove_ms 312.333
+parallel 2 prove_ms 327.2905
+parallel 3 prove_ms 299.3055
+serial 3 prove_ms 273.0325
+serial 4 prove_ms 270.5485
+parallel 4 prove_ms 262.6011
+parallel 5 prove_ms 276.1465
+serial 5 prove_ms 298.0459
+serial medians answer=59.92095 prep=21.04825 histogram=44.79570 tree=30.36560 gkr=146.26345 prove=305.07920 read=27.51710 verify=38.09650
+parallel medians answer=62.06210 prep=15.03795 histogram=47.95085 tree=31.93755 gkr=148.96815 prove=313.53695 read=21.44260 verify=33.54080

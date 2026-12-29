@@ -1,0 +1,10 @@
+metal_setup=2.25283
+device=Apple M5 Max init_ms=101.5279 cut=10 threads=128 groups=1024 bytes=5513691136
+cold_prove=512.1679 cold_verify=43.5037
+input=16384.bin setup=32.93937 entries=50596 claim=17600452 hist=681157 proof=12976 challenge=16 total=18294585
+trial=0 answer=56.3380 prep=21.9729 histogram=42.2570 tree=29.7716 gkr=141.1574 prove=291.5016 read=28.0671 table=0.2698 check=0.0854 last=6.8325 verify=40.8833 total=332.3850
+trial=1 answer=55.6595 prep=21.8597 histogram=43.3775 tree=29.3015 gkr=139.2777 prove=289.4799 read=27.8750 table=0.2375 check=0.0847 last=7.5028 verify=37.9675 total=327.4473
+trial=2 answer=59.9054 prep=20.7460 histogram=44.9024 tree=35.7083 gkr=151.0662 prove=312.3330 read=27.3605 table=0.2212 check=0.0946 last=11.4627 verify=42.5550 total=354.8880
+trial=3 answer=66.0155 prep=20.2716 histogram=51.3279 tree=36.4234 gkr=160.7177 prove=334.7623 read=31.9064 table=0.3003 check=0.1215 last=8.3547 verify=41.6043 total=376.3665
+trial=4 answer=67.8519 prep=22.7265 histogram=51.2267 tree=38.7756 gkr=168.8504 prove=349.4381 read=27.5496 table=0.2532 check=0.0881 last=8.1274 verify=37.2011 total=386.6392
+corruptions_rejected=10
