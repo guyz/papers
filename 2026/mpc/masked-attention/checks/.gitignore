@@ -1,0 +1,6 @@
+/build/
+/fixtures/
+/long/*.gz
+/measurements/
+/.lake/
+/__pycache__/

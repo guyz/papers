@@ -1,0 +1,4 @@
+packed 2048 medians answer=1.63280 tree=1.23740 gkr=16.87560 prove=24.02180 verify=6.94730
+square 2048 medians answer=1.69540 tree=1.62260 gkr=20.03320 prove=27.76200 verify=6.06470
+packed 16384 medians answer=50.52010 tree=27.82650 gkr=139.99870 prove=302.57980 verify=63.86320
+square 16384 medians answer=55.97510 tree=54.82370 gkr=244.63620 prove=435.98680 verify=48.76760

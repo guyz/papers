@@ -1,0 +1,53 @@
+{
+  "cpu": {
+    "answer": 12.67775,
+    "prep": 2.84465,
+    "histogram": 4.28935,
+    "tree": 8.25115,
+    "gkr": 41.9733,
+    "prove": 70.6723,
+    "read": 4.17455,
+    "table": 0.29605,
+    "check": 0.0674,
+    "last": 1.35265,
+    "verify": 6.41345,
+    "total": 76.9761,
+    "total_bytes": 2712683.0,
+    "proof_bytes": 8080.0,
+    "overhead": 57.6191
+  },
+  "packed": {
+    "answer": 1.52765,
+    "prep": 3.44915,
+    "histogram": 1.2174,
+    "tree": 1.36065,
+    "gkr": 15.92615,
+    "prove": 24.05235,
+    "read": 4.9803,
+    "table": 0.42315,
+    "check": 0.0774,
+    "last": 1.84235,
+    "verify": 7.5254,
+    "total": 31.96205,
+    "total_bytes": 2712683.0,
+    "proof_bytes": 8080.0,
+    "overhead": 22.1786
+  },
+  "square": {
+    "answer": 1.60865,
+    "prep": 3.39315,
+    "histogram": 1.1829,
+    "tree": 1.80965,
+    "gkr": 21.1913,
+    "prove": 30.0833,
+    "read": 4.2035,
+    "table": 0.3639,
+    "check": 0.08635,
+    "last": 1.08965,
+    "verify": 6.07735,
+    "total": 36.05055,
+    "total_bytes": 2710075.0,
+    "proof_bytes": 8816.0,
+    "overhead": 28.2402
+  }
+}

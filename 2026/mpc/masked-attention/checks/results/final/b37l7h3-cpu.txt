@@ -1,0 +1,10 @@
+cold_prove=100.2981 cold_verify=9.1231
+input=b37l7h3.in setup=6.93721 entries=42277 claim=2011204 hist=480261 proof=8080 challenge=16 total=2499545
+trial=0 answer=13.7991 prep=3.4937 histogram=4.1372 tree=12.9570 gkr=46.6779 prove=81.0739 read=4.1718 table=0.2418 check=0.0633 last=1.0359 verify=6.3865 total=87.4604
+trial=1 answer=10.8701 prep=2.9041 histogram=3.7664 tree=6.7718 gkr=34.3305 prove=58.6535 read=3.9342 table=0.2222 check=0.0837 last=1.0468 verify=5.4481 total=64.1017
+trial=2 answer=11.4568 prep=3.1557 histogram=3.3759 tree=7.8175 gkr=40.1934 prove=66.0062 read=4.1369 table=0.2104 check=0.0635 last=1.1182 verify=5.9999 total=72.0061
+trial=3 answer=10.8128 prep=2.7520 histogram=3.2954 tree=8.8685 gkr=43.7337 prove=69.4684 read=4.0201 table=0.2929 check=0.0635 last=2.0192 verify=6.5841 total=76.0525
+trial=4 answer=14.1138 prep=2.6633 histogram=4.9742 tree=11.5408 gkr=67.4247 prove=100.7220 read=5.1780 table=0.3758 check=0.0763 last=2.0157 verify=7.9696 total=108.6916
+trial=5 answer=15.8943 prep=3.4720 histogram=6.3167 tree=11.3718 gkr=65.2212 prove=102.2831 read=4.8392 table=0.3222 check=0.0712 last=2.4770 verify=8.1543 total=110.4375
+trial=6 answer=19.9075 prep=3.4089 histogram=6.8590 tree=13.5646 gkr=68.0499 prove=111.7965 read=4.9468 table=0.3539 check=0.0724 last=2.5063 verify=8.1432 total=119.9397
+corruptions_rejected=10

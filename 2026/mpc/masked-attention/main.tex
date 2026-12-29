@@ -1,0 +1,931 @@
+% Build with Tectonic or pdfLaTeX (two passes).
+\documentclass[11pt,letterpaper]{article}
+\usepackage[letterpaper,margin=1.03in,top=.95in,bottom=.98in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,amsthm,microtype,booktabs}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Verifying Masked Softmax Attention with One Weighted Lookup},
+ pdfauthor={Guy Zyskind},pdfsubject={Verifiable computation and quantized attention}}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newcommand{\F}{\mathbb F}
+\newcommand{\R}{\mathbb R}
+\newcommand{\eq}{\operatorname{eq}}
+\newcommand{\pa}[1]{\par\medskip\noindent\textbf{#1.}\enspace}
+\newcommand{\src}{https://github.com/guyz/papers/tree/main/2026/mpc/masked-attention}
+\setlength{\emergencystretch}{1.6em}
+\clubpenalty=9000
+\widowpenalty=9000
+\raggedbottom
+\numberwithin{equation}{section}
+\title{\bfseries\fontsize{17}{21}\selectfont Verifying Masked Softmax Attention\\with One Weighted Lookup}
+\author{Guy Zyskind\\[-1pt]\normalsize University of Miami\\[-1pt]
+\normalsize\href{mailto:guyzyskind@miami.edu}{\texttt{guyzyskind@miami.edu}}}
+\date{}
+\IfFileExists{lmmi5.pfb}{}{\DeclareMathSizes{10}{10}{7}{6}\DeclareMathSizes{10.95}{10.95}{8}{6}}
+\DeclareMathSizes{17}{14}{10.95}{9}
+\begin{document}
+\pagenumbering{roman}
+\maketitle
+\thispagestyle{plain}
+\begingroup
+\renewenvironment{abstract}{\begin{center}\bfseries Abstract\end{center}
+  \begin{list}{}{\setlength{\leftmargin}{1em}\setlength{\rightmargin}{1em}
+                 \setlength{\listparindent}{1.3em}\setlength{\parsep}{0pt}}
+  \item\relax}{\end{list}}
+\begin{abstract}
+How can a client verify a causal attention head without forming its score
+matrix? We give a protocol for public quantized queries, keys and values.
+A random projection turns all output numerators and denominators into one
+instance of Soukhanov's Logup$^*$. We arrange the lookup addresses so the
+verifier can evaluate both input polynomials by maintaining weighted sums of
+the keys and projected values. With $u$ intervals of key visibility and a constant number of query labels
+per row, this step takes $O((n+u)d)$ operations on $n$ query rows of width $d$.
+The schedule also handles sliding windows.
+
+For $n\ge 2$ a power of two, a causal head uses a single tree with $n^2/2$
+leaves and a separate check of $n/2$ entries against one key. The protocol requires no commitment to a score or weight matrix. Verification takes $O(nd+T+\log^2 n)$ work
+including a histogram of cost $T$. At fixed input precision, $T=O(d)$
+for the sparse representation. The implementation uses one fresh verifier
+challenge and Fiat--Shamir for the other coins in the classical random-oracle
+model. For signed 8-bit inputs and $d=256$, it certifies absolute error below
+$0.0022$ per coordinate against real softmax on those inputs. On a
+16,384-token Qwen3.5 head, the median time to form the answer and proof
+was 303 ms over 21 warm trials on an Apple M5 Max. The complete server message volume was 18.29 MB.
+\end{abstract}
+\endgroup
+\clearpage
+\section*{Statement on AI Use}
+I asked whether one verifier challenge, linear verification without
+recomputing the score matrix, and a fast prover could be achieved together.
+I chose to pursue the weighted lookup and causal layout, requested a
+comparison with prior work, and asked for measurements on the GPU.
+These choices led to a separate comparison against a full square of lookup
+addresses.
+
+GPT-6 in Codex developed the reduction, the causal layout and its
+extension to intervals of key visibility. It identified the overlap with
+Logup$^*$ and earlier triangular storage methods, drafted the arguments
+and manuscript, implemented the CPU and Metal provers, and ran the
+comparisons. It also formalized selected identities in Lean.
+\vfill
+\noindent\small\copyright{} Guy Zyskind.
+Licensed under \href{https://creativecommons.org/licenses/by/4.0/}{CC BY 4.0}.
+\quad\href{\src}{Code, data preparation and formal proofs}.
+\clearpage
+\pagenumbering{arabic}
+\section{Introduction}
+A client knows three $n$ by $d$ integer matrices $Q,K,V$ and a public mask.
+For each query $i$, write $J_i$ for its nonempty set of visible keys.
+Given a public positive scale $a$, the client wants to check the coordinates
+\begin{equation}\label{eq:real}
+ X_{i\ell}=
+ \frac{\sum_{j\in J_i}\exp(a\langle Q_i,K_j\rangle)V_{j\ell}}
+      {\sum_{j\in J_i}\exp(a\langle Q_i,K_j\rangle)} .
+\end{equation}
+For a causal head, $J_i=\{0,\ldots,i\}$. A direct evaluation visits
+$n(n+1)/2$ pairs. Can verification use only a few passes over the public
+matrices and an integer table? We allow a prescribed absolute error in
+each coordinate. Input quantization is outside that error budget.
+
+\pa{The starting point}
+A matrix product check can bring a claim about many outputs down to
+one linear combination. The exponential still depends on a different
+inner product at every visible pair. In a table implementation one
+can treat those inner products, after a shift, as lookup indices.
+Soukhanov's Logup$^*$ \cite{star} permits arbitrary field weights on the
+indices. It moves the weights to the table by adding all weights with the
+same index. Papini and Hab\"ock \cite{ph} give the fractional-sum tree
+used to check this grouping.
+
+A direct application in our public-input model places one index at each
+position of an $n$ by $n$ square, with weight zero at masked positions.
+It already admits a linear final check for a causal mask. Its tree still
+has $n^2$ leaves. Merely listing the visible pairs in order saves positions
+but loses the product of a row weight and a column weight that made the
+last check inexpensive. For instance, the binary address of a pair in
+row-major triangular order contains the offset $i(i+1)/2$.
+
+\pa{Our contribution}
+We give an attention reduction in which the random projection supplies
+the lookup weights and a schedule for the mask supplies the addresses.
+A key retains the same address column while it is visible. After all
+tree challenges are known, its column weight therefore stays constant
+over that interval. The verifier adds and subtracts the weighted key
+only at interval endpoints. The same sweep evaluates the lookup
+numerators. This eliminates separate proofs of a matrix of table
+outputs and of its product with $V$.
+
+For causal attention we pair short and long rows, remove one common
+key from each short row and certify the removed entries by one
+projected dot product. The remaining rectangle has exactly half as many
+leaves as the square. Reordering the keys in its two parts gives two
+prefix scans. The special role of the common key is important. Removing
+arbitrary entries would generally leave a sum of unrelated dot products
+to verify.
+
+\begin{theorem}[Causal attention]\label{th:main}
+Let $n=2^k$ with $11\le k\le14$, $d=256$, $Q,K,V$ have entries in
+$[-127,127]\cap\mathbb Z$, and $2^{-16}\le a\le 2^{-7}$ be public binary64.
+There is a complete protocol for returning ratios of integers within
+$0.0022$ of \eqref{eq:real} in every coordinate. It uses a fractional-sum
+tree of depth $L=2k-1$ over $\F_{2^{127}-1}$.
+The verifier uses $O(nd+T+L^2)$ operations and no precomputed scores.
+The prover computes the integer attention sums and does $O(n^2+nd+T)$
+additional field and word operations. Here $T$ is the cost of reading and
+checking the weighted histogram, after preparing the public table.
+
+With the hash model of Section~\ref{sec:sound}, the prover first sends the
+integer answers, row shifts, side column and histogram. The verifier sends
+one field element. The response consists of $1+4L+L(L-1)$ field elements.
+The acceptance error for an incorrect answer is bounded in
+Theorem~\ref{th:sound}.
+\end{theorem}
+
+The finite parameter choices give explicit precision and wire bounds.
+Sections~\ref{sec:reduce} and~\ref{sec:layout} apply more generally to
+bounded integer kernels over a sufficiently large field. They show where
+the linear verification cost comes from as the sequence grows.
+The client makes no secret preprocessing pass. This protocol checks one
+head. It provides no privacy and no guarantee about the implementation
+that produced an accepted answer.
+
+\subsection{Related work}
+\pa{Lookups and inference}
+The weighted histogram, its rational identity and the idea of avoiding
+a commitment to the looked-up vector are in Sections 2--4 of
+Logup$^*$ \cite{star}. We use its general pushforward identity.
+The equality weights in its indexed evaluation example are replaced
+here by products involving the projected values of the attention head.
+We send the relatively small histogram in full. Our two input arrays
+to the fractional-sum protocol are virtual in the sense that the verifier
+evaluates them from the public data and the first message.
+
+Sun, Li and Zhang \cite{zkllm} prove attention using tensor lookups and
+a decomposition of the softmax computation. DeepProve \cite{deep}
+includes a claim on the intermediate softmax tensor and reduces the value
+product separately. Sable \cite[Section 6.4]{sable} already keeps only
+tiles on or below the diagonal and treats scores as virtual. It commits
+probabilities per tile, handles the diagonal with a mask and has a separate
+reduction for numerators and denominators. Its $128$ by $128$ tiles use
+$n(n+128)/2$ slots for $128\mid n$. FlashProve 2 \cite{flash} also uses a
+triangular list of tiles, with 32 positions per side. These systems
+address larger inference relations. In particular, we do not infer a
+factor of two over tiled provers from a comparison to a square.
+Ziv Meets Sumcheck \cite{ziv} addresses floating-point inference, whereas
+our comparison is to the real function on integer inputs.
+
+\pa{Layouts}
+Rectangular storage of triangles predates this application.
+Jung and O'Leary \cite[Section 3.3]{jung} rotate a subtriangle by
+$180$ degrees to fill a rectangle. Their even-order rectangle has
+dimensions $n/2$ by $n+1$ up to transposition. Rectangular full packed
+storage \cite{rfp} uses related triangular rearrangements. Pairing
+opposite query blocks also balances causal attention work in context
+parallelism \cite{mega}. The interval assignment below is the usual
+interval partitioning algorithm \cite{kt}, and a rolling cache modulo a
+window width is used by Mistral \cite{mistral}. Our use of these layouts
+is to preserve an efficiently evaluable multilinear extension for
+\emph{both} weighted fractions and score gaps, with a power-of-two
+domain for the causal tree.
+\section{From outputs to one weighted lookup}\label{sec:reduce}
+Take a public nonnegative integer table $W$ indexed by $0,\ldots,U$.
+Let $B$ bound the absolute inner products and require each claimed
+center $m_i$ to lie in $[-B,2B]$. In the implementation $U=3B$.
+Use an odd prime $p$ large enough that $[-2B,3B]$ embeds injectively
+in $\F_p$, every row has fewer than $p$ positions, and twice the absolute
+bounds on the integer sums below are less than $p$. The implemented
+bounds appear in Section~\ref{sec:precision}.
+
+Write $V'_j=(1,V_j)$ and put $s_{ij}=m_i-\langle Q_i,K_j\rangle$.
+We require $0\le s_{ij}\le U$ on visible pairs and claim
+\begin{equation}\label{eq:integer}
+ A_{i\ell}=\sum_{j\in J_i} W(s_{ij})V'_{j\ell},
+ \qquad D_i=A_{i0},\qquad Y_{i\ell}=A_{i\ell}/D_i\quad(1\le\ell\le d).
+\end{equation}
+The last quotient is over the reals. The protocol checks the integers
+in the first equality and the sizes of the entries. It requires $D_i>0$.
+
+\pa{Projection}
+Index from zero and pad to powers of two with zeros as needed. For a
+binary index $e$ and a point $z$, let
+$\chi_z(e)=\prod_t(e_t z_t+(1-e_t)(1-z_t))$. The multilinear extension
+of an array $f$ at $z$ is $\widetilde f(z)=\sum_e\chi_z(e)f(e)$.
+Fix $A,m$, any side data and the histogram extent before sampling
+independent uniform points $u,v$ of lengths $k=\lceil\log_2 n\rceil$
+and $h=\lceil\log_2(d+1)\rceil$. Define
+\[
+ \alpha_i=\chi_u(i),\qquad \beta_\ell=\chi_v(\ell),\qquad
+ b_j=\sum_{\ell=0}^d\beta_\ell V'_{j\ell}.
+\]
+Expanding the projection of \eqref{eq:integer} and exchanging two sums
+gives the single equality
+\begin{equation}\label{eq:project}
+ \sum_{i,\ell}\alpha_i\beta_\ell A_{i\ell}
+ =\sum_i\sum_{j\in J_i}\alpha_i b_j W(s_{ij}).
+\end{equation}
+The constant lane lets the same check certify the denominators. It also
+prevents an invalid gap from hiding behind a zero value vector.
+
+\pa{Grouping}
+For the moment put every pair in a rectangular array of addresses $e$.
+Section~\ref{sec:layout} specifies the assignment. The causal variant
+first subtracts an authenticated side contribution from \eqref{eq:project}.
+For address $e$ holding pair $(i,j)$ set $c_e=\alpha_i b_j$ and
+$s_e=s_{ij}$. A vacant slot has $c_e=s_e=0$. The prover sends the nonzero
+entries of
+\[
+ H_t=\sum_{e:s_e=t} c_e .
+\]
+The verifier checks the remaining left side of \eqref{eq:project}
+against $\sum_t H_t W(t)$. All transmitted indices must be in the
+declared table. An absent entry means zero. The first message of the one-challenge version is now fixed, including $H$.
+
+\pa{One challenge}
+For the concrete parameters, the verifier samples an integer $r$ uniformly
+in $[2^{24},p-2^{24})$ and sends it as a field element. This excludes
+every possible index and every possible signed gap, even for a dishonest
+center. More generally use a public sampling set $\mathcal R$ disjoint
+from those two sets. Check the Logup$^*$ identity \cite{star}
+\begin{equation}\label{eq:rat}
+ \sum_t\frac{H_t}{r-t}=\sum_e\frac{c_e}{r-s_e}.
+\end{equation}
+The verifier computes the left side directly. The right side is certified
+by the tree in Section~\ref{sec:tree}. Its only checks against the
+underlying arrays are one evaluation each of the multilinear extensions
+of $c_e$ and $r-s_e$ at a common point. The prover needs no commitment
+to the score or exponential arrays.
+
+\section{Layouts with a linear final check}\label{sec:layout}
+Write a rectangular address as $(x,j)$. Here $j$ denotes an address
+column, which may differ from the original key index. Concatenation of
+the row and column bits factors the terminal interpolation weight as
+$\rho_x\sigma_j$. These weights sum to one over the rectangle, including
+vacant slots. It suffices to compute
+\begin{equation}\label{eq:two}
+ C=\sum_{x,j}\rho_x\sigma_j c_{xj},\qquad
+ S=\sum_{x,j}\rho_x\sigma_j s_{xj}.
+\end{equation}
+The required pair is $(C,r-S)$.
+
+\subsection{Intervals of key visibility}
+Consider a public list of $R$ rows of addresses. Row $x$ specifies
+at most $b$ query indices $i(x,h)$, one per label $h$. A record
+$(h,t,l,u)$ assigns key $t$ to label $h$ during the half-open interval
+$l\le x<u$. It represents the edges $(i(x,h),t)$ at those rows.
+Every active label names a query in the current row. The schedule describes the public mask. Its records must
+enumerate the required pairs once, except for any separately handled
+pairs. We never accept an unchecked schedule from the prover.
+Let $M$ be the number of records and $w$ the maximum number active at
+any row. Let $R'$ and $w'$ be $R$ and $w$ rounded up to powers of two.
+
+\begin{theorem}[Interval layout]\label{th:interval}
+For $R,w>0$ there is a rectangular lookup domain of $R'w'$ slots
+for which the verifier computes \eqref{eq:two} in
+$O((n+M+bR)d+R'+w')$ operations, including computing the projections.
+The public layout can be constructed in $O(M+R+w)$ word operations.
+The field work to prove the fractional sum after forming its leaves is
+$O(R'w')$.
+\end{theorem}
+\begin{proof}
+Bucket interval endpoints by row. Release the columns of ending intervals
+before assigning a free column to each starting interval. If none is
+available, create a column. Whenever a new column is needed, all previous
+columns are occupied, so the total never exceeds $w$. This is interval
+partitioning \cite{kt} with integer endpoints. A stack of free columns
+and the endpoint lists give the stated work. Ties can be resolved in
+input order. A record retains its column $j$ throughout its lifetime.
+
+For each label maintain a scalar mass $F_h$, a scalar projected value
+$G_h$ and a vector $P_h$ of length $d$, initially zero. When the record
+for key $t$ in column $j$ begins, add
+\[
+       \sigma_j(1,b_t,K_t)
+       \quad\text{to}\quad (F_h,G_h,P_h).
+\]
+Subtract the same triple at its end. After processing the events for
+row $x$, the nonzero contributions are exactly those of its active
+records. Add
+\begin{equation}\label{eq:updates}
+ \rho_x\sum_h\alpha_{i(x,h)}G_h
+ \quad\text{and}\quad
+ \rho_x\sum_h\big(m_{i(x,h)}F_h-\langle Q_{i(x,h)},P_h\rangle\big)
+\end{equation}
+to $C$ and $S$, respectively, summing over the labels present.
+Expanding the sums gives \eqref{eq:two}. Each record causes at most
+two updates and each row at most $b$ contractions. All interpolation
+weight vectors are generated by successive binary expansions in time
+linear in their lengths. Section~\ref{sec:tree} gives the tree cost.
+\end{proof}
+
+\pa{Example}
+With window size $w\le n$, key $t$ is visible during
+$[t,\min(n,t+w))$. Assign column $t\bmod w$. At any row all visible
+keys have distinct residues. Thus $M=n$, $b=1$, $R=n$, and the
+lookup proof uses fewer than $2nw$ leaves for a power-of-two $n$.
+The final check costs $O(nd)$ even if $w$ grows with $n$.
+Permanently visible keys can instead have their own columns.
+If a key leaves and later returns, use two records. An unstructured mask
+can require as many records as edges and gives no such savings.
+
+\subsection{A single tree for the causal triangle}
+Let $n=2m$ be a power of two. Pair query $x<m$ with query $n-1-x$.
+This gives $n+1$ visible pairs per address row, one more than a binary
+row of length $n$. Put $(x,0)$ aside for each $x<m$. In the $m$ by $n$
+rectangle use
+\begin{equation}\label{eq:layout}
+ (x,j)\longmapsto
+ \begin{cases}
+  (x,j+1) & j<x,\\
+  (n-1-x,n-1-j) & j\ge x .
+ \end{cases}
+\end{equation}
+The first case lists keys $1,\ldots,x$. The second lists keys
+$n-1-x,\ldots,0$ in decreasing order. Together with the side column
+this is a bijection onto the inclusive causal triangle. For example,
+when $n=8$ and $x=2$, the row starts with keys 1 and 2 of query 2
+and continues with keys 5 through 0 of query 5.
+
+\pa{Side column}
+The prover includes $g_x=s_{x0}$ in the first message, before the
+projection, and the verifier checks $0\le g_x\le U$ and
+\begin{equation}\label{eq:side}
+ \sum_{x<m}\alpha_x(g_x-m_x)+
+ \left\langle\sum_{x<m}\alpha_x Q_x,K_0\right\rangle=0.
+\end{equation}
+Subtract $b_0\sum_{x<m}\alpha_x W(g_x)$ from the left side of
+\eqref{eq:project}. The histogram now covers exactly the rectangle.
+
+\pa{Two scans}
+For the first branch of \eqref{eq:layout} the key aggregate at row $x$
+is $\sum_{j<x}\sigma_j K_{j+1}$. For the second branch it is
+$\sum_{j\ge x}\sigma_j K_{n-1-j}$. Scan forward for the first and
+backward for the second. Carry the mass and projected value in each
+scan as in \eqref{eq:updates}. This is the interval construction with
+two labels and a fixed assignment of columns. It never needs a loop over
+all keys for any query. For comparison, the square layout sets
+$c_{ij}=s_{ij}=0$ for $j>i$ and uses the one prefix
+$\sum_{j\le i}\sigma_j K_j$ and its scalar counterparts. That check is
+simpler but its tree has an extra level and twice as many leaves.
+\section{Proving the fractional sum}\label{sec:tree}
+We spell out the reduction to \eqref{eq:two} to fix the message order,
+the prover cost and the exact error calculation. Use the binary
+fractional-sum tree of Papini and Hab\"ock \cite{ph} and a layered
+sumcheck as in GKR \cite{gkr,thaler}. The leaves are the pairs
+$(c_e,r-s_e)$. A parent merges its children by
+\[
+ (A,B)\star(C,D)=(AD+BC,BD).
+\]
+The represented fraction is the sum of the child fractions. Induction
+shows that the root denominator is nonzero and the root fraction equals
+the right side of \eqref{eq:rat}. The prover sends a nonzero denominator.
+The verifier multiplies it by the left side to get the claimed numerator.
+
+At level $l$ there are $2^l$ parents, with the root at level zero.
+Suppose the current claims are the two multilinear evaluations of that
+level at $z\in\F_p^l$. After they are fixed, draw $\lambda$ and combine
+the claims as numerator plus $\lambda$ times denominator. On Boolean
+addresses the mixed parent is
+\[
+             f(A,B,C,D)=AD+BC+\lambda BD .
+\]
+Here $A,B$ are the two arrays at children ending in bit zero and
+$C,D$ the arrays at children ending in bit one. Sumcheck reduces the
+mixed claim to the weighted sum of this gate over the Boolean cube,
+using weight $\chi_z$. Off the cube evaluate $f$ on the multilinear
+extensions of the children. This gives degree at most two per variable
+before the equality weight.
+
+\pa{Two transmitted coefficients}
+Write $z_0$ for the present coordinate of $z$ and
+$E(X)=(1-z_0)(1-X)+z_0X$. Sum over the remaining Boolean suffix with
+its equality weights. The resulting gate polynomial is
+$g(X)=u+(v-u)X+wX(X-1)$. Maintain a scale $P$ starting at one and the
+current mixed claim $T=P((1-z_0)u+z_0v)$. Send $U=Pu$ and $C'=Pw$.
+For a fresh scalar $s$, replace the scale and claim by
+\begin{align}
+ P'&=Pz_0 E(s),\nonumber\\
+ T'&=E(s)\big((z_0-s)U+sT+z_0s(s-1)C'\big).
+ \label{eq:update}
+\end{align}
+Expansion gives $T'=P'g(s)$. This formula avoids division even at
+a zero of $E$. The prover obtains $u$ from the four children at zero
+and $w$ by applying $f$ to the four differences between the one and zero
+endpoints. It then folds each child array by linear interpolation at $s$.
+
+After all $l$ variables, the prover sends the two pairs at the folded
+point. The verifier checks their mixed gate against the scaled terminal
+claim. A fresh scalar $t$ interpolates the two child pairs, appending
+$t$ to the point for the next level. At $l=0$ there are no variable
+steps. After $L$ levels the verifier checks the pair by Section~\ref{sec:layout}.
+Each level sends $2l+4$ field elements. Including the root gives
+$1+4L+L(L-1)$ elements.
+
+Forming each level from the next costs linear work in its size. At a
+level the active table halves at each step. Suffix weights can be made
+in linear work in the remaining size by binary expansion, or as a product
+of two shorter vectors. Summing these geometric series first within
+and then across levels gives $O(2^L)$ prover field work. Verification
+of the reduction itself uses $O(L^2)$ operations.
+
+\section{Soundness and order of messages}\label{sec:sound}
+Consider the following public-coin protocol before replacing any draws
+by hashes. Fix the public input, including its schedule and table.
+The prover supplies its first claim, receives the two projection points,
+sends $H$, receives $r$, then proves the tree with fresh public coins.
+All tree draws are uniform in $\mathcal D=\{1,\ldots,p-2\}$.
+The particular exclusion of $p-1$ is just an implementation choice.
+The proof needs coordinates of $z$ to be nonzero and allows them to be one.
+
+\begin{lemma}[Projection]\label{lem:bad}
+If the side data, gap conditions or integer claims are false, except
+with probability at most $(k+h)/p$ over the two projection points,
+the side or table check fails or the transmitted histogram differs from
+the true grouping on the union of signed gaps and allowed indices.
+This holds even if the histogram is chosen after the projection.
+\end{lemma}
+\begin{proof}
+Choose a defect from the first applicable case before the projection.
+An incorrect side entry gives a nonzero multilinear discrepancy in
+\eqref{eq:side}, since specializing the row point to the affected row
+isolates the entry. Otherwise suppose a represented gap is outside the
+declared domain. Fix one such gap and a row where it occurs. The
+coefficient of this gap in the true grouping is a polynomial in the
+two points. At that row and the constant lane it is a positive count
+less than $p$. Thus it is nonzero as a polynomial. No permitted histogram
+can have this coefficient unless it evaluates to zero.
+
+In the remaining case all indices are valid. An incorrect integer
+entry makes the discrepancy in \eqref{eq:project} nonzero at the
+corresponding row and lane. Our size bounds ensure that it stays
+nonzero in the field. A correct grouping would make the table side
+equal to the true projected value. In each case a nonzero polynomial
+of total degree at most $k+h$ must vanish. The polynomial zero bound
+proves the claim.
+\end{proof}
+
+\begin{lemma}[Lookup and tree]\label{lem:tree}
+Suppose two histograms differ and the union of their supports has at
+most $s_*$ elements. Equality in \eqref{eq:rat} holds at a fresh $r$
+with probability at most $(s_*-1)/|\mathcal R|$. A false intermediate
+claim in the tree has probability at most $3/|\mathcal D|$ of becoming
+correct at the next independent draw without an intervening rejection.
+\end{lemma}
+\begin{proof}
+Multiply the difference of the two rational functions by the product
+of the distinct linear denominators. The resulting polynomial has
+degree at most $s_*-1$. At an index with nonzero discrepancy only its
+own term survives, with all remaining factors nonzero.
+If the rational sums disagree, any accepted nonzero root denominator
+leaves a false pair at the root.
+
+Mixing a false pair loses the discrepancy at at most one $\lambda$.
+For \eqref{eq:update}, let $g$ denote the true gate polynomial at the
+current prefix. The polynomial $T'(X)-P'(X)g(X)$ has degree at most
+three. The sum of its values at zero and one is
+\[
+ z_0\big(T-P((1-z_0)u+z_0v)\big).
+\]
+In particular it is nonzero when the prior claim is false. This argument
+also handles $z_0=1$. A terminal gate check on a false claim either
+rejects or has at least one false child value. In the latter case an
+affine discrepancy remains nonzero except possibly at one interpolation
+point. The final evaluation on the public data is deterministic.
+\end{proof}
+
+\begin{theorem}[One live challenge]\label{th:sound}
+In the classical random-oracle model, use independent, uniform challenge
+draws indexed by the full transcript prefix and the draw's role.
+Keep only $r$ as a live verifier draw, issued once after the first
+message. For at most $q$ distinct oracle challenge queries including
+verification, the probability of accepting a false integer relation is at most
+\begin{equation}\label{eq:bound}
+ \frac{s_*-1}{|\mathcal R|}
+  +q\left(\frac{k+h}{p}+\frac{3}{p-2}\right).
+\end{equation}
+Here $s_*$ may be any uniform bound on the support union. For the
+causal implementation take $s_*=\min(n^2,5B+1)$.
+\end{theorem}
+\begin{proof}
+Model the two projection points first as one vector draw keyed by
+the public input and first claim. Each new such draw has the exceptional
+probability of Lemma~\ref{lem:bad}. An equivalent sequential argument
+exposes one coordinate at a time. A nonzero multilinear polynomial in
+the remaining coordinates can become identically zero at at most one
+new coordinate value. The first defect and its polynomial depend only
+on the claim, before these draws.
+
+For each fresh query at a tree prefix, fix the prior messages and
+coins encoded in the query. Whether its claim is false is then determined.
+Lemma~\ref{lem:tree} bounds the probability of a transition to a correct
+claim. This reasoning also applies to a prefix queried speculatively.
+It can only be used if the prior coins in the prefix agree with replay.
+Repeated queries do not add trials. A union bound over the fresh queries
+gives the terms multiplied by $q$. The first message is fixed when the
+verifier independently samples $r$, so the rational test contributes
+only once. An accepted false relation requires one of these exceptional
+events. For the support bound, each side has at most $n^2/2$ entries,
+and all indices belong to $[-2B,3B]$.
+\end{proof}
+
+\pa{Transcript implementation}
+This is a round-by-round argument of the kind studied in
+\cite{canetti,attema}. The implementation hashes domain-separated
+canonical encodings of the input, first claim and histogram. The
+projection precedes the histogram digest. All later draws bind the live
+point and the preceding messages and coins, with a sequence number,
+role and rejection counter. The prover can therefore compute the
+projection and send its claim and histogram together.
+Sampling takes 127 bits and retries outside the appropriate range.
+In the ideal hash model the first successful independent candidate is
+uniform. Equivalently, for a union bound one can charge every fresh
+candidate query individually, including candidates queried out of
+order. In that interpretation use the total query count in place of
+$q$ in \eqref{eq:bound}.
+
+For transcript prefixes that use 256-bit binding digests, add a term
+$O(q_{\rm all}^2/2^{256})$ for a collision or a successful prior guess
+of a digest before its contents are fixed. Here $q_{\rm all}$ counts
+all hash queries including verifier queries and retries. This is an
+ideal-oracle calculation. Instantiating the hash with SHA-256 is a
+heuristic. No quantum-oracle claim is made. Each restart with a fresh
+live challenge costs another trial. Hashing $r$ as well removes the
+exchange but also subjects the first term in \eqref{eq:bound} to the
+query factor. We benchmark only the version with a live point.
+\section{Certified integer approximation}\label{sec:precision}
+We now specify the relation in Theorem~\ref{th:main}. Put
+$B=127^2d$ and $b=k+16$. In particular $3B<2^{24}$.
+All valid centers and gaps are integers. Set $U=3B$,
+$W(0)=2^b$ and require for every $t\ge0$
+\begin{equation}\label{eq:accuracy}
+   |W(t)-2^b e^{-at}|\le 0.51,\qquad 0\le W(t)\le 2^b.
+\end{equation}
+For each lane of a row, let $L_{i\ell}$ and $H_{i\ell}$ be the smallest
+and largest values among its visible keys. Define
+\[
+ R_i=\max_{\ell}\max\left\{
+  \sum_{j\in J_i}(V_{j\ell}-L_{i\ell}),
+  \sum_{j\in J_i}(H_{i\ell}-V_{j\ell})\right\}.
+\]
+Running extrema and coordinate sums give all $R_i$ in $O(nd)$ time
+for the causal mask. The verifier checks
+\begin{equation}\label{eq:min}
+ \max\{1024|J_i|,232R_i\}\le D_i\le |J_i|2^b,\qquad
+ |A_{i\ell}|\le 127D_i\quad(1\le\ell\le d).
+\end{equation}
+For a general schedule one may replace $R_i$ by $254|J_i|$ for
+bounded values, avoiding the need to maintain extrema.
+
+\begin{proposition}
+Under \eqref{eq:integer}, \eqref{eq:accuracy} and \eqref{eq:min}, each
+$Y_{i\ell}$ differs from $X_{i\ell}$ by at most $0.51/232$. Rounding
+the ratio to the nearest multiple of $2^{-24}$ gives error less than
+$0.0022$.
+\end{proposition}
+\begin{proof}
+Fix $i,\ell$, abbreviate $X_{i\ell}=X$ and let
+$w_j=2^b\exp(-as_{ij})$. The common center cancels in the real mean.
+Subtracting its defining equation gives
+\[
+ D_i(Y_{i\ell}-X)=
+ \sum_{j\in J_i}(W(s_{ij})-w_j)(V_{j\ell}-X).
+\]
+The true mean is between the two extrema. Convexity bounds
+$\sum_{j\in J_i}|V_{j\ell}-X|$ by its larger endpoint value, at most
+$R_i$. If $R_i=0$, the numerator of the difference is zero. Otherwise
+divide the bound $0.51R_i$ by $D_i\ge232R_i$. The final rounding adds
+at most $2^{-25}$.
+\end{proof}
+
+\pa{Completeness and centers}
+The maximum visible score always works as $m_i$, since
+$D_i\ge 2^b=65536n$ and $232\cdot254<65536$.
+The prover may increase the center to shorten the integers it sends.
+In the implementation it estimates a shift from the logarithm of the
+ratio of the unshifted denominator to $1.01$ times the required minimum.
+It caps the increase to keep the largest shifted gap below $nd$ when
+possible and checks the resulting denominator. The maximum itself
+remains a valid fallback. The proof requires no certified logarithm.
+For the chosen parameters every absolute score is below $2^{23}$ and
+every sum of absolute numerator terms is below $2^{52}$. Signed
+differences of allowed entries and sums have unique zero in the field.
+
+\pa{Public table}
+Compute the degree-ten Taylor sum of $\exp(-a)$ as a rational and
+round $2^{63}$ times this sum to the nearest integer $c$. The alternating
+tail contributes at most $2^{63}2^{-77}/11!$, so
+$|c-2^{63}e^{-a}|<1$. Starting at $S_0=2^{63}$, round
+$S_tc/2^{63}$ to the nearest integer to get $S_{t+1}$. Since $c\le2^{63}$,
+the state never increases. The error in units of the state grows by
+at most $1.5$ per step. For $at<26$, round $S_t/2^{63-b}$ to form
+$W(t)$. There are fewer than $2^{21}$ steps and $b\le30$, so the absolute
+error is at most $1/2+1.5\cdot 2^{21}/2^{33}<0.51$.
+For $at\ge26$ use zero, since $2^{30}e^{-26}<0.006$.
+This table depends only on the public scale and precision. Preparing it
+costs $O(1/a)$ word operations after computing $c$.
+
+\pa{Wire format and complexity}
+The extent is a 32-bit integer at most $3B+1$. For extent $T\le nd$
+the histogram is a bitmap of $\lceil T/8\rceil$ bytes followed by a
+16-byte field element per set bit, in order. For a larger extent send
+only sorted 32-bit indices and nonzero 16-byte values. In that case let
+$T$ denote the number of entries. Even a sparse message has at most
+$3B+1=O(d)$ entries at fixed input precision, with a potentially large
+constant. The verifier checks size, ordering and canonical encodings.
+The prover may initialize up to $3B+1$ counters. Since $B=127^2d$,
+this work fits the bound in Theorem~\ref{th:main}.
+
+Each side gap and center takes four bytes. Each denominator takes six
+bytes. A one-byte width specifies a minimal common signed bit width for
+the $d$ remaining integers in its row, with minimum width two. These
+integers are packed consecutively. The verifier checks the width,
+ranges, actual message lengths and field representatives. The
+interpolation weights, public input digest, projection, side check,
+bounds and terminal check cost $O(nd)$. Adding the table and tree
+checks proves the verifier bound. The tree and histogram account for
+the claimed extra prover work, completing the proof of
+Theorem~\ref{th:main}.
+\section{Implementation and measurements}\label{sec:results}
+We implemented the causal protocol on an Apple M5 Max in C++ and Metal.
+The client runs on the CPU. The server uses the GPU for the two matrix
+products, histogram accumulation, the large levels of the fraction tree
+and their large sumcheck steps. The CPU selects the shifts, encodes the
+answers, projects the outputs, hashes the transcript and finishes small
+reductions. The implementation uses shared memory and waits for each
+required GPU result before continuing. There is no external proving key.
+
+\pa{Arithmetic}
+The four 32-bit limbs of a field element store its little-endian value.
+Field multiplication takes the low 127 bits of the full product and adds
+the high part, using $2^{127}=1$ in the field. The GPU permits a redundant
+representation of zero, which is normalized before CPU use. For each
+histogram bin the GPU also keeps a fifth limb for carries. A wrap
+contributes one unit to the next limb, even if other threads add to
+that limb first. The total integer sum in a bin is less than
+$2^{127}2^{28}$, so five limbs suffice. The last limb is multiplied by
+two in the final reduction modulo $p$.
+
+Signed 8-bit inputs are exactly representable in binary16. The score
+products accumulate in binary32. To compute the value product we split
+each $W(t)\le 2^{30}$ into three base-1024 digits, allowing the high
+digit to equal 1024. At most 128 terms contribute to a digit sum
+before conversion to signed 64-bit integers. The absolute product sum
+is at most $128\cdot1024\cdot127<2^{24}$. Thus a binary32 accumulator
+suffices for exact integer sums, even for the largest digit.
+The weight and value product is reconstructed by integer shifts and
+addition. The independent CPU path uses binary64 for that product.
+
+\pa{Memory}
+The largest layer has a simple description from the packed integer gaps
+and the two projection vectors. We generate these leaf fractions when
+building their parents, again at the first coefficient computation, and
+once more for the first fold. That fold reuses the storage of the
+previous level. Subsequent GPU steps combine folding and generation of
+the two sumcheck coefficients. With $N$ leaves, storing all internal
+pairs costs at most $32(N-1)$ bytes. This excludes the input, gaps,
+matrix workspace and auxiliary storage. At $n=16{,}384$, allocated
+Metal buffers totalled 5.51 GB for the rectangle and 10.35 GB for the
+square. These counts cover Metal allocations only.
+
+\pa{Workload}
+We extracted individual full-attention heads from Qwen3.5-0.8B
+\cite{qwen} on the WikiText-2 test split \cite{wiki}. Within each
+matrix, we divided by its largest absolute entry divided by 127 and
+rounded to signed integers. The product of the query and key scales
+divided by 16 gives $a$. A first set consists of six previously selected
+heads at 2,048 tokens. The scaling experiment uses nested prefixes of
+a separate segment at query head zero of layer index three. We
+quantized each prefix separately. These measurements concern one full
+head at a time and exclude the rest of the network.
+
+\begin{table}[ht]
+\centering
+\small
+\caption{Median times in milliseconds, including integer answer formation
+in each prover column. The answer column times that step alone in the
+packed GPU run. Verification and server bytes are for the packed version.}
+\label{tab:main}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+&\multicolumn{1}{c}{CPU}&\multicolumn{2}{c}{GPU-assisted}&
+\multicolumn{1}{c}{GPU}&\multicolumn{1}{c}{CPU}&\\
+\cmidrule(lr){3-4}
+Tokens & Packed & Square & Packed & Answer & Verify & MB\\
+\midrule
+2,048 (six heads) & 70.67 & 30.08 & 24.05 & 1.53 & 7.53 & 2.71\\
+\midrule
+2,048 & 66.70 & 27.10 & 25.62 & 1.58 & 6.66 & 2.65\\
+4,096 & 198.90 & 78.40 & 45.52 & 4.10 & 10.59 & 4.71\\
+8,192 & 1,540.03 & 130.45 & 90.35 & 12.13 & 25.11 & 9.21\\
+16,384 & 4,622.16 & 452.93 & 317.45 & 54.60 & 78.15 & 18.29\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\pa{Timing protocol}
+Each variant ran in a separate process in shuffled order per input.
+Table~\ref{tab:main} uses one warm-up followed by seven timed trials
+per input, five at 16,384. The first row pools 42 trials per method.
+CPU loops use up to eight scheduled tasks, with one BLAS thread per
+call. The GPU handles coefficient sums with at least $2^{12}$ summands.
+Each trial draws a new live challenge. Prover time includes drawing
+that challenge locally and all CPU--GPU synchronization. Verification
+includes decoding, hashing and returning the floating-point ratios.
+File input, setup and network transport are excluded. The system was
+shared with other work. Background load varied substantially, so the
+CPU comparisons are descriptive, particularly at longer lengths.
+
+At 16,384 tokens the packed run spent median times of 54.60 ms on the
+answer, 41.17 ms on encoding and projection, 44.05 ms on the histogram,
+32.38 ms on the tree and 148.70 ms on its proof. Medians need not add.
+Public setup took 42.96 ms. Metal initialization and input preparation
+took another 889 ms together in that process, including runtime shader
+compilation. Its first proof took 578 ms. Reusing these inputs and
+allocations matters for interpreting the warm timings.
+
+\pa{Effect of packing}
+The square control computes the same causal answer, skips dummy entries
+in its histogram and uses the simpler prefix check of Section~\ref{sec:layout}.
+Packing reduced the median prover time by 20\% on the six heads and
+30\% at 16,384. Its verifier took 7.53 versus 6.08 ms and 78.15 versus
+58.74 ms, respectively. For the long input the packed first message
+contained 17,600,452 bytes of claims and 681,157 bytes of histogram.
+The verifier sent 16 bytes and the prover replied with 12,976 bytes.
+The total from the prover was 18,294,585 bytes versus 18,262,745 for the
+square. Sending a side column costs more than the smaller tree proof
+saves. Sending both packed messages takes at least 146 ms over
+a 1 Gbit/s link before accounting for latency.
+
+We also varied the crossover between CPU and GPU. After timing five
+settings on the scaling inputs, we repeated the $2^{10}$ setting in
+three batches of seven trials per method. The 16,384-token packed
+median was 302.58 ms (range 263.11--360.56 ms), compared with 435.99 ms
+for the square. Median verification took 63.86 and 48.77 ms respectively.
+The crossover was chosen on these same inputs. These repeat trials are
+separate from Table~\ref{tab:main}.
+
+\pa{What the client saves}
+The client avoids quadratic work but verification need not beat local
+evaluation on an accelerator. On the long input even the exact integer
+answer kernel in Table~\ref{tab:main} was faster than CPU verification.
+An unproved MLX calculation with explicit binary32 scores took 19.54 ms
+and had maximum observed absolute error approximately 0.04424 against a blocked
+binary64 reference, exceeding the stipulated tolerance. The exact
+integer answer column is the closer local comparison. The motivation is
+verification of outsourced results when trust matters and the client has
+limited resources. No comparison in this table measures a complete
+inference service or a competing end-to-end proof system.
+
+\section{Conclusion and Open Questions}
+One projected lookup suffices to verify all integer numerators and
+denominators of a public masked attention head. Keeping the address of a
+key fixed over an interval makes the final check linear for causal and
+windowed masks. The largest costs remaining in the measured protocol are
+the fractional-sum proof and transmission of the integer outputs. Can a
+client verify shorter rounded outputs with the same error guarantee
+without proving a separate division for each entry? Can the same
+communication pattern be achieved without hashing the internal public
+coins?
+\begin{thebibliography}{99}
+\small
+\bibitem{attema}
+T. Attema, S. Fehr and M. Kloo{\ss}.
+\href{https://eprint.iacr.org/2021/1377}{Fiat--Shamir transformation of multi-round interactive proofs}.
+Cryptology ePrint 2021/1377.
+
+\bibitem{flash}
+Anthropic.
+\href{https://github.com/anthropics/FlashProve/blob/c0b901329435f3060a9b98720529ef1d5575ae69/readable/Protocol/Attention.lean}{FlashProve 2, attention tables and constraints}.
+\texttt{readable/Protocol/Attention.lean}, definitions \texttt{triangle} and \texttt{attention}, 2026.
+
+\bibitem{canetti}
+R. Canetti, Y. Chen, J. Holmgren, A. Lombardi, G. N. Rothblum and R. D. Rothblum.
+\href{https://eprint.iacr.org/2018/1004}{Fiat--Shamir from simpler assumptions}.
+Cryptology ePrint 2018/1004.
+
+\bibitem{deep}
+N. Gailly et al.
+\href{https://opencryptology.org/2026/1112}{DeepProve: Verifiable End-to-End Large Language Model Inference}.
+Cryptology ePrint 2026/1112.
+
+\bibitem{gkr}
+S. Goldwasser, Y. T. Kalai and G. N. Rothblum.
+Delegating computation: interactive proofs for muggles.
+STOC, 2008.
+
+\bibitem{rfp}
+F. G. Gustavson, J. Wa\'sniewski, J. J. Dongarra and J. Langou.
+\href{https://arxiv.org/abs/0901.1696}{Rectangular full packed format for Cholesky's algorithm: factorization, solution and inversion}.
+arXiv:0901.1696, 2009.
+
+\bibitem{mistral}
+A. Q. Jiang et al.
+\href{https://arxiv.org/abs/2310.06825}{Mistral 7B}.
+arXiv:2310.06825, 2023.
+
+\bibitem{jung}
+J. H. Jung and D. P. O'Leary.
+\href{https://api.drum.lib.umd.edu/server/api/core/bitstreams/812c7176-4616-4fb5-9059-4037e70d0513/content}{Exploiting structure of symmetric or triangular matrices on a GPU}.
+University of Maryland, January 2008.
+
+\bibitem{ziv}
+H. Khodaiemehr, K. Bagheri and C. Feng.
+\href{https://arxiv.org/abs/2611.29188}{Ziv meets sumcheck: zero-knowledge proofs of floating-point LLM inference}.
+arXiv:2611.29188, 2026.
+
+\bibitem{kt}
+J. Kleinberg and \'E. Tardos.
+\emph{Algorithm Design}, Section 4.1, interval partitioning.
+Addison-Wesley, 2006.
+
+\bibitem{wiki}
+S. Merity, C. Xiong, J. Bradbury and R. Socher.
+Pointer sentinel mixture models. ICLR, 2017.
+\href{https://huggingface.co/datasets/Salesforce/wikitext}{WikiText-2 raw test split}.
+
+\bibitem{mega}
+NVIDIA.
+\href{https://github.com/NVIDIA/Megatron-LM/blob/c9d54107881150a216deb1bdf54d0f3e1686aa56/megatron/core/utils.py}{Megatron-LM, context-parallel batch partitioning}.
+\texttt{megatron/core/utils.py}, 2026.
+
+\bibitem{ph}
+S. Papini and U. Hab\"ock.
+\href{https://opencryptology.org/2023/1284}{Improving logarithmic derivative lookups using GKR}.
+Cryptology ePrint 2023/1284.
+
+\bibitem{qwen}
+Qwen Team.
+\href{https://huggingface.co/Qwen/Qwen3.5-0.8B/tree/2fc06364715b967f1860aea9cf38778875588b17}{Qwen3.5-0.8B model checkpoint}, 2026.
+
+\bibitem{sable}
+T. Solberg.
+\href{https://arxiv.org/abs/2611.14083}{Sable: A small-field sumcheck argument for bit-exact inference of large language models}.
+arXiv:2611.14083, 2026.
+
+\bibitem{star}
+L. Soukhanov.
+\href{https://opencryptology.org/2025/946}{Logup*: Faster, cheaper logup argument for small-table indexed lookups}.
+Cryptology ePrint 2025/946.
+
+\bibitem{zkllm}
+H. Sun, J. Li and H. Zhang.
+\href{https://arxiv.org/abs/2404.16109}{zkLLM: Zero knowledge proofs for large language models}.
+ACM CCS, 2024.
+
+\bibitem{thaler}
+J. Thaler.
+\href{https://arxiv.org/abs/1304.3812}{Time-optimal interactive proofs for circuit evaluation}.
+CRYPTO, 2013.
+\end{thebibliography}
+
+\appendix
+\section{Formal coverage and executable checks}
+The \href{\src}{artifact} contains \texttt{checks/Attention.lean},
+checked with Lean 4.36.0 and Mathlib revision \texttt{fc4f59e57}. All
+names below are in namespace \texttt{Attention}. The proofs import
+\texttt{Mathlib} and use its finite sums and products, field identities,
+order and absolute-value inequalities, natural-number arithmetic and
+polynomial normalization tactics. They do not import a soundness theorem
+for a proof system.
+
+\pa{Addresses and algebra}
+\texttt{packing} is an equivalence of the rectangle plus the side column
+with all causal pairs for arbitrary half-size $m$. Over finite index types
+and a field, \texttt{projection} exchanges the three finite sums,
+\texttt{lookup} groups a weighted lookup by index, and \texttt{side}
+proves the aggregate side-column equation. \texttt{events} converts
+cumulative starts minus ends to the active half-open intervals assuming
+each start is at most its end. \texttt{key\_fold} proves the weighted
+dot-product identity for an arbitrary mask and one row.
+
+\pa{Proof steps}
+\texttt{fraction\_merge} assumes both denominators nonzero.
+\texttt{isolate} proves that the cleared numerator at a discrepant
+index is nonzero given injective index values and a nonzero discrepancy.
+\texttt{compressed} proves the update in \eqref{eq:update}.
+\texttt{distinct} proves that correct continuations at both endpoints
+force the preceding claim to be correct whenever $z_0\ne0$.
+
+\pa{Numerical steps}
+Over the reals, \texttt{spread} bounds the sum of absolute deviations
+from a convex combination of the endpoints assuming both endpoint
+bounds and the pointwise interval condition. \texttt{ratio} proves the
+mean perturbation inequality given the two weighted-mean equations,
+a positive rounded denominator, a uniform nonnegative weight error and
+the deviation bound. The interval assignment algorithm, full tree
+induction, probabilistic and hash arguments, table error, machine
+arithmetic and executable code remain outside these formal results.
+
+\pa{Tests}
+A separate integer implementation recomputed all 2,098,176 causal
+scores and 526,336 claimed integers on each of the six heads. The maximum
+observed error after rounding to 24 fractional bits was below 0.001519.
+The audit compared 100,169 field operand pairs per invocation against
+GMP and rejected 28 changed messages or inputs per head. For identical
+inputs and challenges, the packed GPU and CPU runs produced byte-identical
+claims, histograms and tree responses on all six heads and the four
+scaling prefixes. A separate Python program compared the terminal sweep
+against direct enumeration in 372 mask instances. These checks test the
+implementation independently of the algebraic identities.
+\end{document}

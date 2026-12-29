@@ -1,0 +1,14 @@
+input=b0l15h0.in GMP_pairs=100169 weight_bits=27
+grid_error=0.4999882385 real_error=0.0009463710764 rounded_error=0.0009463572808 scores=2098176 exact_sums=526336 verifier_score_calls=0 rejected=28
+input=b5l11h1.in GMP_pairs=100169 weight_bits=27
+grid_error=0.499973593 real_error=0.001489080383 rounded_error=0.001489099891 scores=2098176 exact_sums=526336 verifier_score_calls=0 rejected=28
+input=b13l15h1.in GMP_pairs=100169 weight_bits=27
+grid_error=0.4999925646 real_error=0.0005900259388 rounded_error=0.0005900069433 scores=2098176 exact_sums=526336 verifier_score_calls=0 rejected=28
+input=b21l3h7.in GMP_pairs=100169 weight_bits=27
+grid_error=0.4999840594 real_error=0.00104797499 rounded_error=0.001047957121 scores=2098176 exact_sums=526336 verifier_score_calls=0 rejected=28
+input=b37l7h3.in GMP_pairs=100169 weight_bits=27
+grid_error=0.499965566 real_error=0.0005584494758 rounded_error=0.0005584692225 scores=2098176 exact_sums=526336 verifier_score_calls=0 rejected=28
+input=b53l19h6.in GMP_pairs=100169 weight_bits=27
+grid_error=0.4999811337 real_error=0.0004276304487 rounded_error=0.0004276042273 scores=2098176 exact_sums=526336 verifier_score_calls=0 rejected=28
+input=b121l23h2.in GMP_pairs=100169 weight_bits=27
+grid_error=0.4999990681 real_error=0.001518408139 rounded_error=0.001518413666 scores=2098176 exact_sums=526336 verifier_score_calls=0 rejected=28
