@@ -6,7 +6,7 @@
 
 ### Polynomial Degree and Broadcast Length in Index Coding
 
-[Paper](2026/index-coding/main.pdf) · [LaTeX](2026/index-coding/main.tex) · [Proofs and checks](2026/index-coding/) · [Prior work](2026/index-coding/Prior-work.md)
+[Paper](2026/index-coding/main.pdf) · [LaTeX](2026/index-coding/main.tex) · [Proofs and checks](2026/index-coding/) · [Prior work](2026/index-coding/Prior-work.md) · [Hexagon 2612.12355v1](https://hexagonmath.org/abs/2612.12355v1)
 
 How much does a sender gain by multiplying file symbols together? For each fixed $0<\varepsilon<1/2$, there are graphs on $n$ receivers where even **polynomial encoders of degree up to $c_\varepsilon\log n$** require at least $n^{1-\varepsilon}$ symbols per file symbol while an unrestricted broadcast uses at most $n^\varepsilon$. With coded side information, a binary family separates degree three from degree four. For [Li's original family](https://hexagonmath.org/abs/2612.10899v1), the optimal linear length per copy is $(2+o(1))2^k/k$ over every field.
 

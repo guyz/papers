@@ -2,7 +2,7 @@
 
 **Guy Zyskind** · University of Miami
 
-[Paper](main.pdf) · [LaTeX](main.tex) · [Prior work](Prior-work.md) · [Proofs and checks](checks/)
+[Paper](main.pdf) · [LaTeX](main.tex) · [Prior work](Prior-work.md) · [Proofs and checks](checks/) · [Hexagon 2612.12355v1](https://hexagonmath.org/abs/2612.12355v1)
 
 A sender has many files. Each receiver wants one file and already knows some information about the others. Everyone hears the same broadcast. How much can the sender save by multiplying input symbols together?
 
