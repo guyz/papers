@@ -18,7 +18,7 @@ These are asymptotic communication results. The graph construction may require v
 
 ## Verification
 
-Appendix A gives the hypotheses and conclusions checked in Lean. The complete proofs are in the paper. The formal files cover selected steps. The entropy calculation, asymptotic choices, counting of words and assembly of the codes remain written arguments.
+Appendix A gives the hypotheses and conclusions checked in Lean. The complete proofs are in the paper. The formal files cover selected steps. The entropy calculation, asymptotic choices, counting of words and portions of the code constructions remain written arguments.
 
 | File | What it checks |
 | --- | --- |
@@ -28,6 +28,19 @@ Appendix A gives the hypotheses and conclusions checked in Lean. The complete pr
 | [Odd.lean](checks/Odd.lean) | Cancellation of odd terms of degree at least three on a direction of constant difference |
 | [Windows.lean](checks/Windows.lean) | Placement of a minimum subword, exclusion of competing starts and existence of many translated hits under the stated potential bound |
 | [Matching.lean](checks/Matching.lean) | Hall assignment under the degree hypotheses and the private window property |
+
+## Additional formal proofs
+
+After the initial deposit, four more files extended the checks in Appendix A. They use the same pinned environment. The manuscript has not changed.
+
+* [Graph.lean](checks/Graph.lean) proves **ModularComponent.converse**, the finite zero-error case of Proposition 3.2. The vertices have distinct labels of the same size $s$ in a finite ground set $I$. Two distinct labels are neighbors if the modulus $h$ divides the size of their set difference. The theorem assumes $h>0$, a finite field of prime characteristic $p$, $s/h < p^a$ with integer division, and $ch+1\equiv0\pmod{p^a}$. It constructs the invisible shift and checks recovery from just the broadcast and neighboring files. It allows additional file coordinates outside the component. The ground set has size $2s$ in the paper. The lemma uses the binomial congruences and the table bound from Appendix A. The choice of modulus and inverse is external.
+* [Coded.lean](checks/Coded.lean) defines a common model for both coded examples. A restriction has an index in $J$ and a pattern in $P$. The observation lists the directly known coordinates and the differences of pairs of hidden coordinates, with zeros in the other positions. **Coded.polynomial** proves the exact zero-error lower bound of Proposition 4.2 over finite fields on substituting the leaf restrictions and $|P|=2^r$. The proof counts patterns on sets of at most $t$ restrictions, including ones that may never occur. **Coded.linear** proves the corresponding dimension inequality over any field given a subspace containing the individual agreement indicators. Both use arbitrary decoders and the observation map directly.
+* [WindowBound.lean](checks/WindowBound.lean) proves **WindowBound.converse** for windows read by iterating any successor function. The Lean parameter $k$ counts the positions after the first, so the paper's width is $k+1$. The proof spans all functions of one window by the constant and full pattern indicators with a nonzero first letter. Subtracting the value at a reference letter leaves a function that vanishes there, and the remainder uses one fewer position. This gives the dimension upper bound required for Theorem 5.1. **WindowBound.binary** instantiates the cyclic case over two letters and proves the finite lower bound of Theorem 1.3 in the permuted coordinates. The permutation from Li's indexing is a written step.
+* [Schedule.lean](checks/Schedule.lean) proves **Schedule.from_slots**. Given the incidence bounds and within-translation separation hypothesis in Section 5, it applies the formal Hall assignment in [Matching.lean](checks/Matching.lean), constructs a linear encoder sending one symbol per group and copy, and verifies decoding directly from **Coded.observe**. The word construction and its asymptotic count still require the paper's argument.
+
+These statements use Mathlib's finite sums and products, cardinalities of powersets and dependent sums, bounds on dimensions of spans and linear maps, and the finite Hall theorem. The statements concern exact recovery. They do not formalize the entropy proof or the error tradeoff.
+
+## Reproduction
 
 From this directory, build the paper with Tectonic or run pdfLaTeX twice. The Lean project pins Lean 4.36.0 and Mathlib in [its manifest](checks/lake-manifest.json). With Lean and Lake installed, run
 

@@ -1,6 +1,6 @@
 name = "indexCoding"
 version = "1.0.0"
-defaultTargets = ["Binomial", "Degree", "Matching", "Composition", "Windows", "Odd"]
+defaultTargets = ["Binomial", "Degree", "Matching", "Composition", "Windows", "Odd", "Graph", "Coded", "WindowBound", "Schedule"]
 
 [leanOptions]
 warningAsError = true
@@ -23,3 +23,15 @@ name = "Windows"
 
 [[lean_lib]]
 name = "Odd"
+
+[[lean_lib]]
+name = "Graph"
+
+[[lean_lib]]
+name = "Coded"
+
+[[lean_lib]]
+name = "WindowBound"
+
+[[lean_lib]]
+name = "Schedule"
