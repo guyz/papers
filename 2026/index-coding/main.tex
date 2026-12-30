@@ -1,0 +1,1129 @@
+% Compile with pdfLaTeX (two passes) or Tectonic.
+% Manuscript licensed under CC BY 4.0.
+\documentclass[11pt,letterpaper]{article}
+\usepackage[letterpaper,margin=1.03in,top=.95in,bottom=.98in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,amsthm,booktabs,microtype}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Polynomial Degree and Broadcast Length in Index Coding},
+ pdfauthor={Guy Zyskind},pdfsubject={Index coding and information theory}}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newcommand{\F}{\mathbb F}
+\newcommand{\ind}{\mathbf1}
+\newcommand{\elllin}{\ell_{\mathrm{lin}}}
+\newcommand{\dist}{\mathrm{dist}}
+\newcommand{\pa}[1]{\par\medskip\noindent\textbf{#1.}\enspace}
+\newcommand{\code}[1]{{\small\texttt{#1}}}
+\newcommand{\repo}{https://github.com/guyz/papers/tree/main/2026/index-coding}
+\setlength{\emergencystretch}{1.8em}
+\clubpenalty=10000
+\widowpenalty=10000
+\raggedbottom
+\numberwithin{equation}{section}
+\IfFileExists{lmmi5.pfb}{}{\DeclareMathSizes{10}{10}{7}{6}\DeclareMathSizes{10.95}{10.95}{8}{6}}
+\DeclareMathSizes{17}{14}{10.95}{9}
+\title{\bfseries\fontsize{17}{21}\selectfont Polynomial Degree and Broadcast Length\\in Index Coding}
+\author{Guy Zyskind\\[-1pt]\normalsize University of Miami\\[-1pt]
+\normalsize\href{mailto:guyzyskind@miami.edu}{\texttt{guyzyskind@miami.edu}}}
+\date{}
+\begin{document}
+\pagenumbering{roman}
+\maketitle
+\thispagestyle{plain}
+\begingroup
+\renewenvironment{abstract}{\begin{center}\bfseries Abstract\end{center}
+  \begin{list}{}{\setlength{\leftmargin}{1em}\setlength{\rightmargin}{1em}
+                 \setlength{\listparindent}{1.3em}\setlength{\parsep}{0pt}}
+  \item\relax}{\end{list}}
+\begin{abstract}
+How much can a polynomial encoder shorten an index code? For every
+$0<\varepsilon<1/2$ and $0\le\rho<1/2$, we construct undirected graphs on
+every sufficiently large number $n$ of vertices with the following property.
+Over every finite field and at every block length $b$, an unrestricted
+zero-error code uses at most $bn^\varepsilon$ symbols. If each output
+has total degree at most $c\log n$ over the field, at least
+$bn^{1-\varepsilon}$ symbols are necessary, even with randomized encoding,
+arbitrary decoding and average symbol error at most $\rho$. Here
+$c>0$ depends only on $\varepsilon$ and $\rho$. This extends Mergen's
+separation for vector-linear encoding.
+
+For coded side information, we give a family on $N$ receivers in which a
+binary degree-four encoder sends $O(\log^3 N)$ bits per copy, whereas
+degree three requires $N^{1/4-o(1)}$. The construction iterates Li's
+odd-cycle identity. For Li's original instance on $2^{2k+1}$ receivers we determine the optimal
+linear length up to relative error $O(1/k)$. It is
+$(2+o(1))b2^k/k$ over every field, uniformly in $b$.
+
+The common argument considers how a broadcast changes as a function of
+the receiver. From a table of broadcasts on perturbed inputs we can recover one
+independent message per receiver. The degree bounds the dimension of
+the space containing each column.
+For the matching linear upper bound we partition cyclic words into groups
+in which each word has a window distinguishing it from every other member.
+\end{abstract}
+\endgroup
+\clearpage
+\section*{Statement on AI Use}
+The author selected Yifeng Li's question on linear broadcast length from
+a review of recent work, asked for a sharp result and encouraged a search
+for stronger consequences. After the model proposed two extensions, the
+author asked to treat the three results together and to check their proofs
+and relation to prior work.
+
+OpenAI's GPT-6 in Codex developed the arguments, including the placement of
+cyclic windows, the iteration of Li's construction and the degree bound for
+modular graphs. It drafted the manuscript, searched the literature, wrote
+and ran the finite checks, and formalized parts of the proofs in Lean.
+Appendix~\ref{sec:checks} describes the formal coverage.
+\vfill
+{\noindent\small\copyright{} Guy Zyskind.
+Licensed under \href{https://creativecommons.org/licenses/by/4.0/}{CC BY 4.0}.
+\quad\href{\repo}{Source, checks and formal proofs}.}
+\clearpage
+\pagenumbering{arabic}
+
+\section{Introduction}
+
+A sender has $n$ files of $b$ symbols each. Receiver $i$ wants file $i$
+and already knows the files at its neighbors in a graph. All receivers
+hear the same broadcast. Suppose each transmitted symbol must be a
+polynomial of total degree at most $t$ in all the file symbols. How large
+must $t$ be for a short broadcast to be possible?
+
+Lubetzky and Stav~\cite{LS} showed that for each fixed $\varepsilon>0$
+there are graphs on which binary scalar linear encoding needs at least
+$n^{1-\varepsilon}$ bits while an unrestricted code uses at most
+$n^\varepsilon$ bits.
+Mergen~\cite[Theorem~1]{Mergen} obtained a near-linear rate ratio even
+when the linear code can optimize the field and block length. A linear
+lower bound alone leaves open what a few layers of multiplications can
+accomplish. We allow polynomial encoding over one field and place no
+algebraic restriction on decoding.
+
+\begin{theorem}\label{th:graph}
+Fix $0<\varepsilon<1/2$ and $0\le\rho<1/2$. There is a constant
+$c=c(\varepsilon,\rho)>0$ such that for every sufficiently large $n$
+there is an explicit undirected graph on $n$ vertices satisfying both
+statements below for every finite field $F$ and every $b\ge1$.
+\begin{enumerate}
+\item A deterministic zero-error code sends at most $bn^\varepsilon$
+symbols of $F$.
+\item If each output of the encoder has total degree at most $c\log_2 n$
+over $F$, the broadcast has length at least $bn^{1-\varepsilon}$.
+This holds with arbitrary decoders and random coins independent of the inputs,
+provided the average symbol error on independent uniform files is at most
+$\rho$.
+\end{enumerate}
+\end{theorem}
+
+The average is over receivers, positions in the demanded file, the data
+and all coins. For a randomized encoder the degree bound holds after
+fixing its coins. In particular, the lower bound holds if each receiver
+must recover its entire file with probability at least $1-\rho$ on every
+input. The graph depends on the two real parameters but is the same for
+every competing field and block length. The unrestricted code uses
+different characteristics internally and has the very same input and
+output alphabets as its competitor.
+
+For binary files this gives a depth consequence. In a circuit of XOR
+gates, constants and two-input AND gates, if every path uses at most $h$
+AND gates, induction on gates bounds each output degree by $2^h$. Thus
+beating the length bound requires a path with more than $\log_2(c\log_2 n)$ AND gates. The statement concerns the
+encoder alone.
+
+\subsection{Two results with coded side information}
+
+A second model permits a receiver to know differences of pairs of symbols
+as well as individual symbols. Li~\cite[Theorem~2.4]{Li} gives an example
+on $2^{2k+1}$ receivers with a binary quadratic code of length $2k+2$ and
+an exponential lower bound for linear codes. We ask how further increases
+in the degree affect the achievable length. The following result uses the
+same field for the short polynomial code and its competitors.
+
+\begin{theorem}\label{th:hier}
+Fix a power of two $D\ge2$. There is an explicit family of binary instances
+with coded side information on $N$ receivers, with $N$ tending to infinity,
+such that for every $b\ge1$ the following hold.
+\begin{enumerate}
+\item Degree $D$ suffices for a zero-error broadcast of
+$O_D(b(\log N)^{D-1})$ bits.
+\item For $1\le t<D$, degree at most $t$ requires
+$bN^{1-t/D-o(1)}$ bits, even with arbitrary decoders and average symbol
+error bounded by a fixed $0\le\rho<1/2$ on uniform inputs.
+\item For each power of two $t\le D$, the minimum zero-error length
+at degree at most $t$ is $bN^{1-t/D+o(1)}$.
+\end{enumerate}
+The error terms in the exponents are uniform in $b$.
+\end{theorem}
+
+At $D=4$, a cubic encoder still needs $N^{1/4-o(1)}$ bits per copy,
+while a quartic encoder needs only $O(\log^3 N)$. A decoder in the
+construction adds a function of the side information to a fixed linear
+combination of the broadcast. With this restriction, cubic and quadratic
+encoding have the same exponent $1/2$ in the zero-error problem. We
+leave the cubic exponent with unrestricted decoding open.
+
+At $D=2$ we can go beyond the exponent. Write $\elllin(F,k,b)$ for
+Li's minimum length in field symbols when the encoder is $F$-linear
+and may mix all $b$ copies. The decoders are arbitrary. Li gives
+\[
+ \frac{b2^{k+1}}{2k+1}\le\elllin(F,k,b)\le b2^{k+1}
+\]
+and asks for the optimum~\cite[Section~6, question~1]{Li}.
+\begin{theorem}\label{th:li}
+For $d=2k+1$ and $k\ge1$,
+\[
+ \frac{b2^d}{1+d2^{k-1}}\le\elllin(F,k,b)
+ \le \big(1+O(1/k)\big)\frac{b2^d}{1+d2^{k-1}}.
+\]
+In particular $\elllin(F,k,b)=(2+o(1))b2^k/k$ as $k\to\infty$,
+uniformly over all fields, finite or infinite, and all $b\ge1$.
+\end{theorem}
+The construction works for a single copy. Each receiver contributes
+one symbol to exactly one broadcast sum. This determines the leading
+constant. It leaves the exact finite optimum and Li's second question on
+unrestricted binary codes open.
+
+\subsection{The common argument and prior work}
+
+Fix one independent auxiliary file per receiver. For each receiver $y$
+perturb the original data so that its side information stays fixed and
+its demand changes by its auxiliary file. Record the broadcast on the
+perturbed input as row $y$ of a table. The decoder can read back the
+auxiliary files from the table given the base input. On the other hand,
+each column belongs to a space of functions of the receiver label. If
+the perturbation uses functions in $W$, degree $t$ limits a column to
+the span of products of at most $t$ members of $W$. The dimension of that
+span bounds how many auxiliary symbols the column can describe.
+
+This argument extends the linear perturbation method in
+Li~\cite[Proposition~4.1]{Li}. For ordinary graphs we use the
+modular-intersection construction of Lubetzky and Stav~\cite{LS} and
+Mergen's binomial complementary fitting matrix in competing
+characteristics~\cite[pp.~5--6]{Mergen}. Mergen also reports a
+small-average-error extension for linear codes~\cite[p.~5, discussion of
+Remark~5]{Mergen}. Here we track the degree in the receiver bits after
+polynomial substitution. Using a constant ratio between the set size
+and each modulus allows encoder degree proportional to $\log n$.
+We use enough components to allow any fixed average error below one half.
+
+Earlier separations for vector-linear coding include the product
+construction of Blasiak, Kleinberg and Lubetzky~\cite{BKL}.
+Sharififar, Sadeghi and Aboutorab~\cite{SSA} give a finite unicast
+instance requiring nonlinear coding at the optimal rate. Riis and
+Gadouleau~\cite[Section~5.2]{RG} study degree restrictions on coding
+functions in a term model as the field grows. Our lower bound allows a
+fixed binary field and unrestricted decoding. For coded side information,
+linear minrank characterizations are given in~\cite{LDH,BC}.
+Theorem~\ref{th:hier} uses Li's odd-cycle identity recursively. The new
+point in the recursion is to make every child inherit the same hidden
+shift, even when the child restrictions overlap.
+
+For Theorem~\ref{th:li} the degree-one space has a simple basis indexed
+by supports contained in cyclic windows. To achieve its dimension bound,
+we build a large family of windows with private representatives, related
+to irredundant families of subcubes~\cite{Ellis}. A selection rule from
+sequence indexing~\cite{Edgar} lets us extend almost all eligible patterns
+in many ways. A matching argument then covers all receivers without a
+loss from fractional coding.
+
+\section{A table of broadcasts}\label{sec:table}
+
+Let $F$ be a field. The data form a vector $z\in F^M$ and the
+broadcast is $E(z)\in F^\ell$. The receiver set is finite. Receiver $y$
+has linear side information $s_y(z)$ and wants $d_y(z)\in F^b$, also
+linear. In a graph, $z$ consists of one file per vertex and both maps are
+coordinate projections. We measure the total degree of a representation
+of each output by a polynomial in the $M$ symbols over $F$. A degree bound
+means that such a representation exists. Over finite fields two
+representations of a function need not be the same.
+
+Let $Y$ be a nonempty subset of the receivers. For
+$h\in(F^b)^Y$ suppose we have shifts $g(y,h)\in F^M$ with
+\begin{equation}\label{eq:invisible}
+ s_y(g(y,h))=0,\qquad d_y(g(y,h))=h_y .
+\end{equation}
+For fixed $z,h$ and coins, the table is the function
+\[
+ T_{z,h}(y)=E\big(z+g(y,h)\big),\qquad y\in Y .
+\]
+It has $\ell$ columns, one for each transmitted symbol. These evaluations
+are a device for the proof. Only one broadcast is sent in the actual code.
+
+Let $W\subset F^Y$ be a subspace containing the constants. Write
+$W^{\langle t\rangle}$ for the span of pointwise products of at most $t$
+members of $W$, including the empty product. Assume that for each fixed $h$
+every coordinate of $y\mapsto g(y,h)$ belongs to $W$. Substitution in
+each monomial shows that a degree-$t$ encoder has all table columns in
+$W^{\langle t\rangle}$. In particular, if receiver labels are Boolean
+vectors of length $m$ and the shifts have degree at most $a$ in the
+receiver bits, then
+\begin{equation}\label{eq:squarefree}
+ P:=\dim W^{\langle t\rangle}\le B(m,at),\qquad
+ B(m,u):=\sum_{j=0}^{\min(m,u)}\binom mj ,
+\end{equation}
+where we take $W$ to be the restrictions of polynomials of degree at
+most $a$. Indeed each positive power of a Boolean variable agrees with
+that variable. This estimate tracks the supports of the products, which
+can give a much smaller bound than multiplying the dimensions.
+
+For an alphabet of size $Q\ge2$ put
+\[
+ H_Q(e)=\frac{h_2(e)+e\log_2(Q-1)}{\log_2 Q},\qquad
+ h_2(e)=-e\log_2 e-(1-e)\log_2(1-e)
+\]
+with the convention $0\log_2 0=0$.
+
+\begin{lemma}[Table bound]\label{lem:table}
+Suppose~\eqref{eq:invisible} holds. Let the columns of the table lie in
+a common space of dimension at most $P$, independent of $h$ for every fixed
+base input and choice of coins.
+\begin{enumerate}
+\item If $F$ has size $Q$ and the average symbol error on $Y$ for uniform
+data is $e$, then
+\begin{equation}\label{eq:table}
+                 \ell P\ \ge\ b|Y|\big(1-H_Q(e)\big).
+\end{equation}
+\item Over any field, if $h\mapsto T_{0,h}$ is linear and decoding is
+exact, then $\ell P\ge b|Y|$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+For exact decoding take $z=0$. Given row $y$ we can decode $h_y$ using
+zero side information. Thus the map from $h$ to the table is injective.
+Dimension proves the linear assertion, and counting tables proves
+the exact assertion over a finite field even without linearity.
+
+For the error bound choose uniform independent random variables
+$Z\in F^M$ and $U\in(F^b)^Y$. Let $R$ be all random coins, independent
+of $Z,U$. Use the same $R$ on all rows. Conditional on $U=h$, each input
+$Z+g(y,h)$ is uniform. Given $Z,R$ and the table $T=T_{Z,U}$, apply the
+decoder at $y$ to row $y$ and $s_y(Z)$, then subtract $d_y(Z)$. The resulting
+estimate of $U_y$ has exactly that receiver's distribution of symbol errors
+under the code. Correlations between different rows do not affect this
+argument.
+
+Use entropy in bits. Conditional on $Z,R$, the table takes at most
+$Q^{\ell P}$ values. For a symbol estimated with error probability
+$p$, the entropy of the true symbol given $Z,R,T$ is at most
+$h_2(p)+p\log_2(Q-1)$. To see this, record whether the estimate is wrong
+and, if so, which of the other values is correct. Summing over the
+coordinates and using concavity gives
+\begin{align*}
+ b|Y|\log_2 Q
+ &= I(U;T\mid Z,R)+H(U\mid Z,R,T)\\
+ &\le \ell P\log_2 Q+b|Y|\big(h_2(e)+e\log_2(Q-1)\big).
+\end{align*}
+This proves~\eqref{eq:table}.
+\end{proof}
+
+For fixed $0\le e_0<1/2$ the factor $1-H_Q(e)$ is bounded below by a positive
+constant depending only on $e_0$ when $0\le e\le e_0$. Indeed $H_Q$
+increases to one at $1-1/Q$, and $H_Q(e_0)\to e_0$ as $Q\to\infty$.
+
+\section{Ordinary graphs and polynomial encoders}\label{sec:graphs}
+
+We first exhibit a single graph component with a short linear code in one
+characteristic and a low-degree choice of invisible shifts in every
+other characteristic. We then combine components to make the lower bound
+independent of the competing field.
+
+\subsection{Two binomial matrices}
+
+For an integer $s\ge1$ take any family $\mathcal V$ of $s$-subsets of
+$[2s]=\{1,\ldots,2s\}$. Set $\delta(X,Y)=s-|X\cap Y|$. For a prime power
+$h=p^a$, $a\ge1$, put an edge between distinct $X,Y$ if
+$h\mid\delta(X,Y)$. Denote this graph by $G_h(\mathcal V)$.
+We recall two elementary binomial facts to keep the small-characteristic
+case explicit.
+
+\begin{lemma}\label{lem:binom}
+If $U$ is a positive power of a prime $l$ and $0\le m<U$, then
+$\binom zm\bmod l$ for integer $z\ge0$ depends only on $z\bmod U$.
+For fixed $X$ and nonnegative integers $a,c,m$ the function
+\[
+                 Y\longmapsto\binom{a+c\delta(X,Y)}m
+\]
+viewed in any field is a multilinear polynomial of degree at most $m$ in
+the bits $y_i=\ind[i\in Y]$.
+\end{lemma}
+\begin{proof}
+In characteristic $l$ the identity $(1+T)^U=1+T^U$ gives the first
+assertion by comparing coefficients below degree $U$. For the second,
+compute the coefficient of $T^m$ in
+\[
+ (1+T)^a\prod_{i\notin X}\big(1+y_i((1+T)^c-1)\big).
+\]
+On the specified inputs this is the required coefficient of
+$(1+T)^{a+c\delta(X,Y)}$. Each selected $y_i$ contributes at least one
+power of $T$. The calculation uses no division in the field.
+\end{proof}
+
+\pa{A short code in characteristic p}
+The matrix
+\[
+                 A_{Y,X}=\binom{h-1+\delta(X,Y)}{h-1}\pmod p
+\]
+has ones on the diagonal and the edges and zeros elsewhere by
+Lemma~\ref{lem:binom}. Its column space has dimension at most
+$B(2s,h-1)$. Broadcast the values of a basis of the rows on a column of
+input symbols over $\F_p$. Each receiver can reconstruct the value of
+its row and subtract its neighbors' symbols. This is the usual fitting
+matrix argument~\cite{BBJK,LS}. In particular one bit per vertex can be
+sent using at most $\lceil\log_2 p\rceil B(2s,h-1)$ bits.
+
+\pa{Invisible shifts in a competing characteristic}
+Let $F$ have characteristic $l\ne p$ and put $m=\lfloor s/h\rfloor$.
+Use Mergen's change of variable~\cite[p.~5]{Mergen} in the distance
+coordinate. Take a positive power $U>m$ of $l$ and choose $c\ge0$ with
+$ch\equiv-1\pmod U$. In the prime subfield put
+\[
+                 C_{Y,X}=\binom{m+c\delta(X,Y)}m\pmod l .
+\]
+The diagonal is one. At an edge $\delta(X,Y)=ih$ with $1\le i\le m$,
+so the top argument reduces modulo $U$ to $m-i$. Hence the entry is zero,
+even when $l\le m$. Each column has degree at most $m$ by
+Lemma~\ref{lem:binom}.
+
+Take the auxiliary vector $u=(u_X)_{X\in\mathcal V}$, $u_X\in F^b$.
+For receiver $Y$ add $C_{Y,X}u_X$ to every file $X$ of this component and
+make no change to any other component. The side information stays fixed
+and the demand changes by $u_Y$. Equations~\eqref{eq:squarefree}
+and~\eqref{eq:table} give the following bound, even when a single
+encoder mixes all components and all copies.
+
+\begin{proposition}\label{prop:onegraph}
+Suppose a graph contains $G_h(\mathcal V)$ as a component and the
+encoding field has size $Q$ and characteristic different from $p$. For
+an encoder of degree at most $t$ with average symbol error $e$ in this
+component,
+\[
+              \ell B(2s,mt)\ \ge\ b|\mathcal V|(1-H_Q(e)).
+\]
+\end{proposition}
+The key feature here is $B(2s,mt)$ in place of a bound of order
+$B(2s,m)^t$. For fixed $m$ the latter can be superexponential in $s$
+when $t$ grows linearly with $s$.
+
+\subsection{Balancing the components}
+
+\begin{proof}[Proof of Theorem~\ref{th:graph}]
+Choose a fixed integer $J\ge2$ and $e_0$ so that
+$\rho J/(J-1)<e_0<1/2$. Fix $J$ distinct primes. For a given $n$ split the
+vertices into $J$ parts whose sizes differ by at most one. Choose the
+least $s$ with $\binom{2s}s\ge\lceil n/J\rceil$. For each part take the
+first $|\mathcal V|$ subsets in lexicographic order, where $|\mathcal V|$
+is the size of that part. The estimates
+\[
+ \frac{2^{2s}}{2s+1}\le\binom{2s}s\le 2^{2s},
+ \qquad \binom{2s}s < 4\binom{2s-2}{s-1}
+\]
+give $\log_2 n=2s+O_J(\log s)$.
+
+Choose a fixed rational $0<\alpha<1/2$ with
+$h_2(\alpha/2)<\varepsilon/2$. For the part of prime $p$ let $h_p$ be
+the largest power of $p$ at most $\alpha s$. For large $n$ we have
+$\alpha s/p<h_p\le\alpha s$ and $h_p\ge p$. Take the disjoint union of
+the corresponding $G_{h_p}(\mathcal V)$.
+
+For the unrestricted code, represent each of the $b$ symbols of a file
+in $\lceil\log_2 Q\rceil$ bits. In each part encode each bit position
+using its characteristic-$p$ matrix $A$, then pack all the response bits
+as base-$Q$ symbols. The total number of field symbols is at most
+\begin{equation}\label{eq:conversion}
+          1+2b\sum_p\lceil\log_2 p\rceil B(2s,h_p-1).
+\end{equation}
+Here $\lceil\log_2 Q\rceil\le2\log_2 Q$ and the outer packing incurs at
+most one extra symbol. No file outside a receiver's neighborhood is
+required for its subtractions.
+
+For $0\le u\le s$ we have $B(2s,u)\le2^{2s h_2(u/(2s))}$. For $u>0$,
+sum the binomial probabilities at parameter $u/(2s)$. Each subset of size at most $u$
+has probability at least as large as a given subset of size $u$.
+The case $u=0$ is immediate. Thus~\eqref{eq:conversion} is at most
+$bn^\varepsilon$ for large $n$, uniformly in $b,Q$.
+
+For the converse, at most one part uses the characteristic of $F$.
+The other parts together contain at least $n-\lceil n/J\rceil$ receivers.
+Some such part has average symbol error at most
+$\rho n/(n-\lceil n/J\rceil)\le e_0$ for all sufficiently large $n$.
+In this part $m=\lfloor s/h_p\rfloor\le K:=\lceil\max_p p/\alpha\rceil$.
+Set $c=\alpha/(3K)$. If $t\le c\log_2 n$, then $mt\le\alpha s$ since
+$\log_2 n\le3s$ for large $s$. Proposition~\ref{prop:onegraph} gives
+\[
+ \frac{\ell}{b}\ \ge\
+ \frac{\lfloor n/J\rfloor(1-H_Q(e_0))}
+      {2^{2s h_2(\alpha/2)}}\ \ge\ n^{1-\varepsilon}
+\]
+for all sufficiently large $n$. This uses the uniform positive margin
+after Lemma~\ref{lem:table}.
+\end{proof}
+
+\begin{corollary}\label{cor:sublog}
+For any prescribed integer degree bound $1\le t(n)=o(\log n)$ and
+fixed $0\le\rho<1/2$ there is a graph sequence with unrestricted zero-error
+rate $n^{o(1)}$ and rate at least $n^{1-o(1)}$ at the prescribed degree
+and error tolerance. Rates are measured in broadcast symbols per file
+symbol.
+\end{corollary}
+\begin{proof}
+Keep $J$ and $s$ as above and set $\alpha=\sqrt{t(n)/s}$. Then
+$\alpha s\to\infty$, $h_p=o(s)$ and $mt=O(\sqrt{s\,t(n)})=o(s)$.
+Both binomial sums in the proof are $2^{o(s)}$.
+\end{proof}
+
+The matrices depend only on the graph. A direct implementation can
+precompute bases and reconstruction coefficients by elimination, using
+polynomial time in $n$. Dense matrix multiplication uses at most quadratic
+work in $n$ per bit position. There is no reverse communication. The
+exponent comparison is asymptotic and may require very large graphs.
+
+\section{A hierarchy over the binary field}\label{sec:tree}
+
+The short code in Section~\ref{sec:graphs} uses several characteristics.
+We now give a different family in which both sides of the separation
+use binary arithmetic. The receivers have coded side information.
+Over the binary field each block with hidden coordinates has just one unknown bit per copy. A quadratic
+operation on several hidden coordinates turns that bit into a shift
+of a single output precisely when a larger set of positions agrees.
+This lets us repeat the operation.
+
+\subsection{Restrictions and hidden coordinates}
+
+Let $a\ge1$, $D=2^a$ and $r\ge1$. Define
+\[
+ d_0=r,\quad d_j=2d_{j-1}+1=2^j(r+1)-1,\quad
+ d=d_a,\quad N=2^d,\quad s=\prod_{j=1}^a d_j.
+\]
+Label the receivers and data blocks by $x\in\{0,1\}^d$. Build the same
+tree of ordered restrictions for each label. The root lists all $d$
+positions in order. At a node listing $d_j$ positions, $j>0$, make
+$d_j$ children. For child $i\in\mathbb Z/d_j\mathbb Z$, retain the
+positions of the parent list at offsets
+\[
+             i+1,\ i+3,\ \ldots,\ i+2d_{j-1}-1\pmod {d_j},
+\]
+in that order. These positions are distinct within the child. A leaf
+$\lambda$ thus selects an ordered $r$-subset $S_\lambda$ of the original
+positions. There are $s$ leaves. Distinct paths correspond to distinct
+data coordinates even when they select the same subset.
+
+Block $x$ has a symbol $z_{x,\lambda}\in F^b$ for each leaf. Call this
+coordinate hidden at receiver $y$ if $x$ and $y$ agree on $S_\lambda$.
+Receiver $y$ knows every coordinate outside its hidden sets. Within each
+block it also knows the differences of every pair of hidden coordinates.
+It wants the coordinate of its own block on the path taking child zero
+at every step. For $a=1$ this is exactly Li's instance with $k=r$.
+
+For a fixed receiver $y$ choose a representative $\widehat z$ consistent with the
+observations. In each block with hidden coordinates set one such coordinate
+to zero, and fill the others using the known differences. In the receiver's own
+block set the demand to zero. Then for some vectors $e_x$,
+\begin{equation}\label{eq:represent}
+ z_{x,\lambda}=\widehat z_{x,\lambda}
+      + e_x\ind[x|_{S_\lambda}=y|_{S_\lambda}].
+\end{equation}
+Blocks with no hidden coordinate allow $e_x=0$. The demand is $e_y$.
+Conversely, arbitrary choices of all $e_x$ preserve the side information.
+
+\subsection{An iterated quadratic encoder}
+
+For the upper bound take $F=\F_2$ and one copy. We recall the binary
+form of Li's identity~\cite[Proposition~3.1]{Li}. Write $n=2k+1$ and
+take subscripts modulo $n$. For bits $A_i$ put
+$v_i=\prod_{h=0}^{k-1}A_{i+1+2h}$. For any bits $W_i$ and $e$,
+\begin{equation}\label{eq:cycle}
+ \sum_i A_i(W_i+ev_i)(W_{i+1}+ev_{i+1})
+ = \sum_i A_i W_iW_{i+1}+e\prod_i A_i.
+\end{equation}
+Indeed $A_{i-1}v_{i-1}=A_iv_{i+1}$, so the two terms in $eW_i$
+cancel. Each $A_i v_i v_{i+1}$ is the full product. There are an odd
+number of these products and $e^2=e$.
+
+For a fixed block $x$ introduce formal receiver bits $Y_0,\ldots,Y_{d-1}$.
+At a node with restriction $(j_i)_i$ use
+$A_i=1+x_{j_i}+Y_{j_i}$. Set each leaf value equal to its message bit.
+If the children have values $W_i$, define the node value by
+\begin{equation}\label{eq:node}
+                   \sum_i A_i W_iW_{i+1}.
+\end{equation}
+Denote the root by $P_x(Y,z_x)$.
+
+\begin{lemma}\label{lem:iteration}
+On evaluation at the receiver label $y$, changing $\widehat z_x$ to $z_x$
+in~\eqref{eq:represent} changes the value of any node by $e_x$ times
+the indicator of agreement of $x$ and $y$ on that node's restriction.
+In particular,
+\[
+ P_x(y,z_x)+P_x(y,\widehat z_x)=e_x\ind[x=y].
+\]
+\end{lemma}
+\begin{proof}
+Equation~\eqref{eq:represent} is the leaf case. At an internal node the
+bits $A_i$ indicate agreement on the individual parent positions.
+Agreement on child $i$ is $v_i$ in~\eqref{eq:cycle}. By induction the child
+values change by $e_xv_i$, with the same $e_x$ for all children. Applying
+the identity gives exactly the claimed change for their parent. The
+root tests agreement on all positions.
+\end{proof}
+
+The sender broadcasts the multilinear coefficients in $Y$ of
+$\sum_x P_x(Y,z_x)$, reducing $Y_i^2=Y_i$. At height $j$ the degree in
+the data is at most $2^j$ and the degree in $Y$ is at most $2^j-1$.
+The two recurrences follow from~\eqref{eq:node}, starting at degrees
+one and zero. The sender therefore transmits at most $B(d,D-1)$ bits
+of data degree at most $D$. Receiver $y$ evaluates at $y$ and adds
+$\sum_x P_x(y,\widehat z_x)$, computed from its side information.
+By Lemma~\ref{lem:iteration} the result is $e_y$.
+
+We also need upper bounds at intermediate degrees. Fix $i\le a$, let
+$t=2^i$ and select a single node at height $i$. Partition the labels
+according to their bits outside its $d_i$ selected positions. Within
+each class apply the code on just that subtree. The class and agreement
+on the restriction identify a unique member. After recovering a leaf in its own block,
+the receiver obtains its demand by adding a known difference.
+There are $2^{d-d_i}$ classes. Repeating on $b$ copies gives length at most
+\begin{equation}\label{eq:subtree}
+                   b\,2^{d-d_i}B(d_i,t-1).
+\end{equation}
+For $i=0$ this simply broadcasts one sum per class.
+
+\subsection{A converse for lower degrees}
+
+\begin{proposition}\label{prop:tree}
+For any degree bound $t$ and any finite field $F$ of size $Q$, every code of
+average symbol error $e$ on uniform data satisfies
+\begin{equation}\label{eq:treecount}
+ \ell\sum_{j=0}^{\min(t,s)}\binom sj2^{rj}
+                  \ \ge\ bN(1-H_Q(e)).
+\end{equation}
+For linear encoders with exact decoding the bound at $t=1$ holds with
+right-hand side $bN$ also over infinite fields.
+\end{proposition}
+\begin{proof}
+Use~\eqref{eq:represent} with arbitrary shifts $e_x$ to define
+$g(y,e)$. Each coordinate is a function of the receiver bits in one
+leaf restriction. A product of at most $t$ such functions depends on the
+union of at most $t$ leaf restrictions. For $j$ distinct leaves there are
+at most $rj$ bits in the union, so the whole space of functions on the
+union has dimension at most $2^{rj}$. Sum these dimensions over choices
+of leaves, including the constant for the empty choice. Now apply
+Lemma~\ref{lem:table}. For a linear encoder the shifts and the table
+depend linearly on the auxiliary data.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{th:hier}]
+For fixed $D$ we have $s\le d^a$ and $r=(d+1)/D-1$. At fixed $t$ the
+sum in~\eqref{eq:treecount} is at most $(1+s2^r)^t=N^{t/D+o(1)}$.
+For $t=2^i$ we have $d_i=(d+1)t/D-1$ and
+$B(d_i,t-1)\le(1+d_i)^{t-1}$. Equation~\eqref{eq:subtree} therefore
+matches the exponent. At $t=D$ the upper bound is $bB(d,D-1)$ bits.
+A single receiver, with its own hidden block freely shiftable, needs
+at least $b$ bits for exact recovery. This also follows by varying $e_y$
+in~\eqref{eq:represent} and fixing all other shifts.
+\end{proof}
+
+For example, at $D=4$ we have $d=4r+3$ and $s=(4r+3)(2r+1)$.
+Table~\ref{tab:degree} displays the bounds per copy. This is a
+comparison at the same block length and over the same field.
+\begin{table}[ht]
+\centering
+\caption{Zero-error binary length per copy at $D=4$. The lower bounds
+allow arbitrary decoders.}\label{tab:degree}
+\small
+\begin{tabular}{@{}ccc@{}}
+\toprule
+Degree at most & Lower bound & Upper bound\\
+\midrule
+1 & $N^{3/4-o(1)}$ & $2^{d-r}$\\
+2 & $N^{1/2-o(1)}$ & $(2r+2)\,2^{d-2r-1}$\\
+3 & $N^{1/4-o(1)}$ & $(2r+2)\,2^{d-2r-1}$\\
+4 & $1$ & $1+d+\binom d2+\binom d3$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Odd degrees with fixed linear use of the broadcast}
+
+The short codes just constructed use decoders of the form
+$\lambda_{y,c}(E(z))+f_{y,c}(s_y(z))$, where $\lambda_{y,c}$ is
+a fixed linear functional for bit $c$ of receiver $y$. Its coefficients
+are independent of the side information.
+
+\begin{proposition}\label{prop:odd}
+For binary zero-error codes with these decoders and odd $t\ge3$,
+the lower bound~\eqref{eq:treecount} holds with $t-1$ in place of $t$.
+In particular at $D=4$ the optimum at degree at most three with these
+decoders is $bN^{1/2+o(1)}$.
+\end{proposition}
+\begin{proof}
+Fix $y$ and $c$. Write $P=\lambda_{y,c}\circ E$ in multilinear form.
+For $v=g(y,h)$, the side information is unchanged, so
+$P(z+v)+P(z)=(h_y)_c$ for every $z$. Write
+$\Delta_i P(z)=P(z+e_i)+P(z)$, with $e_i$ a unit vector of the
+input space. It follows that $\Delta_iP(v)=\Delta_iP(0)$ for every $i$.
+
+For a squarefree monomial $z^S$,
+$\sum_i v_i(\Delta_i z^S)(v)=|S|v^S$. Consequently
+$\sum_i v_i\Delta_iP(v)$ is the sum of the odd-degree parts of $P$
+at $v$, while $\sum_i v_i\Delta_iP(0)$ is its linear part at $v$.
+The odd-degree terms of degree at least three therefore sum to zero
+at $v$. In $P(v)+P(0)$ only the linear and positive even-degree terms
+are needed.
+
+Discard the constant and all odd parts of degree at least three in each output
+of $E$. This operation commutes with the fixed linear functional.
+The table of the truncated outputs on $g(y,h)$ still recovers all of $h$
+row by row. It has degree at most $t-1$ before substitution. The table
+count in Proposition~\ref{prop:tree} now proves the assertion. We use
+truncation only on the table of shifts. Decodability of the truncated
+encoder on general inputs is unnecessary.
+\end{proof}
+
+\pa{Computation}
+The restriction tree is public and fixed. A direct sender stores
+coefficient arrays indexed by subsets of size at most $D-1$, and
+multiplies monomials by taking unions. For fixed $D$ this takes
+$O_D(NsB(d,D-1)^2)$ coefficient operations per copy, apart from
+indexing. A receiver uses $O_D(Ns)$ operations to form a representative
+and evaluate the tree and $O(DB(d,D-1))$ to evaluate the broadcast.
+Only differences from a single pivot in each block are needed.
+These bounds count a one-way code with substantial side information.
+
+\section{Sharp linear length for cyclic windows}\label{sec:cyclic}
+
+The previous section estimates the dimension by adding contributions
+from different restrictions. When $a=1$ the restrictions become cyclic
+intervals after a permutation, and the overlaps matter even for the
+leading constant. We count the joint dimension and then use almost its
+full value as the size of a group served by one sum.
+
+\subsection{The window model and the dimension bound}
+
+Fix integers $q\ge2$ and $1\le k<d$. The labels are the $N=q^d$ words in
+$(\mathbb Z/q\mathbb Z)^d$. There is no relation between $q$ and the data
+field $F$. Write $I_j$ for the $k$ consecutive positions starting at $j$ modulo
+$d$. A block $x$ has $z_{x,j}\in F^b$ for each $j$. Receiver $y$ knows this
+coordinate when $x$ and $y$ differ on $I_j$, and knows all pairwise
+differences within the remaining coordinates of each block. It wants
+one designated coordinate of its own block, which can be obtained from
+any other coordinate of that block.
+
+For Li's instance set $q=2$, $d=2k+1$ and put the bits of $x$ in order
+$p_t=x_{2t\bmod d}$. The data coordinate indexed by $i=2t-1\bmod d$
+in Li's notation tests positions $i+1+2j$ for $0\le j<k$. This is
+exactly the window $I_t$ in the new order. Both index changes are
+permutations since $d$ is odd.
+
+\begin{theorem}\label{th:cyclic}
+Put $D_*=1+d(q-1)q^{k-1}$. For fixed $q$ and $\delta>0$, uniformly in
+$d\ge(1+\delta)k$, all fields $F$ and all $b\ge1$, the optimal linear
+length $L$ satisfies
+\begin{equation}\label{eq:cyclic}
+  \frac{bN}{D_*}\ \le\ L\
+  \le\ \left(1+O_{q,\delta}(1/k)\right)\frac{bN}{D_*}
+       \qquad (k\to\infty).
+\end{equation}
+The lower bound holds for every $1\le k<d$.
+\end{theorem}
+
+\begin{proof}[Proof of the lower bound]
+Use $g(y,h)_{x,j}=\ind[x|_{I_j}=y|_{I_j}]h_x$ in
+Lemma~\ref{lem:table}. This preserves every directly known coordinate
+and shifts both endpoints of every known difference by the same amount.
+The table columns lie in the span $W$ of functions of individual windows.
+
+For functions of one letter use the basis consisting of the constant one
+and the indicators of the $q-1$ nonzero letters. Taking products gives
+a basis of the functions on all labels over every field. Its elements
+supported in some window form a basis of $W$. Count the constant once.
+For a nonempty support take the first occupied position in a containing
+window, reading forward. There are $d$ choices for that position, $q-1$
+choices for its factor, and $q$ choices at each of the next $k-1$
+positions. Thus $\dim W\le D_*$. When $d\ge2k-1$, the first position
+is unique, since two candidates would have both forward distances at
+most $k-1$ and the distances sum to $d$. In this case $\dim W=D_*$.
+The linear part of Lemma~\ref{lem:table} now gives the bound.
+\end{proof}
+
+\subsection{How to share one broadcast sum}
+
+Call $I_{j(x)}$ private for $x$ in a group $G$ if every other member of $G$
+differs from $x$ on $I_{j(x)}$. If each member has such a window, send
+\[
+                          \sum_{x\in G} z_{x,j(x)} .
+\]
+Each receiver $y$ in $G$ knows every summand other than its own. Indeed,
+it is the window assigned to the \emph{other} label $x$ that guarantees
+knowledge of that summand. After subtraction, $y$ adds a known difference
+within its own block. A common translation of every label by a word in
+$(\mathbb Z/q\mathbb Z)^d$ preserves all the required inequalities.
+
+We first build $S$ disjoint sets of labels, called slots. A slot is
+specified by a start and a pattern at that start. Every label in the
+slot realizes the pattern, and no label in any other slot realizes it
+at that start. One can thus select at most one label per slot and serve
+the entire selection with a single sum. To handle all labels we will
+need many possible choices in each slot.
+
+\subsection{Selecting patterns}
+
+For this construction let
+\[
+ r=\left\lfloor\frac{\min(k,d-k)}4\right\rfloor,\qquad
+ H=\lceil3\log_q k\rceil,\qquad m=\lfloor r/2\rfloor,\qquad u=m-H+1 .
+\]
+For sufficiently large $k$ we have $2H\le r$, $u\ge2$ and $2H+r\le k+1$.
+We need a sparse set of $m$-words meeting every $r$-word. We use the
+closed syncmer rule of Edgar~\cite[p.~6]{Edgar}, allowing ties at
+either end.
+
+\begin{lemma}\label{lem:boundary}
+There is a set $\mathcal B$ of $m$-words such that every $r$-word contains
+one of them and
+\[
+ \beta:=|\mathcal B|/q^m \le 2/u+\binom u2 q^{-H}
+                    =O_{q,\delta}(1/k).
+\]
+\end{lemma}
+\begin{proof}
+Order the $H$-words. Select an $m$-word when the first or last of its $u$
+length-$H$ subwords has minimum rank among all $u$. In an $r$-word choose
+a minimum-ranked $H$-subword. It can be extended to an $m$-word with that
+subword first or last since $r\ge2m$. This proves the hitting property
+for every order.
+
+In a uniform $m$-word any fixed pair of $H$-subwords coincide with
+probability $q^{-H}$. For overlapping subwords at distance $j<H$,
+equality leaves exactly $j$ free letters in their segment of length
+$H+j$. For disjoint subwords this follows by independence.
+On words with all subwords distinct, a random order gives probability
+$2/u$ of selection. Average over orders and charge every repetition
+to the union bound to get the inequality.
+
+An order can also be obtained deterministically. Keep only $m$-words
+with $u$ distinct subwords, and consider those with no subword ranked
+yet. For each incident $H$-word count its occurrences at an end and its
+total occurrences. The ratio of the two totals over $H$-words is $2/u$.
+Give the next rank to a word with ratio at most this average, remove
+the $m$-words that contain it, and repeat. These removed words have just
+had their minimum determined. Rank unused $H$-words arbitrarily.
+\end{proof}
+
+Mark a $k$-word $w$ if the following three conditions hold.
+\begin{enumerate}
+\item Its first and last letters differ.
+\item It has no run of $H$ consecutive zeros.
+\item For each $0\le h<H$, no prefix has the form $0^h v$ and no suffix
+has the form $v0^h$ with $v\in\mathcal B$.
+\end{enumerate}
+Use one slot for each cyclic start and each marked word. If $R$ is the
+number of marked words, a union bound gives
+\begin{equation}\label{eq:mark}
+ q^k\left(1-\frac1q-kq^{-H}-\frac{2\beta}{1-1/q}\right)
+       \le R\le(q-1)q^{k-1}.
+\end{equation}
+Indeed, for each $h$ the probability of the forbidden prefix is
+$q^{-h}\beta$, and likewise for the suffix. The zero padding will
+exclude starts just after the copied portions of a word. Summing its
+cost over $h$ loses only a constant factor. In particular
+$S=dR=(1-O_{q,\delta}(1/k))D_*$.
+
+\subsection{Many completions of every slot}
+
+\begin{lemma}\label{lem:unique}
+Every slot admits a set of $M=q^f$ completions, with the same
+$f\ge(d-k)/8$ at every slot, each having exactly one marked window.
+\end{lemma}
+\begin{proof}
+Rotate the assigned start to zero. Place its word $w$ in positions
+$[0,k)$, numbered from zero. Choose $A\le r$ so that $w_1,\ldots,w_A$
+ends in a member of $\mathcal B$. Choose $B\le r$ so that
+$w_{k-1-B},\ldots,w_{k-2}$ begins with a member of $\mathcal B$.
+Lemma~\ref{lem:boundary} gives both choices. Fix the least possible $A$
+and $B$. Extend the label $x$ by copying
+\begin{equation}\label{eq:copy}
+ x_{k-1+t}=w_t\quad(1\le t\le A),\qquad
+ x_{-t}=w_{k-1-t}\quad(1\le t\le B).
+\end{equation}
+
+The gap $[k+A,d-B)$ contains the interval $[k+r,d-r)$ of length
+$d-k-2r$. In this smaller interval put $H$ zeros, followed by as many
+repetitions of $r$ arbitrary letters and $H$ zeros as will fit. Fill every
+unused position in the gap by zero. The number of free letters is
+\[
+ f=r\left\lfloor\frac{d-k-2r-H}{r+H}\right\rfloor.
+\]
+Writing $g=d-k$, we have $g\ge4r$ and $H\le r/2$. Hence $g-2r-H\ge3g/8$
+and the quotient in the floor is at least one. Using
+$\lfloor z\rfloor\ge z/2$ for $z\ge1$ gives $f\ge g/8$.
+
+We verify that no other start is marked, whatever the free letters.
+For starts $1,\ldots,A$ and $-1,\ldots,-B$, equation~\eqref{eq:copy}
+makes the endpoints equal. For $1\le h<H$, the window starting at
+$A+h$ ends with a member of $\mathcal B$ followed by $h$ zeros. The
+window starting at $-B-h$ begins with $h$ zeros followed by a member
+of $\mathcal B$. Both are excluded by the third condition.
+
+It remains to check starts in the inclusive interval
+$[A+H,d-B-H]$. A run of $H$ zeros beginning at $z$ in the gap is contained
+in every window whose start is in $[z+H-k,z]$. The first available
+run starts at $k+A$, the last at $d-B-H$. Consecutive available run
+starts differ by at most $r+H$, even across a free block, since each
+block is flanked by $H$ zeros. This is at most $k-H+1$. The corresponding
+integer intervals therefore leave no uncovered start in the required
+range. Such windows fail the second condition. The designated window
+remains equal to $w$.
+\end{proof}
+
+The slots are disjoint. If a label in another slot agreed on the
+specified pattern, it would be marked at that start and hence would
+belong to the same slot. In particular any selection of one representative
+per slot yields $S$ private windows. This does not by itself give a
+partition of the $N$ labels.
+
+\subsection{A matching of labels to translated slots}
+
+\begin{lemma}\label{lem:translate}
+Let a finite group of order $N$ contain $S$ disjoint subsets of size $M$,
+and let $\eta>0$. If $M(\eta-\ln(1+\eta))>\ln N$, then for
+$L_0=\lceil(1+\eta)N/S\rceil$ one can choose $L_0$ translations of
+the family and assign every group element to a distinct translated
+subset containing it. A subset is indexed by its position in the family
+and the index of the translation.
+\end{lemma}
+\begin{proof}
+Join each element $x$ to all pairs (translation index, subset) containing
+it after translation. Each right vertex has degree $M$. For a uniform
+translation, each $x$ occurs with probability $SM/N$ and occurs in at
+most one subset of that translation.
+
+Put $c=1/(1+\eta)$ and let $d_x$ be the number of hits so far. Initially
+the potential $\sum_x c^{d_x}$ is $N$. Averaging the next translation
+multiplies the potential by $1-(1-c)SM/N$. Choose a translation giving
+at most this average. After $L_0$ steps the potential is at most
+\[
+ N\exp\big(-(1-c)L_0SM/N\big)
+      \le N\exp(-\eta M)<c^M .
+\]
+Every left degree is therefore at least $M$. For any set $X$ of left vertices
+there are at least $M|X|$ incident edges. Each neighbor receives at most
+$M$ of them, so there are at least $|X|$ neighbors. Hall's theorem gives
+the assignment.
+\end{proof}
+
+\begin{proof}[Proof of Theorems~\ref{th:cyclic} and~\ref{th:li}]
+Take $\eta=1/k$. For $0\le\eta\le1$,
+$\eta-\ln(1+\eta)=\int_0^\eta t/(1+t)\,dt\ge\eta^2/4$.
+Since $d-k\ge d\delta/(1+\delta)$, Lemma~\ref{lem:unique} gives
+$M\ge q^{(d-k)/8}$, so the condition of Lemma~\ref{lem:translate}
+holds uniformly for large $k$. Apply it to the slots. Group assigned
+labels by translation index. Undoing the common translation shows each
+group has private windows. These groups serve all labels in $L_0$
+sums per copy.
+
+Equation~\eqref{eq:mark} gives $D_*/S=1+O_{q,\delta}(1/k)$, and
+$D_*/N=O_{q,\delta}(1/k)$ absorbs the ceiling. This proves
+\eqref{eq:cyclic}. Taking $q=2$ and $d=2k+1$ gives
+Theorem~\ref{th:li} by the permutation at the start of the section.
+\end{proof}
+
+\pa{Cost of the schedule}
+The order, translations and matching are public and independent of the
+data. The deterministic procedures above take polynomial time in $N$,
+which is exponential in $d$. With $\eta=1/k$ the potential comparisons can
+use integer weights after clearing a common denominator $(k+1)^{L_0}$.
+Once the assignment is known, each copy contributes exactly $N$ input
+symbols to the sums. A receiver reads one sum, subtracts at most $S-1$
+known symbols and adds at most one known difference. No reverse message
+is needed. On Li's binary instance the unrestricted quadratic broadcast
+of $2k+2$ bits remains much shorter.
+
+\pa{Irredundant subcubes}
+For each slot, take the full set of labels agreeing with its window.
+These sets form an irredundant family since the selected representatives
+are private points. Conversely, their indicator functions are linearly
+independent for any such family by evaluation at private points. Thus
+the largest irredundant family of subcubes fixing a cyclic $k$-window has
+size between $(1-O_{q,\delta}(1/k))D_*$ and $D_*$ in the stated range.
+Ellis~\cite{Ellis} studies the unrestricted choice of fixed positions
+in the Boolean cube.
+
+\subsection{A sharp error tradeoff for linear encoders}
+
+For a finite field of size $Q$ and $0\le\rho\le1$, let $L_\rho$ be the minimum fixed length
+when the encoder is linear for each seed of shared randomness independent
+of the files. Require an average block error at most $\rho$ over uniform
+data, receivers and randomness. A block error means that at least one
+symbol of a receiver's requested file is wrong. Write
+$\lambda_j=\max\{0,1-\rho/(1-Q^{-j})\}$.
+
+\begin{proposition}\label{prop:error}
+For the parameters of Theorem~\ref{th:cyclic} and the schedule of length
+$L_0$ per copy constructed above,
+\[
+ \frac{\lambda_b bN}{D_*}\le L_\rho\le b\lceil\lambda_b L_0\rceil .
+\]
+For average symbol error, the bounds are $\lambda_1 bN/D_*$ and
+$\lceil\lambda_1 b L_0\rceil$. The block error guarantee and the symbol error guarantee each hold
+for every receiver on every input, with probability over shared coins.
+\end{proposition}
+\begin{proof}
+Fix the coins. Let $K_y$ be the image under the demand map of the kernel
+of the combined observation $(E,s_y)$, and set $a_y=\dim K_y$. On any
+nonempty observation fiber the demand is uniform on a coset of $K_y$.
+Thus even an optimal decoder has block error at least
+$1-Q^{-a_y}\ge (a_y/b)(1-Q^{-b})$ by concavity. For symbol error at
+least $a_y$ coordinate projections of $K_y$ are nonzero, each forcing
+error at least $1-1/Q$.
+
+For an encoder of length $\ell$, the table map from the lower bound
+has kernel of dimension at least $bN-\ell D_*$. For $h$ in that kernel,
+$g(y,h)$ belongs to the kernel of $(E,s_y)$ for each $y$. Consequently
+$h_y\in K_y$ and $bN-\ell D_*\le\sum_y a_y$. Averaging the error
+inequalities over receivers and coins gives the lower bounds.
+
+Choose uniformly $\lceil\lambda_b L_0\rceil$ groups and send all $b$
+sums for each. A receiver in a missing group guesses its block uniformly.
+For symbol error choose $\lceil\lambda_1 bL_0\rceil$ sums uniformly
+from the $bL_0$ group and copy pairs and guess the missing symbols.
+The shared coins specify the indices, so none need to be transmitted.
+\end{proof}
+
+\section{Conclusion and Open Questions}
+
+The dimension of the broadcast as a function of the receiver gives
+a near-linear separation against polynomial encoding on ordinary graphs.
+On cyclic windows the same bound is asymptotically attainable by
+linear sums, and composing the underlying quadratic identity separates
+successive allowed degrees on a new family.
+
+For the degree-four construction, can a cubic encoder with unrestricted
+decoders attain the exponent $1/4$, or can the lower bound be raised
+to $1/2$? Proposition~\ref{prop:odd} identifies a restriction on the
+decoders that would have to be overcome for an improvement. On ordinary
+graphs, can one separate two fixed polynomial degrees over the same
+binary field with a polynomial gap, while retaining only uncoded neighbor
+information?
+
+For Li's instance, can the leading-order estimate be replaced by an
+exact formula at finite $k$ and $b$? In particular, does mixing copies ever
+improve the optimal linear rate strictly? A related algorithmic question
+is whether a schedule attaining~\eqref{eq:cyclic} can be indexed directly
+from a label in time polynomial in $d$ without storing the matching.
+
+\begin{thebibliography}{99}
+\bibitem{BBJK}
+Z.~Bar-Yossef, Y.~Birk, T.~S. Jayram and T.~Kol.
+\href{https://doi.org/10.1109/TIT.2010.2103753}{Index coding with side information}.
+\emph{IEEE Transactions on Information Theory} 57(3), 1479--1494, 2011.
+\bibitem{BKL}
+A.~Blasiak, R.~Kleinberg and E.~Lubetzky.
+\href{https://arxiv.org/abs/1108.2489}{Lexicographic products and the power of non-linear network coding}.
+\emph{FOCS}, 609--618, 2011.
+\bibitem{BC}
+E.~Byrne and M.~Calderini.
+\href{https://arxiv.org/abs/1506.00785}{Error correction for index coding with coded side information}.
+\emph{IEEE Transactions on Information Theory} 63(6), 3712--3728, 2017.
+\bibitem{Edgar}
+R.~C. Edgar.
+\href{https://doi.org/10.7717/peerj.10805}{Syncmers are more sensitive than minimizers for selecting conserved k-mers in biological sequences}.
+\emph{PeerJ} 9, e10805, 2021.
+\bibitem{Ellis}
+D.~Ellis. \href{https://arxiv.org/abs/1003.2960}{Irredundant families of subcubes}.
+\emph{arXiv:1003.2960}, 2010.
+\bibitem{LDH}
+N.~Lee, A.~G. Dimakis and R.~W. Heath, Jr.
+\href{https://arxiv.org/abs/1501.00077}{Index coding with coded side-information}.
+\emph{IEEE Communications Letters} 19(3), 319--322, 2015.
+\bibitem{Li}
+Y.~Li.
+\href{https://hexagonmath.org/abs/2612.10899v1}{Logarithmic-length quadratic index codes with coded side information and an exponential vector-linear lower bound}.
+Hexagon 2612.10899v1, 2026.
+\bibitem{LS}
+E.~Lubetzky and U.~Stav.
+\href{https://arxiv.org/abs/0806.1919}{Nonlinear index coding outperforming the linear optimum}.
+\emph{IEEE Transactions on Information Theory} 55(8), 3544--3551, 2009.
+\bibitem{Mergen}
+G.~Mergen.
+\href{https://github.com/gokhanmergen/gokhanmergen.github.io/blob/b80d82f7d14a859c49655d44a8ff724b40134bff/agentic-information-theory/papers/linear-nonlinear-coding-gaps.pdf}{Near-linear rate gaps for vector-linear index and network coding}.
+Agentic Information Theory, December 2026. Author's public preview,
+pp.~1--8 and references.
+\bibitem{RG}
+S.~Riis and M.~Gadouleau.
+\href{https://doi.org/10.1016/j.ic.2019.03.004}{Max-flow min-cut theorems on dispersion and entropy measures for communication networks}.
+\emph{Information and Computation} 267, 49--73, 2019.
+\bibitem{SSA}
+A.~Sharififar, P.~Sadeghi and N.~Aboutorab.
+\href{https://arxiv.org/abs/2102.01526}{Broadcast rate requires nonlinear coding in a unicast index coding instance of size 36}.
+\emph{ISIT}, 208--213, 2021.
+\end{thebibliography}
+
+\clearpage
+\appendix
+\section{Scope of the formal verification}\label{sec:checks}
+
+The \href{\repo/checks}{accompanying files} use Lean 4.36.0 and the
+Mathlib revision pinned in \code{lakefile.toml}. The statements below
+are the formal parts of the arguments. Each name following a namespace
+is a declaration in that namespace.
+
+\pa{The table and the degree calculation}
+In \code{IndexDegree}, \code{exact\_table} assumes a finite field,
+column membership in a fixed subspace and exact recovery of each row's
+auxiliary file. It proves the zero-error inequality by counting.
+\code{linear\_table} assumes a linear table map over any field and
+the same recovery property, and uses injectivity and dimension.
+\code{size\_layer} bounds the dimension of a span of squarefree
+monomials by its number of allowed supports. \code{substitute}
+assumes idempotent input functions and increasing support families
+containing the empty set at level zero and closed under union with
+addition of levels. It proves the degree bound by induction on expressions
+built from constants, variables, sums, products and degree weakening.
+\code{column} proves the support bound of Lemma~\ref{lem:binom} for a
+binomial of an affine count of zero-one inputs using Pascal's identity.
+\code{graph\_bound} combines substitution and exact recovery assuming
+each input to the encoder belongs to the degree-$m$ layer. It returns
+the cardinality of the family of supports of size at most $mt$ in
+place of its binomial sum. These arguments use Mathlib's span induction,
+dimension of a span, and finite vector space cardinality theorems.
+
+\pa{Modular filters and composition}
+In \code{IndexFilter}, \code{periodic} derives binomial periodicity
+from Mathlib's Lucas congruence. \code{favorable} checks the prime-power
+divisibility test. \code{competing} assumes $m<l^j$ and
+$ch+1\equiv0\pmod{l^j}$ for prime $l$ and gives the values at all
+multiples $ih$, $0\le i\le m$. The results are congruences of natural
+numbers. In \code{CyclicComposition}, \code{odd\_shift} proves
+\eqref{eq:cycle} with periodic agreement bits and a closed list of
+child values. \code{iterated\_shift} proves Lemma~\ref{lem:iteration}
+for a single block, given its agreement bits and a common shift on
+matching leaves. The input is a function on paths.
+In \code{IndexOdd}, \code{cancel} takes a multilinear binary polynomial
+and a direction in which the first difference is constant. It proves
+that the terms of degree at least two, weighted by degree modulo two,
+sum to zero on that direction. This is the cancellation in
+Proposition~\ref{prop:odd}.
+
+\pa{Windows and matching}
+In \code{PrivateWindows}, \code{boundary} puts a minimum-ranked
+subword at an end under $H\le m$ and $2m\le r$. \code{unique} uses the
+copy equations, the two padded exclusions and the run endpoints and
+spacing to rule out every competing start. \code{many\_hits} assumes
+a common one-step weight sum $R$ over translations, $0\le c\le1$, and
+$N R^{L_0}<N^{L_0}c^M$ for $N$ labels and $N$ translations. It sums over
+all sequences of translations to obtain the degree condition.
+\code{Broadcast.assign} deduces the assignment from positive $M$, left
+degrees at least $M$ and right degrees at most $M$, using Mathlib's bipartite
+double counting and finite Hall theorem. \code{Broadcast.private\_window}
+uses injectivity and the implication from window agreement to equal slots
+within a translation.
+
+The instantiation of these statements with the side information, entropy
+and error bounds, asymptotic choices, encoder assembly, application of the
+cancellation to decoder functionals, word counts and construction of the padded regions are
+written arguments. Finite examples check implementations separately.
+\end{document}
