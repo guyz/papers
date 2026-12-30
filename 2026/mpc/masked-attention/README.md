@@ -2,7 +2,7 @@
 
 **Guy Zyskind** · University of Miami
 
-[Hexagon 2612.11670v1](https://hexagonmath.org/abs/2612.11670v1) · [Paper](main.pdf) · [LaTeX](main.tex) · [Lean](checks/Attention.lean) · [CPU and Metal implementation](checks/) · [Raw measurements](checks/results/) · [AI disclosure policy](../../../AGENTS.md#statement-on-ai-use)
+[Hexagon 2612.11670v2](https://hexagonmath.org/abs/2612.11670v2) · [Paper](main.pdf) · [LaTeX](main.tex) · [Lean](checks/Attention.lean) · [CPU and Metal implementation](checks/) · [Raw measurements](checks/results/) · [AI disclosure policy](../../../AGENTS.md#statement-on-ai-use)
 
 A client knows the signed 8-bit queries, keys and values of one attention head. The server returns integer numerators and denominators whose ratios approximate mathematical softmax on those inputs. The certified absolute error is below 0.0022 in integer value units for the parameters in the paper. This does not certify quantization, model weights, recurrent layers or a complete inference request.
 
