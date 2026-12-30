@@ -86,7 +86,11 @@ struct Transcript {
     uint32_t seq=0;
     void append(const void* data,size_t n){need(EVP_DigestUpdate(ctx,data,n)==1);}
     Transcript(Digest input,Digest claim,uint32_t mode){
+#ifdef ROUNDED_OUTPUT
+        const char label[]="MW-attention-row-energy-v1";
+#else
         const char label[]="MW-attention-LogUp-v2";
+#endif
         need(ctx&&tmp&&EVP_DigestInit_ex(ctx,EVP_sha256(),nullptr)==1);
         append(label,sizeof(label));append(&mode,4);bind(input);bind(claim);
     }

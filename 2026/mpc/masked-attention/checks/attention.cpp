@@ -56,6 +56,9 @@ struct PublicData {
     U weight(U t)const{return tab[std::min(size_t(t),tab.size()-1)];}
 };
 struct Answer {
+#ifdef ROUNDED_OUTPUT
+    Vec energy=Vec(N);
+#endif
     std::vector<int32_t> centers=std::vector<int32_t>(N);
     std::vector<int32_t> side=std::vector<int32_t>(SIDE);
     std::vector<int64_t> sums=std::vector<int64_t>(N*H);
@@ -80,6 +83,7 @@ void answer_table(const PublicData& p,Answer& a,ProverOnly& privateData){
             for(int i=b;i<size;++i){
                 auto r=dot.data()+(i-b)*size;
                 int mx=int(*std::max_element(r,r+i+1));
+#ifndef ROUNDED_OUTPUT
                 if constexpr(KWEIGHT<34){
                     U estimate=0;
                     for(int j=0;j<=i;++j)estimate+=p.weight(mx-int(r[j]));
@@ -90,6 +94,7 @@ void answer_table(const PublicData& p,Answer& a,ProverOnly& privateData){
                         mx+=std::min(room,int(std::floor(std::log(ratio)/p.scale)));
                     }
                 }
+#endif
                 a.centers[i]=mx;
                 auto w=A.data()+(i-b)*size;
                 int64_t den=0;
@@ -119,7 +124,9 @@ void answer_table(const PublicData& p,Answer& a,ProverOnly& privateData){
 }
 // All row numerators are signed. A row has 256 entries, so the last
 // packed word is always complete and there are no unspecified padding bits.
-#ifdef PARALLEL_ROWS
+#if defined(ROUNDED_OUTPUT)
+#include "residual.hpp"
+#elif defined(PARALLEL_ROWS)
 #include "parallel_rows.hpp"
 #else
 Buf encode_answer(const Answer& a){
@@ -173,11 +180,20 @@ void decode_answer(const PublicData& p,const Buf& src,Answer& a){
 struct ProjectionData{
     Vec alpha,beta,values;
     P target=0;
-    void derive(const PublicData& p,const Answer& a,Transcript& tx,bool check){
+    void derive(const PublicData& p,const Answer& a,Transcript& tx,bool check,
+                Buf& prefix,Vec* residual){
+#ifdef ROUNDED_OUTPUT
+        P adjustment=check?reduce_rows<false>(a,nullptr,tx,prefix,alpha,beta):
+                           reduce_rows<true>(a,residual,tx,prefix,alpha,beta);
+#else
+        (void)prefix;
+        (void)residual;
+        P adjustment=0;
         Vec u,v;
         for(int i=0;i<LOG_N;++i)u.push_back(tx.draw(1));
         for(int i=0;i<9;++i)v.push_back(tx.draw(2));
         alpha=weights(u);beta=weights(v);
+#endif
         values.resize(N);
         std::array<P,WORKERS> t{};
         split_jobs(N,[&](size_t lo,size_t hi,size_t id){
@@ -192,7 +208,7 @@ struct ProjectionData{
             }
             t[id]=acc;
         },64);
-        target=0;
+        target=adjustment;
         for(auto part:t)target=plus(target,part);
         if constexpr(rect)return;
         P sub=0;
@@ -394,7 +410,7 @@ void check_leaf(const PublicData& p,const Answer& a,const ProjectionData& proj,
     need(z==out.goal.d);
 }
 
-struct Packet {Buf claim,hist,proof;};
+struct Packet {Buf claim,hist,proof,prefix;};
 struct Metrics {
     double answer=0,prep=0,hist=0,tree=0,gkr=0,read=0,table=0,check=0,last=0;
     double prove()const{return answer+prep+hist+tree+gkr;}
@@ -420,9 +436,14 @@ struct Sender{
             answer_table(p,a,info);
         });
         t.prep=time_ms([&]{
+            Vec residual;
+#ifdef ROUNDED_OUTPUT
+            pkt.claim=encode_answer(a,residual);
+#else
             pkt.claim=encode_answer(a);
+#endif
             context=std::make_unique<Transcript>(p.id,digest(pkt.claim,2),uint32_t(interactive));
-            proj.derive(p,a,*context,false);
+            proj.derive(p,a,*context,false,pkt.prefix,&residual);
         });
         t.hist=time_ms([&]{weighted_histogram(a,info,proj,tree,pkt.hist);});
     }
@@ -461,9 +482,12 @@ bool check(const PublicData& p,Packet& pkt,bool interactive,P coin,Metrics& t,Re
         std::unique_ptr<Transcript> ctx;
         t.read=time_ms([&]{
             need(pkt.proof.size()==PROOFSIZE);
+#ifndef ROUNDED_OUTPUT
+            need(pkt.prefix.empty());
+#endif
             decode_answer(p,pkt.claim,a);need(pkt.hist.size()<=20*std::min<size_t>(a.length,TOTAL));
             ctx=std::make_unique<Transcript>(p.id,digest(pkt.claim,2),uint32_t(interactive));
-            proj.derive(p,a,*ctx,true);
+            proj.derive(p,a,*ctx,true,pkt.prefix,nullptr);
             r=challenge_value(*ctx,pkt.hist,interactive,coin);
         });
         t.table=time_ms([&]{target=check_table(p,a,proj,pkt.hist,r);});
@@ -526,15 +550,15 @@ int main(int argc,char** argv){
                 gpu=nullptr; Packet other;Sender cpu(other,interactive);Metrics scratch;
                 cpu.start(*pub,scratch);cpu.respond(r,scratch);
                 need(std::equal(s.info.data(),s.info.data()+TOTAL,cpu.info.data()));
-                need(pkt.claim==other.claim && pkt.hist==other.hist && pkt.proof==other.proof);
+                need(pkt.prefix==other.prefix && pkt.claim==other.claim && pkt.hist==other.hist && pkt.proof==other.proof);
                 printf("identical_bytes=1 cpu_prove=%.4f\n",scratch.prove());
                 gpu=backend.get();
             }
             printf("cold_prove=%.4f cold_verify=%.4f\n",whole,v);
 #endif
-            printf("input=%s setup=%.5f entries=%u claim=%zu hist=%zu proof=%zu challenge=%d total=%zu\n",
-                argv[1],setup,s.a.length,pkt.claim.size(),pkt.hist.size(),pkt.proof.size(),16*int(interactive),
-                pkt.claim.size()+pkt.hist.size()+pkt.proof.size());
+            printf("input=%s setup=%.5f entries=%u claim=%zu prefix=%zu hist=%zu proof=%zu challenge=%d total=%zu\n",
+                argv[1],setup,s.a.length,pkt.claim.size(),pkt.prefix.size(),pkt.hist.size(),pkt.proof.size(),16*int(interactive),
+                pkt.claim.size()+pkt.prefix.size()+pkt.hist.size()+pkt.proof.size());
         }else{
             printf("trial=%d answer=%.4f prep=%.4f histogram=%.4f tree=%.4f gkr=%.4f prove=%.4f read=%.4f table=%.4f check=%.4f last=%.4f verify=%.4f total=%.4f\n",
                i,t.answer,t.prep,t.hist,t.tree,t.gkr,whole,t.read,t.table,t.check,t.last,v,whole+v);
@@ -542,11 +566,11 @@ int main(int argc,char** argv){
         fflush(stdout);
     }
     Metrics scratch;
-    for(auto* buf:{&pkt.claim,&pkt.hist,&pkt.proof})for(size_t j:{size_t(0),buf->size()/2,buf->size()-1}){
+    for(auto* buf:{&pkt.claim,&pkt.hist,&pkt.proof,&pkt.prefix})if(!buf->empty())for(size_t j:{size_t(0),buf->size()/2,buf->size()-1}){
         (*buf)[j]^=1;need(!check(*pub,pkt,interactive,r,scratch));(*buf)[j]^=1;
     }
     if(interactive)need(!check(*pub,pkt,true,r^1,scratch));
     need(check(*pub,pkt,interactive,r,scratch));
-    printf("corruptions_rejected=%d\n",interactive?10:9);
+    printf("corruptions_rejected=%d\n",(interactive?10:9)+(pkt.prefix.empty()?0:3));
 }
 #endif

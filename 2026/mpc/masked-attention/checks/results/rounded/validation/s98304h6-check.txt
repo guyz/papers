@@ -1,0 +1,7 @@
+metal_setup=0.96383
+device=Apple M5 Max init_ms=31.8262 cut=10 threads=128 groups=1024 bytes=5513707520
+field_tests=262144
+identical_bytes=1 cpu_prove=1963.6334
+cold_prove=300.4695 cold_verify=17.1395
+input=s98304h6.bin setup=18.95058 entries=47372 claim=10372516 prefix=720 hist=661618 proof=12976 challenge=16 total=11047830
+corruptions_rejected=13

@@ -49,26 +49,27 @@ leaves and a separate check of $n/2$ entries against one key. The protocol requi
 including a histogram of cost $T$. At fixed input precision, $T=O(d)$
 for the sparse representation. The implementation uses one fresh verifier
 challenge and Fiat--Shamir for the other coins in the classical random-oracle
-model. For signed 8-bit inputs and $d=256$, it certifies absolute error below
-$0.0022$ per coordinate against real softmax on those inputs. On a
-16,384-token Qwen3.5 head, the median time to form the answer and proof
-was 303 ms over 21 warm trials on an Apple M5 Max. The complete server message volume was 18.29 MB.
+model. For inputs in $[-127,127]$ and $d=256$, we also certify shorter
+rounded outputs by reducing a sum of squared errors per row to the same
+lookup. The absolute error is at most $0.0021$ per coordinate against real
+softmax on those inputs. On ten 16,384-token Qwen3.5 segments, rounding
+reduced server traffic by 40.6--43.3\%. Median GPU-assisted proving
+time on an Apple M5 Max rose from 161 to 166 ms.
 \end{abstract}
 \endgroup
 \clearpage
 \section*{Statement on AI Use}
 I asked whether one verifier challenge, linear verification without
-recomputing the score matrix, and a fast prover could be achieved together.
+recomputing the scores and a fast prover could be achieved together.
 I chose to pursue the weighted lookup and causal layout, requested a
-comparison with prior work, and asked for measurements on the GPU.
-These choices led to a separate comparison against a full square of lookup
-addresses.
+comparison with prior work and GPU measurements, and asked that the
+rounded-output extension be checked and integrated into this paper.
 
-GPT-6 in Codex developed the reduction, the causal layout and its
-extension to intervals of key visibility. It identified the overlap with
-Logup$^*$ and earlier triangular storage methods, drafted the arguments
-and manuscript, implemented the CPU and Metal provers, and ran the
-comparisons. It also formalized selected identities in Lean.
+GPT-6 in Codex developed the reduction, the interval layouts and the
+sum of squares argument for rounded outputs. It identified the overlap
+with Logup$^*$ and earlier triangular storage methods. It drafted the
+proofs and manuscript, implemented and tested the CPU and Metal provers,
+ran the comparisons and formalized selected arguments in Lean.
 \vfill
 \noindent\small\copyright{} Guy Zyskind.
 Licensed under \href{https://creativecommons.org/licenses/by/4.0/}{CC BY 4.0}.
@@ -142,6 +143,11 @@ one field element. The response consists of $1+4L+L(L-1)$ field elements.
 The acceptance error for an incorrect answer is bounded in
 Theorem~\ref{th:sound}.
 \end{theorem}
+
+If the client only needs a normalized answer, we can replace the exact
+numerators by rounded codes. Theorem~\ref{th:rounded} certifies their
+error by reusing a sumcheck evaluation in the same lookup. The denominator
+remains exact. The verifier need not check a division per coordinate.
 
 The finite parameter choices give explicit precision and wire bounds.
 Sections~\ref{sec:reduce} and~\ref{sec:layout} apply more generally to
@@ -646,6 +652,138 @@ bounds and terminal check cost $O(nd)$. Adding the table and tree
 checks proves the verifier bound. The tree and histogram account for
 the claimed extra prover work, completing the proof of
 Theorem~\ref{th:main}.
+\section{Certifying rounded outputs}\label{sec:rounded}
+A client that uses only the normalized answer can accept shorter integers.
+The difficulty is to certify their accuracy without receiving the exact
+numerators or proving a division for every entry. We send one sum of
+squared errors per row. Sumcheck reduces these sums to a single residual
+evaluation. Its final point supplies the row and lane weights of the
+lookup, so no second proof of the score calculation is needed.
+
+\begin{theorem}[Rounded causal outputs]\label{th:rounded}
+Under the hypotheses of Theorem~\ref{th:main}, a second protocol returns
+ratios within $0.0021$ of \eqref{eq:real} in every coordinate. It retains
+the same asymptotic costs, one live challenge and the same reply.
+Instead of exact numerators the first message contains signed codes of
+at most 25 bits each, one 9-byte integer per row and an additional
+$2(k+8)+1$ field elements. The bound is on the exact ratios represented
+by the message. The protocol does not certify a particular rounding rule.
+\end{theorem}
+
+\pa{Claim and precision}
+Keep the notation $A,D$ for the true integers in \eqref{eq:integer}.
+Let $h_i=i+1$. The prover claims denominators $D_i$, signed codes
+$q_{i\ell}$ and nonnegative integers $E_i$. Require
+$2^b\le D_i\le h_i2^b$. Given a claimed denominator, put
+\[
+ t_i=\left\lfloor\frac{21D_i-1295400h_i}{80000}\right\rfloor,\qquad
+ C_{i\ell}=t_iq_{i\ell},\qquad F_{i\ell}=A_{i\ell}-C_{i\ell}
+ \quad (1\le\ell\le256).
+\]
+The client returns $C_{i\ell}/D_i$. It checks the two inequalities below
+locally. The proof certifies the equality and the denominators.
+\begin{equation}\label{eq:energy}
+ |C_{i\ell}|\le128D_i,\qquad 0\le E_i\le64t_i^2,\qquad
+ E_i=\sum_{\ell=1}^{256} F_{i\ell}^2 .
+\end{equation}
+
+An honest prover takes the maximum score as center and rounds
+$A_{i\ell}/t_i$ to the nearest integer. Each residual then has magnitude
+at most $t_i/2$, which gives the factor $256/4=64$. Since
+$h_i\le n\le D_i/65536$, the argument of the floor is at least
+$1.0107D_i/65536$. Hence $D_i/65536\le t_i<2^{33}$, using $n\ge2048$
+and $D_i\le2^{44}$. These estimates give the claimed code width, the
+bound on $C$ and $64t_i^2<2^{72}$. For any received codes satisfying
+the checks, once the denominators and indices are correct,
+$|F_{i\ell}|\le255D_i<2^{52}$. Thus the sum of squares is below
+$2^{112}<p$, so the field equality in \eqref{eq:energy} implies integer
+equality.
+
+The choice of $t_i$ leaves space for the error in the exponential table.
+The argument of Section~\ref{sec:precision} with $R_i\le254h_i$ and
+$|F_{i\ell}|\le\sqrt{E_i}\le8t_i$ gives
+\[
+ \left|C_{i\ell}/D_i-X_{i\ell}\right|
+ \le (8t_i+0.51\cdot254h_i)/D_i\le0.0021 .
+\]
+A final division rounded to binary64 adds at most $2^{-46}$ in these
+units. A single sum of squares over all rows would allow a large error
+to concentrate in a row with a small denominator.
+
+\pa{Reduction to one lookup}
+After fixing the claim, centers, side gaps and extent, draw
+$z\in\mathcal D^k$ with $\mathcal D=\{1,\ldots,p-2\}$. Start with
+$S=\sum_i\chi_z(i)E_i$. Index the $256$ residual lanes by the eight
+bits of $\ell-1$. Use sumcheck on the square of the multilinear
+extension of $F$, with equality weights on the row bits and ordinary
+sums on the lane bits.
+
+Eliminate the row bits first. At each bit let $g(X)$ be the sum over
+the remaining Boolean suffix after substituting the earlier challenges
+and $X$ for the current bit. It includes the equality weights only on
+later row bits. The prover sends $c=g(0)$ and the quadratic coefficient
+$w$. For row bit $j$ we have $S=(1-z_j)c+z_jg(1)$, so set
+$f=c+(S-c)/z_j$. For a lane bit set $f=S-c$. After the two coefficients
+are fixed draw $r'$ uniformly in $\F_p$ and update
+\[
+ S\ \gets\ (1-r')c+r'f+r'(r'-1)w .
+\]
+These substitutions give points $u\in\F_p^k$ and $v\in\F_p^8$.
+The prover sends $e=\widetilde F(u,v)$ and the verifier requires $e^2=S$.
+Only then draw an independent $\gamma\in\F_p$.
+
+Use $\alpha_i=\chi_u(i)$, $\beta_\ell=\chi_v(\ell-1)$ for $\ell>0$ and
+$b_j=\gamma+\sum_{\ell=1}^d\beta_\ell V_{j\ell}$. The new left side
+of \eqref{eq:project} is
+\begin{equation}\label{eq:rounded}
+ e+\sum_i\alpha_i\left(\gamma D_i+\sum_{\ell=1}^d\beta_\ell C_{i\ell}\right).
+\end{equation}
+Substituting $e$ restores exactly the projection of the true numerators.
+Subtract the side contribution and apply the same weighted histogram,
+live challenge and fraction tree as before. The first message now includes
+the coefficients and $e$ before the histogram. Successive tables of
+residuals halve in size, costing $O(nd)$ prover operations. The verifier
+uses $O(n)$ additional operations for the row claims and $O(k+8)$
+for the reduction, besides its usual projections.
+
+\pa{Soundness}
+Use the hash model and query convention of Theorem~\ref{th:sound},
+with a separate protocol label. Each coefficient pair precedes its
+challenge in the transcript, as does $e$ before $\gamma$. For one live
+challenge a bound for accepting a false relation is
+\[
+ \frac{s_*-1}{|\mathcal R|}+\frac{3q}{p-2}
+\]
+in the ideal model with full prefixes, where $q$ now also counts the
+new challenge queries. Binding digests incur the same
+additional term as in Section~\ref{sec:sound}. To see this, fix the
+first applicable defect below before drawing $z$.
+
+An incorrect side column gives a nonzero multilinear discrepancy in
+$u$. Otherwise, for a fixed invalid main gap, its true histogram
+coefficient has a coefficient of $\gamma$ equal to the multilinear
+extension of its counts by row. At some row this count is positive and
+less than $p$. A nonzero multilinear discrepancy can become identically
+zero at at most one choice of the next coordinate. Once the count
+survives, at most one $\gamma$ hides the gap. The same argument applies
+to an incorrect denominator with valid gaps, since $e$ is fixed before
+$\gamma$ and the coefficient of $\gamma$ in the discrepancy is the
+projected denominator error.
+
+With valid gaps and true denominators, a false energy vector gives a
+nonzero multilinear discrepancy in $z$. If the current claim is false,
+the supplied quadratic differs from the true polynomial, since their
+weighted endpoint combinations or endpoint sums differ. It can restore
+a true claim at at most two choices of the next coordinate. If the final
+claim is false and $e^2=S$, then $e\ne\widetilde F(u,v)$ and
+\eqref{eq:rounded} differs from the true projection. Thus in every case,
+absent an exceptional draw, acceptance requires a false histogram.
+Lemma~\ref{lem:tree} applies. At a fresh prefix the role of the draw
+is fixed. The applicable exceptional event has at most three bad values,
+including the tree transitions. Charging each fresh query once and the
+live rational test once proves the bound and completes the proof of
+Theorem~\ref{th:rounded}.
+
 \section{Implementation and measurements}\label{sec:results}
 We implemented the causal protocol on an Apple M5 Max in C++ and Metal.
 The client runs on the CPU. The server uses the GPU for the two matrix
@@ -777,16 +915,59 @@ verification of outsourced results when trust matters and the client has
 limited resources. No comparison in this table measures a complete
 inference service or a competing end-to-end proof system.
 
+\pa{Rounded outputs}
+We compared the two output formats on ten additional disjoint
+16,384-token segments starting at offsets $16384i$, $0\le i<10$, in
+the same test split. We used query head $i\bmod 8$ at layer three and
+quantized each segment separately. Both methods use the packed tree,
+the same Metal shader, a crossover at $2^{10}$ summands, 1,024 groups of
+128 threads and parallel row encoders. Each method ran in a fresh
+process per segment, alternating which ran first, with one warm-up and
+five timed trials. Table~\ref{tab:round} pools 50 trials per method.
+The two formats have different center rules and output guarantees.
+Machine load and settings differed from the earlier layout experiment.
+Only compare times within the same experiment.
+
+\begin{table}[ht]
+\centering\small
+\caption{Output formats at 16,384 tokens. Medians include encoding and
+decoding. Server traffic counts both messages in decimal MB. Each
+client sends 16 bytes.}\label{tab:round}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Format & Server MB & Answer (ms) & Prove incl.\ answer (ms) & Verify (ms)\\
+\midrule
+Exact integers & 18.48 & 25.75 & 161.11 & 17.70\\
+Rounded codes & 10.60 & 25.79 & 166.35 & 14.30\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Server traffic fell by 40.6--43.3\% across segments, with median
+reduction 42.7\%. The extra proof occupies 720 bytes before the
+histogram. Both formats use a 12,976-byte reply. The rounded prover
+uses an additional $16nd$ bytes for its CPU residual array (64 MiB).
+The first proof step on that array processes all $nd$ entries.
+The larger fraction tree is unchanged. On these segments the largest
+observed coordinate error against the binary64 reference was below
+$0.000132$.
+
+Adding the measured prover and verifier times and the serialization
+time of all bytes at 1 Gbit/s gives median estimates of 329 and 267 ms,
+respectively, with exact and rounded outputs. This calculation assumes
+serial transfer and excludes network latency and setup. We did not
+time a network. For scale, $nd$ binary16 values alone occupy 8.39 MB
+without a proof. The rounded protocol verifies a tolerance and
+does not return the exact intermediate numerators.
+
 \section{Conclusion and Open Questions}
-One projected lookup suffices to verify all integer numerators and
-denominators of a public masked attention head. Keeping the address of a
-key fixed over an interval makes the final check linear for causal and
-windowed masks. The largest costs remaining in the measured protocol are
-the fractional-sum proof and transmission of the integer outputs. Can a
-client verify shorter rounded outputs with the same error guarantee
-without proving a separate division for each entry? Can the same
-communication pattern be achieved without hashing the internal public
-coins?
+A single weighted lookup suffices both for checking exact integer sums
+and for certifying coordinate errors in shorter normalized answers.
+Maintaining key weights over intervals keeps the final verification
+linear for causal and windowed masks. Can the rounded format approach
+two bytes per coordinate including the histogram at the same precision?
+Can one retain the communication pattern without hashing the internal
+public coins?
 \begin{thebibliography}{99}
 \small
 \bibitem{attema}
@@ -879,6 +1060,7 @@ J. Thaler.
 CRYPTO, 2013.
 \end{thebibliography}
 
+\clearpage
 \appendix
 \section{Formal coverage and executable checks}
 The \href{\src}{artifact} contains \texttt{checks/Attention.lean},
@@ -917,6 +1099,20 @@ the deviation bound. The interval assignment algorithm, full tree
 induction, probabilistic and hash arguments, table error, machine
 arithmetic and executable code remain outside these formal results.
 
+\pa{Rounded outputs}
+Over a field, \texttt{residual\_projection} combines the projected
+residuals with the claimed codes and denominators,
+\texttt{recover\_endpoint} requires a nonzero selector coordinate and
+\texttt{denominator\_mix} separates two affine coefficients given two
+distinct roots. For natural numbers with $65536h_i\le D_i$ and
+$65536\cdot2048\le D_i\le2^{44}$, \texttt{step\_bounds} proves the
+step inequalities. For 256 integer residuals of magnitude below
+$2^{52}$, \texttt{energy\_range} proves that their sum of squares is
+below $p$. Over the reals, \texttt{rounded\_error} derives the coordinate
+bound from a positive denominator, nonnegative step, row energy bound,
+step inequality and the unnormalized table error inequality. These
+lemmas do not formalize the entire residual sumcheck or its transcript.
+
 \pa{Tests}
 A separate integer implementation recomputed all 2,098,176 causal
 scores and 526,336 claimed integers on each of the six heads. The maximum
@@ -928,4 +1124,12 @@ claims, histograms and tree responses on all six heads and the four
 scaling prefixes. A separate Python program compared the terminal sweep
 against direct enumeration in 372 mask instances. These checks test the
 implementation independently of the algebraic identities.
+
+For the rounded format we compared the CPU and GPU transcripts under
+a common live challenge on the same ten original inputs, the ten
+additional segments and five generated edge cases. All matched.
+Thirteen changes per input, including edits to the residual proof and
+the live challenge, were rejected. A separate pass recomputed the
+integer residuals, row energies and errors against a blocked binary64
+softmax evaluation.
 \end{document}

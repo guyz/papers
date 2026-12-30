@@ -1,0 +1,20 @@
+zero N=2048 packet=176132 coords=524288 rounded_max_error=0 raw_max_error=0 max_row_bound=9.65148210526e-07
+identical_bytes=1 cpu_prove=32.9052
+input=test.bin setup=5.42871 entries=1 claim=176132 prefix=624 hist=17 proof=8080 challenge=16 total=184853
+corruptions_rejected=13
+balanced N=2048 packet=466052 coords=524288 rounded_max_error=0.00013110713865 raw_max_error=7.1054273576e-15 max_row_bound=0.0020986793666
+identical_bytes=1 cpu_prove=36.5665
+input=test.bin setup=2.38821 entries=1 claim=466052 prefix=624 hist=17 proof=8080 challenge=16 total=474773
+corruptions_rejected=13
+wide N=2048 packet=1355780 coords=524288 rounded_max_error=0.000131109246311 raw_max_error=3.3679725675e-12 max_row_bound=0.00209967313384
+identical_bytes=1 cpu_prove=45.3899
+input=test.bin setup=2.26750 entries=8258049 claim=1355780 prefix=624 hist=40 proof=8080 challenge=16 total=1364524
+corruptions_rejected=13
+one-high N=2048 packet=1460004 coords=524288 rounded_max_error=0.000130541622639 raw_max_error=0 max_row_bound=0.00209945634007
+identical_bytes=1 cpu_prove=45.9098
+input=test.bin setup=2.33292 entries=8258049 claim=1460004 prefix=624 hist=40 proof=8080 challenge=16 total=1468748
+corruptions_rejected=13
+random N=2048 packet=1194724 coords=524288 rounded_max_error=0.000131300697888 raw_max_error=3.83167153473e-06 max_row_bound=0.00135991502699
+identical_bytes=1 cpu_prove=56.8230
+input=test.bin setup=5.52896 entries=816557 claim=1194724 prefix=624 hist=8512280 proof=8080 challenge=16 total=9715708
+corruptions_rejected=13

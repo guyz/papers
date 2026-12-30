@@ -205,4 +205,91 @@ end masks
 #print axioms Attention.projection
 #print axioms Attention.isolate
 #print axioms Attention.side
+section rounded
+variable {I J K : Type} [Fintype I] [Fintype J] [Field K]
+
+/-- The last evaluation of the residual and the denominator check share one projection. -/
+theorem residual_projection (a : I → K) (b : J → K) (n q : I → J → K) (d : I → K)
+    (c : K) :
+    (∑ i, a i * ∑ j, b j * (n i j - q i j)) +
+      (∑ i, a i * (c * d i + ∑ j, b j * q i j)) =
+      ∑ i, a i * (c * d i + ∑ j, b j * n i j) := by
+  rw [← Finset.sum_add_distrib]
+  apply Finset.sum_congr rfl
+  intro i _
+  simp only [mul_sub, Finset.sum_sub_distrib]
+  ring
+
+/-- Recover the untransmitted endpoint even when the row weight is one. -/
+theorem recover_endpoint (u v z : K) (hz : z ≠ 0) :
+    u + (line u v z - u) / z = v := by
+  unfold line
+  field_simp
+  ring
+
+/-- Two distinct challenges cannot hide the same denominator mismatch. -/
+theorem denominator_mix (d e r s : K) (hrs : r ≠ s)
+    (hr : e + r*d = 0) (hs : e + s*d = 0) : d = 0 ∧ e = 0 := by
+  have h : (r-s)*d = 0 := by linear_combination hr - hs
+  have hd := (mul_eq_zero.mp h).resolve_left (sub_ne_zero.mpr hrs)
+  exact ⟨hd, by simpa [hd] using hr⟩
+
+/-- Consequences of the step formula for the supported denominators. -/
+theorem step_bounds (m d : ℕ) (hm : 65536*m ≤ d)
+    (hl : 65536*2048 ≤ d) (hu : d ≤ 2^44) :
+    let s := (21*d-1295400*m)/80000
+    d ≤ 65536*s ∧ s < 2^33 ∧ 80000*s+1295400*m ≤ 21*d ∧ 0 < s := by
+  let a := 21*d - 1295400*m
+  have ha : 21*d = a + 1295400*m := by
+    unfold a
+    omega
+  have h₁ : 80000 * (a / 80000) ≤ a := Nat.mul_div_le a 80000
+  have h₂ : a < 80000 * (a/80000) + 80000 := by
+    have h := Nat.mod_add_div a 80000
+    have b := Nat.mod_lt a (by decide : 0 < 80000)
+    omega
+  generalize hj : a / 80000 = j at h₁ h₂
+  dsimp only
+  constructor
+  · linarith
+  exact ⟨by linarith, by linarith, by linarith⟩
+
+/-- A deterministic bound on the integer row energy before reduction into the field. -/
+theorem energy_range (r : Fin 256 → ℤ) (h : ∀ i, |r i| < 2^52) :
+    (∑ i, r i ^ 2) < (2:ℤ)^127-1 := by
+  calc
+    _ ≤ ∑ _ : Fin 256, (2:ℤ)^104 := by
+      apply Finset.sum_le_sum
+      intro i _
+      have hu : |r i| ≤ 2^52 := (h i).le
+      calc
+        _ = |r i|^2 := (sq_abs _).symm
+        _ ≤ ((2:ℤ)^52)^2 := by gcongr
+        _ = _ := by norm_num
+    _ < _ := by rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]; norm_num
+
+/-- Convert the row energy and integer step inequalities to a coordinate bound. -/
+theorem rounded_error (r : I → ℝ) (j : I) (m d s x a : ℝ)
+    (hd : 0 < d) (hs : 0 ≤ s)
+    (he : ∑ i, (r i)^2 ≤ 64*s^2)
+    (hb : 80000*s+1295400*m ≤ 21*d)
+    (hk : |(a + r j) - d*x| ≤ 12954/100*m) :
+    |a/d-x| ≤ 21/10000 := by
+  have hsq : r j ^ 2 ≤ 64*s^2 :=
+    (Finset.single_le_sum (f := fun i => (r i)^2)
+      (fun i _ => sq_nonneg (r i)) (Finset.mem_univ j)).trans he
+  have hr : |r j| ≤ 8*s := by
+    nlinarith [sq_abs (r j), abs_nonneg (r j)]
+  rw [div_sub' hd.ne', abs_div, abs_of_pos hd, div_le_iff₀ hd]
+  rw [abs_le] at hk hr ⊢
+  constructor <;> linarith
+
+end rounded
+
+#print axioms Attention.residual_projection
+#print axioms Attention.recover_endpoint
+#print axioms Attention.denominator_mix
+#print axioms Attention.step_bounds
+#print axioms Attention.energy_range
+#print axioms Attention.rounded_error
 end Attention

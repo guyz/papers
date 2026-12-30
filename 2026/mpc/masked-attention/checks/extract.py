@@ -40,6 +40,33 @@ def capture(layer,query,key,value,*args,**kwargs):
     raise GotHead
 old=qwen.eager_attention_forward
 qwen.eager_attention_forward=capture
+if "--segments" in sys.argv:
+    target_dir=Path(sys.argv[sys.argv.index("--segments")+1]).resolve()
+    target_dir.mkdir(exist_ok=True,parents=True)
+    target=3
+    meta={}
+    for i in range(10):
+        start=16384*i
+        head=i%8
+        saved.clear()
+        try:
+            with torch.inference_mode():
+                model.model(input_ids=tokens[:,start:start+16384],use_cache=False)
+        except GotHead:
+            pass
+        assert len(saved)==3 and all(x.shape==(16384,256) for x in saved)
+        data=[x.astype(float) for x in saved]
+        scales=[float(np.abs(x).max()/127) for x in data]
+        blob=b"".join(np.rint(x/scale).astype(np.int8).tobytes() for x,scale in zip(data,scales))
+        name=f"s{start}h{head}"
+        digest=hashlib.sha256(blob).hexdigest()
+        meta[name]=dict(start=start,layer=3,head=head,scales=scales,
+                        step=scales[0]*scales[1]/16,sha256=digest)
+        (target_dir/(name+".bin.gz")).write_bytes(gzip.compress(blob,compresslevel=3,mtime=0))
+        print(name,meta[name]["step"],digest,flush=True)
+    qwen.eager_attention_forward=old
+    (target_dir/"heads.json").write_text(json.dumps(meta,indent=2)+"\n")
+    sys.exit(0)
 heads=json.loads((here/'heads.json').read_text())
 if '--long-only' not in sys.argv:
     folder=here/'fixtures'

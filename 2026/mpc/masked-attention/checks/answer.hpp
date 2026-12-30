@@ -40,11 +40,13 @@ struct MetalAnswer{
             Stats* s=static_cast<Stats*>(stats.contents);
             for(int i=0;i<N;i++){
                 int mx=s[i].hi;
+#ifndef ROUNDED_OUTPUT
                 double ratio=double(s[i].den)/(1.01*p.minDen[i]);
                 if(ratio>1.){
                     int room=std::max(0,int(CAPLEN)-1-(mx-s[i].lo));
                     mx+=std::min(room,int(std::floor(std::log(ratio)/p.scale)));
                 }
+#endif
                 a.centers[i]=mx;
             }
             memcpy(center.contents,a.centers.data(),N*4);
