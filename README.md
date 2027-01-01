@@ -6,7 +6,7 @@
 
 ### Exact Arithmetic PIR and Additive Point Functions over Fixed Finite Abelian Groups
 
-[Paper](2027/arithmetic-pir/main.pdf) · [LaTeX](2027/arithmetic-pir/main.tex) · [Proofs and checks](2027/arithmetic-pir/)
+[Paper](2027/arithmetic-pir/main.pdf) · [LaTeX](2027/arithmetic-pir/main.tex) · [Proofs and checks](2027/arithmetic-pir/) · [Hexagon 2701.00950v1](https://hexagonmath.org/abs/2701.00950v1)
 
 For every fixed finite abelian group and every fixed $k\ge2$, a client retrieves one record with polylogarithmic communication and perfect privacy against $k-1$ servers. Reconstruction uses integer linear combinations of the replies. The same method gives additive distributed point functions with polylogarithmic keys for any fixed corruption family in which no two allowed sets cover all parties.
 

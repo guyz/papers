@@ -1,6 +1,6 @@
 # Exact Arithmetic PIR and Additive Point Functions over Fixed Finite Abelian Groups
 
-**Guy Zyskind** · University of Miami · [Manuscript](main.pdf) · [LaTeX](main.tex) · [Lean](Arithmetic.lean)
+**Guy Zyskind** · University of Miami · [Manuscript](main.pdf) · [LaTeX](main.tex) · [Lean](Arithmetic.lean) · [Hexagon 2701.00950v1](https://hexagonmath.org/abs/2701.00950v1)
 
 A client retrieves a record from a replicated database over any fixed finite abelian group. The servers form integer linear combinations of records. The client reconstructs by adding integer multiples of the answers. This linear decoder also gives additive distributed point functions. Retrieving the bits separately would require the client to handle carries.
 
