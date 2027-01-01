@@ -12,7 +12,7 @@ For every fixed finite abelian group and every fixed $k\ge2$, a client retrieves
 
 ### Polylogarithmic Multi-Server PIR with and without Preprocessing
 
-[Paper](2027/polylog-pir/main.pdf) · [LaTeX](2027/polylog-pir/main.tex) · [Proofs and checks](2027/polylog-pir/)
+[Paper](2027/polylog-pir/main.pdf) · [LaTeX](2027/polylog-pir/main.tex) · [Proofs and checks](2027/polylog-pir/) · [Hexagon 2701.00951v1](https://hexagonmath.org/abs/2701.00951v1)
 
 For $p$ fixed servers, one sequential read of an $O(N)$-bit linear encoding answers up to $N^{1/(6(p+1))}$ independent requests in $O(N/\log N)$ word operations per server with $O(N^{2/3})$ temporary bits. The same queries support a raw scan and $O(N^\epsilon)$ online work for one request with polynomial storage. The protocol has perfect privacy against $p-1$ servers. Three holders can also share and output the XOR of $N^{1/24}$ weighted points in $O(N)$ word operations each.
 
@@ -20,7 +20,7 @@ For $p$ fixed servers, one sequential read of an $O(N)$-bit linear encoding answ
 
 ### Two-Party Distributed Point Functions with Short Output Shares
 
-[Paper](2026/short-output-dpf/main.pdf) · [LaTeX](2026/short-output-dpf/main.tex) · [Proofs and checks](2026/short-output-dpf/) · [Hexagon record](https://hexagonmath.org/abs/2612.03749)
+[Paper](2026/short-output-dpf/main.pdf) · [LaTeX](2026/short-output-dpf/main.tex) · [Proofs and checks](2026/short-output-dpf/) · [Hexagon 2612.03749v2](https://hexagonmath.org/abs/2612.03749v2)
 
 Let $w=\lceil\log_2(N+1)\rceil$. With equality decoding, $w+1$ bits per key suffice for $O(w/\log w)$-bit outputs. This key length is optimal when $N+1=2^w$ in the stated range of output budgets. The revision also relates constant expected output length with logarithmic keys to the existence of polynomially many induced matchings of linear size.
 

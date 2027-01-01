@@ -2,7 +2,7 @@
 
 Guy Zyskind · University of Miami
 
-[Paper](main.pdf) · [LaTeX](main.tex) · [Hexagon](https://hexagonmath.org/2612.03749) · [Lean proofs](lean/) · [Numerical checks](checks/)
+[Paper](main.pdf) · [LaTeX](main.tex) · [Hexagon 2612.03749v2](https://hexagonmath.org/abs/2612.03749v2) · [Lean proofs](lean/) · [Numerical checks](checks/)
 
 A dealer shares a point function between two parties. Either key alone perfectly hides the point and the payload bit. On a public input, each party sends a string and the decoder tests equality. This allows short outputs without requiring the additive reconstruction used for summing shares against a database.
 

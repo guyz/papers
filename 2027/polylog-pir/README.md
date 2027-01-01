@@ -1,6 +1,6 @@
 # Polylogarithmic Multi-Server PIR with and without Preprocessing
 
-**Guy Zyskind** · University of Miami · [Paper](main.pdf) · [LaTeX](main.tex)
+**Guy Zyskind** · University of Miami · [Paper](main.pdf) · [LaTeX](main.tex) · [Hexagon 2701.00951v1](https://hexagonmath.org/abs/2701.00951v1)
 
 A client can retrieve one bit from replicated databases in a single round with perfect correctness and perfect privacy against every coalition of up to $p-1$ of the $p$ servers. The paper gives several ways to keep both client work and communication polylogarithmic while controlling how much work the servers do.
 
