@@ -1,0 +1,8 @@
+boundaries caused by a window change 3259
+cut-preserving passes 4000
+cyclic entries and transposed outputs 87296
+exact exponent checks 31800
+full groups 3812
+owner assignments 296674
+slots recovered exactly 37738
+terms where summing every match would overcount 279472

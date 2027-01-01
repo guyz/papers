@@ -4,37 +4,33 @@
 
 A client can retrieve one bit from replicated databases in a single round with perfect correctness and perfect privacy against every coalition of up to $p-1$ of the $p$ servers. The paper gives several ways to keep both client work and communication polylogarithmic while controlling how much work the servers do.
 
-## One query with three server algorithms
+## One query with four server algorithms
 
-Write $N$ for the database length in bits and $n=\max(4,\lceil\log_2 N\rceil)$. Fix the number $p\ge2$ of servers. Upload, download, client time and client randomness are each polynomial in $n$ per request. For the first protocol, Theorem 1.1, the following options give the same reply at fixed parameters.
+Write $N$ for the database length in bits and $n=\max(4,\lceil\log_2 N\rceil)$. Fix $p\ge2$ servers and $0<\epsilon,\tau\le 1$. Put $\nu=\min\{\tau/12,1/(6(p+1))\}$ and $\nu_0=\tau/(6(p+1))$. In Theorems 1.1 and G.1 the following algorithms all give the same reply for each query.
 
-| Server input | Setup work | Online work per server | Scope |
+| Server input and access | Setup work | Requests per batch | Online work per server for the whole batch |
 |---|---|---|---|
-| Original database | None | $O(N)$ operations on $\Theta(n)$-bit words | One sequential read for up to $N^\nu$ independent requests in total |
-| $O(N)$-bit linear encoding | $O(N)$ word operations | $O(N/n)$ word operations | One sequential read for the same batch |
-| $N^{O(1)}$-bit linear encoding | Polynomial in $N$ | $O(N^\epsilon)$, including address generation | One request, nonadaptive random bit probes and fixed XORs |
+| Original bits, random access | None | $q\le N^\nu$ | $O(N)$ word operations |
+| Original bits, one sequential read | None | $q\le N^{\nu_0}$ | $O(N)$ word operations |
+| $O(N)$-bit linear encoding, one sequential read | $O(N)$ word operations | $q\le N^\nu$ | $O(N/n)$ word operations |
+| Polynomial-size linear encoding, nonadaptive bit probes | Polynomial in $N$ | One | $O(N^\epsilon)$ including address generation |
 
-Here $\epsilon,\tau>0$ are chosen before fixing the query. The first two options use $O(N^\tau)$ temporary bits. The batch exponent $\nu>0$ depends on the parameters and can be extremely small. Communication grows with the number of requests. On the original database the bound allows constant work per bit. Reading the bits alone costs only $O(N/n)$ word operations. A single raw request also has a quasilinear bit-time proof via [Williams, Lemma 4.3 and Corollary 4.4](https://people.csail.mit.edu/rrw/acc-lbs-journal-final.pdf#page=16), independent of the new circuit.
+A word has $\Theta(n)$ bits. The three scans use $O(N^\tau)$ auxiliary bits. Building the linear encoding uses random access. Fresh independent requests have polynomial upload, download, randomness and client work in $n$ per request. Each request gets a separate reply, even when indices coincide. The query family can depend on $\epsilon,\tau$.
 
-## Point evaluation and packed scans
+**What changed in this revision.** The [first GitHub version](https://github.com/guyz/papers/blob/ad63fc9c7d5016e9f689a59d12cb8a586ac93de3/2027/polylog-pir/main.pdf) gave an unspecified positive batch exponent for queries that also support polynomial storage. Appendix G gives a fixed batch range as the online exponent $\epsilon$ decreases. At $\tau=2/3$ one read of the linear encoding answers up to $N^{1/18}$ requests at two servers, $N^{1/24}$ at three and $N^{1/30}$ at four. Each formal term has two parts of the address at a common server. Keeping their contributions separate creates the matrix product for all requests. Packing the remaining sparse lists by the order of their original block positions keeps the query polynomial in $n$.
 
-**Theorem F.1, printed page 36.** The second protocol handles one unit vector in $2^{O_p(n/\log n)}$ bit operations. It also handles an entire batch of $2^{c n/\log n}$ requests in one sequential read of the original packed database. This takes $O_p(N/\log n)$ word operations and $2^{O_p(n/\log n)}$ extra bits. A linear encoding built in that time costs $O_p(N/n)$ word operations online. The same queries support the two scan bounds of the first protocol for a larger $N^\nu$ batch. Only the first protocol has the polynomial-storage $O(N^\epsilon)$ online guarantee.
+Sections 5–7 give the earlier interval proof, which also works on subcubes with scattered free bits. The simpler single-request bit bound there uses [Williams, Lemma 4.3 and Corollary 4.4](https://people.csail.mit.edu/rrw/acc-lbs-journal-final.pdf#page=16).
 
-For two servers the second protocol uses **$O(n^{24.572})$ bits up and $O(n^{6.523})$ down** across both servers per request. A second option uses $O(n^{37})$ up and $O(n^6)$ down. The schedule in Section F.5 uses a single mask space across seven shifts. It counts small and large powers differently and sets aside high incoming powers during early grouping. The complete coverage of its exponent checks is in [radix_test.py](radix_test.py).
+## Point evaluation and explicit communication bounds
 
-## How many requests can share one scan?
+- **Theorem G.2, printed page 50.** A second choice of queries keeps all three scan bounds of G.1 and adds $2^{O_{p,\tau}(n/\log n)}$ bit operations for one unit answer. The polynomial-storage guarantee applies to G.1.
+- **Theorem F.1, printed page 36.** A separate protocol uses $O_p(N/\log n)$ word operations in one sequential read of the packed original database for $2^{c n/\log n}$ requests and $2^{O_p(n/\log n)}$ extra bits. It retains subpolynomial unit-answer time. A linear encoding built in that time gives $O_p(N/n)$ online word operations. Its two-server communication is $O(n^{24.572})$ bits up and $O(n^{6.523})$ down, or $O(n^{37})$ up and $O(n^6)$ down, across both servers per request.
+- **Theorem F.3, printed page 43.** For two servers the three scan rows also hold with a query independent of $\tau$ and explicit communication of $O(n^{157})$ bits up and $O(n^{48})$ down. This earlier route uses three address parts. The general result in G.1 gives no comparable explicit communication degrees.
 
-**Theorem F.3, printed page 43.** With two servers, a third protocol gives an explicit tradeoff. For fixed $0<\tau\le1$, use $O(N^\tau)$ temporary bits per server and put $\nu=\min(\tau/12,1/18)$. A batch returns a separate answer to every request, even if several requests ask for the same bit.
+## Distributed point functions
 
-| Representation | Access per batch | Requests per batch | Word operations per server for the whole batch |
-|---|---|---|---|
-| Original bits | Random access | Up to $N^\nu$ | $O(N)$ |
-| Original bits | One sequential read | Up to $N^{\tau/18}$ | $O(N)$ |
-| $O(N)$-bit binary linear encoding | One sequential read | Up to $N^\nu$ | $O(N/n)$ |
+Section 8 gives XOR reconstruction under the $Q^2$ condition, meaning no two allowed coalitions cover all parties. The packed full-domain evaluation now covers the sum of up to $2^{c n/\log n}$ independently shared weighted points within the same total cost as one. Corollary G.3 gives three holders private against one the full vector of $q\le N^{1/24}$ weighted points in $O(N)$ word operations per holder with $O(N^{2/3})$ temporary bits beyond random-access output. It uses $q\,n^{O(1)}$ key bits. With four holders and privacy against one, F.3 allows the larger exponent $1/18$ at the same space bound.
 
-Building the encoding costs $O(N)$ word operations with random access. At $\tau=2/3$ a single read of the encoding suffices for $N^{1/18}$ requests. The server stores the linear transform of each database matrix once. Different requests occupy different columns of the other input to the same matrix product. The costs of the larger query dictionaries are substantial. Per request the bounds are $O(n^{157})$ bits up and $O(n^{48})$ down.
-
-Section 8 gives XOR distributed point functions for adversary structures in which no two allowed coalitions cover all parties. Theorem F.3 also gives a four-party scheme private against one holder. It evaluates the XOR of $q\le N^\nu$ weighted points over the entire domain in $O(N)$ word operations per holder, with random access to its output array.
 
 ## Comparison with earlier work
 
@@ -49,10 +45,13 @@ The results are asymptotic. At $N=2^{40}$ bits, the elementary two-server square
 
 ## Reproduction
 
-Run `./verify.sh` from this directory with Python 3.10 or later and Lean 4.37.1. The script uses the Python standard library and Lean's `Std`. Run `tectonic main.tex` to build the manuscript. See [the complete check output](verification.txt) and Appendix G for the exact scope of formal verification.
+Run `./verify.sh` from this directory with Python 3.10 or later and Lean 4.37.1. The script uses the Python standard library and Lean's `Std`. Run `tectonic main.tex` to build the manuscript. See [the complete check output](verification.txt) and Appendix H for the exact scope of formal verification.
 
 | Check | Coverage |
 |---|---|
+| [Batches.lean](Batches.lean) | Repeated owner, inheritance under irregular packet ordering, window changes, offset encoding, charged group bound and exponent slack |
+| [test_batches.py](test_batches.py) | 296,674 owner assignments, 37,738 decoded slots, 4,000 passes with a prescribed cut, 87,296 cyclic entries and 31,800 rational exponent checks |
+| [preliminary_test.py](preliminary_test.py) | 24 ordered one-mask expansions with a prescribed cut, including repeated incoming names, 1,864 transfers and 51,936 correction terms |
 | [Batch.lean](Batch.lean) | Convolution for arbitrary finite lists of Laurent factors satisfying the stated support gap |
 | [Tensor.lean](Tensor.lean) | The five-product identity on every tensor length subject to the two weight equalities |
 | [Cut.lean](Cut.lean) | Pair identity, split shares, weighted arrivals, concatenation and the dot product identity for arbitrary lists of one-sided segments |
@@ -68,6 +67,6 @@ Run `./verify.sh` from this directory with Python 3.10 or later and Lean 4.37.1.
 | [check.py](check.py), [stream_test.py](stream_test.py), [bounds_test.py](bounds_test.py) | Earlier finite identities, toy PIR and DPF privacy, stream composition and parameter bounds |
 | [independent_handoff.py](independent_handoff.py), [independent_majority.py](independent_majority.py), [independent_grid.py](independent_grid.py) | Two-pass terms, tensor maps, exponent grids and packed coefficient comparisons |
 
-The finite tests exercise individual components. Lean checks the statements listed in Appendix G. The overall protocol, asymptotic parameter choices and cost bounds rely on the written proofs.
+The finite tests exercise individual components. Lean checks the statements listed in Appendix H. The overall protocol, asymptotic parameter choices and cost bounds rely on the written proofs.
 
 The manuscript is licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

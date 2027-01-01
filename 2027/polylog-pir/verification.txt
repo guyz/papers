@@ -28,6 +28,10 @@ Checking radix_test
 Upload and download exponents before o(1) 24.57186 6.52201
 Checking wide_test
 Passed all 36 rotated contractions of the (32,32,4) trilinear form
+Checking test_batches
+terms where summing every match would overcount 279472
+Checking preliminary_test
+successful terms 1864
 Lean (version 4.37.1, arm64-apple-darwin24.6.0, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
 'Batch.batchCoeff' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Thin.restrictedTensor' depends on axioms: [propext, Classical.choice, Quot.sound]
@@ -37,6 +41,12 @@ Lean (version 4.37.1, arm64-apple-darwin24.6.0, commit 6be762c4573d467cf3159beda
 'Cut.concatenate' depends on axioms: [propext]
 'Cut.stream' depends on axioms: [propext, Quot.sound]
 'Cut.checkpoints' depends on axioms: [propext]
+'PrivateBatches.matchingPair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrivateBatches.inherited' does not depend on any axioms
+'PrivateBatches.transitionBound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrivateBatches.encode' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrivateBatches.groupCount' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrivateBatches.slack' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Slots.exactContraction' depends on axioms: [propext]
 'PadTape.tapePermutation' depends on axioms: [propext]
 'Coalition.sameView' depends on axioms: [propext]

@@ -1,0 +1,4 @@
+assignment lanes 591872
+correction terms 51936
+ordered expansions 24
+successful terms 1864
