@@ -1,0 +1,7 @@
+Checked every equally spaced orbit through 16-bit digits.
+Exhaustive s=1, d=3, 2048 comparisons.
+Exhaustive s=2, d=2, 8192 comparisons.
+Exhaustive s=2, d=3, 1048576 comparisons.
+Exhaustive s=3, d=2, 524288 comparisons.
+2500 random checks, 2143 nonzero target offsets, 1565 boundary crossings.
+All checks passed.

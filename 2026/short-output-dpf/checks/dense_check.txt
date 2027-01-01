@@ -1,0 +1,7 @@
+Interval endpoints and the moment estimate checked through q=1024.
+2000 random tests of the power sums passed.
+Band d=3, q=4, T=1, tag budget 5: 9 shifts, 5184 comparisons and all ranks passed.
+Band d=4, q=4, T=1, tag budget 8: 52 shifts, 692224 comparisons and all ranks passed.
+Band d=2, q=8, T=3, tag budget 6: 7 shifts, 3136 comparisons and all ranks passed.
+Band d=3, q=8, T=1, tag budget 8: 18 shifts, 165888 comparisons and all ranks passed.
+Band d=6, q=2, T=1, tag budget 6: 50 shifts, 160000 comparisons and all ranks passed.

@@ -1,0 +1,1680 @@
+% Self-contained source. Run pdfLaTeX until references stabilize.
+\documentclass[11pt,letterpaper]{article}
+\usepackage[letterpaper,margin=1.02in,top=.92in,bottom=.98in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,amsthm,microtype}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Two-Party Distributed Point Functions with Short Output Shares},pdfauthor={Guy Zyskind}}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newcommand{\F}{\mathbb F}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\norm}[1]{\lVert #1\rVert}
+\newcommand{\tv}{\operatorname{TV}}
+\newcommand{\E}{\mathbb E}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\ceil}[1]{\left\lceil #1\right\rceil}
+\newcommand{\floor}[1]{\left\lfloor #1\right\rfloor}
+\newcommand{\pa}[1]{\par\medskip\noindent\textbf{#1.}\enspace}
+\newcommand{\hd}{d_{\mathrm H}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\RS}{Ruzsa--Szemer\'edi}
+\setlength{\emergencystretch}{2em}
+\clubpenalty=9000
+\widowpenalty=9000
+\raggedbottom
+\numberwithin{equation}{section}
+\title{\bfseries\fontsize{17}{20}\selectfont Two-Party Distributed Point Functions\\[2pt]with Short Output Shares}
+\author{Guy Zyskind\\[-1pt]\normalsize University of Miami\\[-1pt]
+\normalsize\href{mailto:guyzyskind@miami.edu}{\texttt{guyzyskind@miami.edu}}}
+\date{}
+\IfFileExists{lmmi5.pfb}{}{\DeclareMathSizes{10}{10}{7}{6}\DeclareMathSizes{10.95}{10.95}{8}{6}\DeclareMathSizes{9}{9}{7}{6}}
+\DeclareMathSizes{17}{14}{10.95}{9}
+\begin{document}
+\pagenumbering{roman}
+\maketitle
+\thispagestyle{plain}
+\vspace{0.25em}
+\begingroup
+\renewenvironment{abstract}{\begin{center}\bfseries Abstract\end{center}
+  \begin{list}{}{\setlength{\leftmargin}{1.1em}\setlength{\rightmargin}{1.1em}
+                 \setlength{\listparindent}{1.3em}\setlength{\parsep}{0pt}}
+  \item\relax}{\end{list}}
+\begin{abstract}
+How short can the keys of a perfectly private two-party distributed
+point function be when the output shares are short and the decoder
+may be nonlinear? Write $w=\lceil\log_2(N+1)\rceil$ for a domain of
+size $N$ and one extra address for a hidden zero function.
+We give exact schemes with equality decoding. Three symbols per party
+suffice for $O(w\log w)$-bit keys. If either party returns just one
+bit, each key needs at least $N$ bits.
+
+For every fixed $\varepsilon>0$, outputs of $O_\varepsilon(\log w)$
+bits suffice for keys of at most $(1+\varepsilon)w$ bits. We obtain
+$w+1$ bits per key with $O(w/\log w)$-bit outputs by partitioning
+perfect matchings into induced matchings. When $N+1=2^w$ this key
+length is optimal for every output budget from a sufficiently large
+constant times $w/\log w$ to $w-1$.
+
+With unrestricted public tables, logarithmic keys and constant
+expected output length at every input are equivalent, along
+unbounded sequences of sizes, to the existence of bipartite
+Ruzsa--Szemer\'edi graphs with polynomially many induced matchings of
+linear size. The converse construction pairs lists of vertices, then
+repairs missing pairs while preserving exact correctness and privacy.
+Whether a fixed alphabet suffices for logarithmic keys remains open.
+\end{abstract}
+\endgroup
+\clearpage
+\section*{Statement on AI Use}
+\pdfbookmark[1]{Statement on AI Use}{ai-use}
+The author asked OpenAI's Codex to identify open questions connected
+to his work on distributed point functions. Codex identified the
+question of Boyle, Gilboa, Ishai and Scholl on compact output shares.
+The author directed the study of induced matchings and asked for the
+full tradeoff between key length and output length.
+
+Codex developed the distance and interval constructions, the dense
+family of perfect matchings and the equivalence for expected output
+length. It derived the proofs, wrote the manuscript and formalized
+selected claims in Lean. Other Codex agents independently reviewed
+the arguments and checked finite instances. The appendix describes
+the formal coverage.
+\clearpage
+\pagenumbering{arabic}
+\section{Introduction}
+
+Can two parties test a hidden point with perfect privacy and
+two-bit output shares, using keys close to the length of an address?
+Boyle, Gilboa, Ishai and Scholl~\cite[Section~V]{BGIS} ask for the
+minimum key length when one allows general reconstruction.
+We give an upper bound for every output length from two bits up.
+The two-bit case is within a factor $O(\log\log N)$ of the counting
+bound. At $O(\log\log N)$ output bits the ratio of key length to
+address length can be made arbitrarily close to one. With larger
+but still sublinear outputs we reach an excess of just one bit.
+
+Let $X=[N]=\{1,\ldots,N\}$, $N\ge2$, and $I=X\cup\{\bot\}$.
+The function indexed by $i\in I$ takes the value $[i=y]$
+on a public input $y\in X$, where brackets denote an indicator.
+This models a hidden point $\alpha$ with a hidden binary payload
+$\beta$ by taking $i=\alpha$ if $\beta=1$ and $i=\bot$ otherwise.
+The dealer gives one key to each party. Each party computes an
+output share locally from its key and $y$. A public decoder must
+recover the function value for every generated key pair. The
+distribution of either key alone must be independent of $i$.
+All logarithms are binary unless indicated. Write $w=\ceil{\log(N+1)}$.
+
+\begin{theorem}\label{thm:main}
+For every integer $r\ge2$ there is a perfectly private and
+perfectly correct two-party scheme with
+\[
+      k=O\left(w+\frac{w\log(2w)}r\right)
+\]
+bits per key and at most $r$ bits per output share. For the
+bound $k=O(w\log(2w))$ each party needs just three output
+symbols. The decoder tests equality. The dealer uses exactly
+$k$ independent fair bits, and each key is uniform on
+$\{0,1\}^k$. Public setup, key generation and evaluation take
+time polynomial in $w$ with the budget capped at $w$.
+\end{theorem}
+
+\begin{theorem}\label{thm:lower}
+For every such point-function family with a general public
+decoder, perfect correctness and perfect privacy, the following
+bounds hold.
+\begin{enumerate}
+\item Each key has at least $N+1$ possible values.
+\item If one party has a binary output alphabet at every input,
+each key has at least $2^N$ possible values, irrespective of the
+other party's alphabet.
+\item If one party has at most $q$ output symbols at every input
+for a fixed $q$, even the smaller key support has size $\omega(N)$.
+\end{enumerate}
+\end{theorem}
+
+Thus three is the minimum common alphabet size for sublinear
+keys. The second assertion also explains why allowing an arbitrary
+decoder with one-bit output shares cannot improve on sharing the
+whole truth table by XOR. The last assertion rules out a constant
+number of extra key bits beyond the address length at any fixed
+output length. It leaves open whether $O(\log N)$-bit keys suffice
+with two-bit outputs.
+
+\pa{Approaching the counting bound}
+Write $r$ for the number of bits allowed per output and $k$ for
+the number of bits per key. We sharpen the tradeoff when the output
+can grow with the address length.
+
+\begin{theorem}\label{thm:near}
+There is an absolute $C$ such that, for sufficiently large $w$ and
+$C\log w\le r\le w/\log w$, one can achieve
+\[
+ k\le w+O\left(\frac wr\log\left(2+\frac{w}{r^2}\right)\right).
+\]
+In particular, $r=\lfloor\sqrt w\rfloor$ suffices for
+$k=w+O(\sqrt w)$. For any $r=\omega(\log w)$ one can achieve
+$k=w+o(w)$. For any fixed $\eta>0$, outputs of $O_\eta(\log w)$
+bits suffice for $k\le (1+\eta)w$.
+\end{theorem}
+For larger output budgets we obtain an exact optimum along the
+sequence $N=2^w-1$.
+\begin{theorem}\label{thm:one}
+There is an absolute $C_1$ such that, for large $w$, keys of $w+1$
+bits suffice with $C_1 w/\log w$ bits per output. If $N+1=2^w$
+and $C_1 w/\log w\le r<w$, the minimum on each side is $w+1$ bits.
+\end{theorem}
+In the constructions for Theorems~\ref{thm:near} and~\ref{thm:one} the keys are uniform on their full binary
+cubes. The dealer uses
+exactly $k$ fair bits, and the decoder tests equality. All algorithms
+take polynomial time in $w$ with the output budget capped at $w$.
+
+\pa{Expected output length}
+We also consider prefix-free binary replies of variable length,
+measuring the expectation under the key distribution separately
+at each public input. Here public tables may be arbitrarily large.
+A matching is induced if its endpoints span just the matching
+edges. In the following statement the graph is simple and bipartite
+with $n$ vertices per side, and the specified matchings partition its
+edge set.
+
+\begin{theorem}\label{thm:equiv}
+The following existence statements are equivalent along unbounded
+sequences of sizes.
+\begin{enumerate}
+\item For some constants $c,\delta>0$ there are graphs with
+$N\ge n^\delta$ induced matchings of size at least $cn$.
+\item Perfectly private and correct two-party distributed point
+functions on $N$ inputs have $O(\log N)$ bits per key and
+$O(1)$ expected bits from each party at every input.
+\item Perfectly private and correct two-party distributed point
+functions on $N$ inputs have one key of $O(\log N)$ bits.
+At a constant fraction of inputs, at least one party has a reply
+of probability at least a positive constant. The party and reply
+may depend on the input.
+\end{enumerate}
+Item 3 allows arbitrary finite reply alphabets. The key of logarithmic
+length need not belong to the party giving the frequent reply.
+In item 2 we can require uniform keys on binary cubes, a permutation
+pairing for each function, prefix-free replies of maximum length
+$O(\log\log(4N))$, and equality decoding.
+\end{theorem}
+
+\pa{How the construction works}
+The dealer gives one party a random vector and translates it for
+the other party. For each public input the parties compute modular
+scores whose difference equals the squared distance between the
+encoded target and the encoded input. A code of positive relative
+distance keeps nonzero differences far from both ends of a
+modular interval. The parties can therefore round their scores
+before comparison. A larger output alphabet lets us use more
+bits per code symbol, reducing the number of coordinates in each
+key. To reach three output symbols, we represent each code symbol
+by a unit vector. The squared distance then equals twice the
+Hamming distance.
+
+\pa{Reducing the excess key length}
+For the sharper tradeoff we shorten the key coordinates while
+keeping the modulus for the score. Each party indicates an unused
+interval in each block of coordinates. When these intervals agree,
+cutting the cyclic coordinates there recovers integer differences.
+For the one-bit excess, we can dispense with the score coordinate
+itself. We keep almost all possible translations in a narrow band
+of squared norms. After testing a projection, the only possible
+false agreements involve pairs of vertices differing in a few
+coordinates. Power sums separate these pairs.
+
+\pa{Why induced matchings appear}
+When the keys are uniform and paired by permutations, the pairs
+for any given target form a perfect matching. Edges giving the
+same first-party reply at that target form an induced matching.
+A cross edge of another target would force two different answers
+to the same decoder input. Section~\ref{sec:graph} obtains large
+induced matchings even for arbitrary key laws and unequal key
+lengths. In particular, logarithmic keys with constant output
+length would give a graph on $v$ vertices with $v^{\Omega(1)}$
+induced matchings, each of size $\Omega(v)$, partitioning its
+edges. This is an open problem on \RS{} graphs~\cite{FHS,Csi}.
+In Theorem~\ref{thm:equiv}, the construction from a graph must deal with
+vertices that a matching misses. We replace a vertex by a short
+list and report the position of its first hit. A coupling gives
+identical positions on a query edge and forbids agreement at all
+other inputs. Compressing the lists leaves a small number of
+unmatched positions, which we repair by changing the replies near
+a carefully separated collection of edges.
+
+\subsection{Comparison with prior work}
+
+Gilboa and Ishai~\cite{GI} introduced distributed point functions
+(DPFs), and Boyle, Gilboa and Ishai~\cite{BGI} developed function
+secret sharing. In an additive DPF, adding the two shares gives
+the output in a group. This allows, for example, summation of
+shares against a database. Our equality decoder has no such
+linearity. The privacy requirement here concerns an individual
+key, including everything that can be computed from it.
+Section~\ref{sec:reader} also considers a receiver who sees both
+output shares at a single input.
+
+The simplest unrestricted construction XOR-shares an encoding
+of $i$ into $w$ bits. One party XORs its key with the encoding
+of $y$ and the other returns its key. Comparison gives the
+answer, with $w$ bits per key and per output share.
+For information-theoretic threshold sharing of point functions,
+the scheme $\mathrm{TFSS}_3$ of Luo et al.~\cite[Theorem~3]{Luo}
+uses two field elements per input bit in a key and one per input
+bit in an output share. Li and Zhang~\cite{LZ} study PIR-based
+constructions and the information revealed by the output shares.
+The total length of keys and output shares can already be
+$O(w)$ for two parties. Theorem~\ref{thm:main} attains that order
+with $O(\log w)$ bits per share and quantifies the cost of a
+further reduction.
+
+For three symbols the geometric idea has a close precedent.
+Fischer et al.~\cite[Lemma~18 and preceding construction]{FLN}
+translate points in a box by twice a set indicator and color
+strips of coordinate sums with three colors. Their matchings use
+a subset of the vertices, with a boundary restriction.
+A direct cyclic variant already gives the $O(w\log(2w))$ order
+for three symbols, as we detail in Section~\ref{sec:antecedent}.
+Our construction uses permutations on entire binary key spaces
+and a common code construction for the range of output budgets.
+
+\section{The model and the binary-output bound}\label{sec:binary}
+
+Write $A,B$ for the two finite key supports. For each target
+$i\in I$ the dealer samples $(a,b)$ from a joint distribution
+$\mu_i$ on $A\times B$. Perfect privacy means that all $\mu_i$
+have the same left marginal and the same right marginal.
+In particular every $a\in A$ and every $b\in B$ has a partner
+at every target. The deterministic evaluation maps are $f_y(a)$
+and $g_y(b)$. The public decoder $D_y$ may depend on the input
+$y$ and has no further secret. Perfect correctness requires
+\begin{equation}\label{eq:correct}
+    D_y(f_y(a),g_y(b))=[i=y]\quad
+    \text{for every }i\in I,\ (a,b)\in\supp\mu_i,\ y\in X.
+\end{equation}
+Each party holds a single key for all evaluations. Key length
+means fixed-length binary representation, so $k$ bits give at
+most $2^k$ key values. The lower bounds allow arbitrary joint
+laws and unbounded public setup.
+
+\pa{Counting}
+A key pair determines the entire function by~\eqref{eq:correct}.
+The supports $\supp\mu_i$ are therefore pairwise disjoint.
+Fixing one key on the left requires at least $N+1$ different
+partners on the right. The symmetric argument applies on the
+left. This proves part~1 of Theorem~\ref{thm:lower}.
+
+\pa{One binary alphabet}
+Suppose $f_y$ takes values in $\{0,1\}$. Fix $b$ and $y$.
+There is a partner of $b$ for $\bot$ and another for $y$.
+Thus $u\mapsto D_y(u,g_y(b))$ takes both possible values.
+It is a permutation of two symbols, so
+\[
+       D_y(f_y(a),g_y(b))=f_y(a)\oplus h_y(b),
+       \qquad h_y(b)=D_y(0,g_y(b)).
+\]
+Let $F(a)$ and $H(b)$ be the length-$N$ strings obtained by
+evaluating $f_y$ and $h_y$ at all $y$.
+At $\bot$ the two strings agree. At each $i\in X$ they differ
+exactly by the unit vector $e_i$. Their marginal distributions
+are fixed across targets. The common distribution at $\bot$ is
+therefore invariant under every translation by $e_i$.
+These translations generate the full cube, so the common law is
+uniform. Both keys must have at least $2^N$ possible values.
+This proves part~2. XOR sharing the truth table attains the bound.
+
+\section{Sharing a distance test}\label{sec:distance}
+
+For a vector $a\in\Z^D$ let $\|a\|^2=\sum_j a_j^2$.
+We first give a common sharing procedure for integer codes. We
+then construct a single family of codes and choose its alphabet
+using the output budget.
+
+\begin{lemma}\label{lem:distance}
+Let $P=2^p$, $H\ge1$, $q\ge2$ be integers with $P\le qH$.
+Suppose $C:I\to\Z^D$ satisfies
+\begin{equation}\label{eq:gap}
+    H\le \|C(i)-C(y)\|^2\le P-H\qquad(i\ne y).
+\end{equation}
+Then there is a scheme with $(D+1)p$ bits per key and $q$
+output symbols per party. The keys are individually uniform,
+the dealer uses exactly $(D+1)p$ fair bits, and the decoder tests
+equality.
+\end{lemma}
+\begin{proof}
+The key space is $(\Z/P\Z)^{D+1}$. For target $i$ put $a=C(i)$.
+Choose a uniform vector $R$ and give the two parties
+\[
+    K_0=R,\qquad K_1=R+(a,\|a\|^2)\pmod P.
+\]
+The shift is a permutation, which proves privacy and the claimed
+randomness cost. At input $y$ write $b=C(y)$. On a key $(x,z)$,
+the first party uses score $z-2\langle b,x\rangle$, and the
+second uses $z-2\langle b,x\rangle+\|b\|^2$. Take their representatives
+$s_0,s_1$ in $[0,P-1]$. For every $R$,
+\[
+          s_1-s_0\equiv \|a\|^2-2\langle b,a\rangle+\|b\|^2
+                  =\|a-b\|^2\pmod P.
+\]
+Each party sends $\floor{s_j/H}$, which is less than $q$.
+A match gives equal scores. Two scores in the same interval
+have absolute difference less than $H$, so their difference
+modulo $P$ cannot be in $[H,P-H]$. This proves exact correctness
+even when the last interval is shorter.
+\end{proof}
+
+\subsection{A common family of codes}\label{sec:code}
+
+We need an alphabet of $2^d$ symbols and a word of length
+$O(w/d)$ with relative distance at least $2/3$. The outer
+Reed--Solomon code~\cite{Reed} reduces the number of messages
+that must be handled by an exhaustive search for the inner code.
+
+\begin{lemma}\label{lem:code}
+Let $s\ge6$ be least with $w\le s2^{s-4}$.
+For every integer $6\le d\le s$ there is a code
+\[
+      c:I\longrightarrow\{0,\ldots,2^d-1\}^m,\qquad
+      m=2^\ell=O(w/d)
+\]
+with $\hd(c(i),c(j))\ge 2m/3$ for $i\ne j$, where $\hd$ denotes
+Hamming distance. Construction of a public description and
+encoding take deterministic time polynomial in $w$.
+\end{lemma}
+
+\begin{proof}
+Put $n=2^s$ and $u=2^{s-4}$. Encode the $w$ bits of an address,
+padded to $su$ bits, as the coefficients of a polynomial of degree
+less than $u$ over $\F_{2^s}$. Evaluate it at all $n$ elements.
+Distinct polynomials agree in at most $u-1$ places by the root
+bound. This gives relative distance greater than $15/16$.
+
+Put $Q=2^d$, and take $h=2^z$ to be the least power of two
+with $dh\ge3s$. We now encode the $2^s$ field elements as words
+of length $4h$ over $Q$ symbols by greedy packing~\cite{Gil}.
+For each word $a$ already chosen, forbid words $x$ agreeing with
+$a$ at $h$ or more positions. Write $t(a,x)$ for the agreement
+count. Then
+\[
+       \sum_x Q^{t(a,x)}=(2Q-1)^{4h}\le(2Q)^{4h}.
+\]
+Indeed each position contributes weight $Q$ on the matching
+letter and weight one on each of the other $Q-1$ letters.
+Moreover,
+\[
+       2^s(2Q)^{4h}\le Q^{4h}Q^h,
+\]
+since $s+4h\le dh$ follows from $dh\ge3s$ and $d\ge6$.
+With fewer than $2^s$ chosen words, the total weight over all
+chosen words and all $x$ is strictly below $Q^{4h}Q^h$.
+Some candidate therefore has weight less than $Q^h$ against
+every chosen word. Select the first such candidate in
+lexicographic order. The relative distance exceeds $3/4$.
+
+Concatenate the two codes. The resulting length $m=4h\,2^s$
+is a power of two, and the relative distance exceeds
+$(15/16)(3/4)=45/64>2/3$.
+Minimality gives $s2^s=O(w)$, including the case $s=6$, and
+$dh<6s$. Thus $md=O(w)$.
+The inner search examines at most $2^{4dh}<2^{24s}$ words per
+step. Since $s\le\ceil{\log w}+6$, this is polynomial in $w$.
+A field representation can be found by enumerating monic binary
+polynomials of degree $s$ and testing divisibility by monic nonconstant
+polynomials of degrees at most $\floor{s/2}$. Use the resulting
+power basis for the messages and enumerate field elements in
+binary order. All public choices can therefore be made uniformly.
+\end{proof}
+
+\subsection{Choosing the output alphabet}
+
+\pa{Three symbols}
+Take $d=6$ in Lemma~\ref{lem:code}. For each symbol replace its
+value by the corresponding unit vector of dimension $64$.
+The new code $C$ has dimension $64m$ and
+\[
+       \|C(i)-C(y)\|^2=2\hd(c(i),c(y)).
+\]
+For distinct addresses this lies in $[4m/3,2m]$. In
+Lemma~\ref{lem:distance} put $P=4m$ and $H=\ceil{4m/3}$.
+Then $P\le3H$ and $2m\le P-H$. The key length is
+\[
+       (64m+1)(\ell+2)=O(w\log(2w)).
+\]
+The dealer uses a fixed binary tape even though the parties send
+trits. This gives the required bound for $2\le r\le12$.
+
+\pa{Larger alphabets}
+For $r\ge13$, use
+\[
+       d=\min\{s,\floor{(r-1)/2}\},\qquad Q=2^d.
+\]
+Use the code symbols themselves as integer coordinates, so $D=m$.
+Set $P=mQ^2$ and $H=m/2$. Distinct words satisfy
+\[
+   H\le \hd(c(i),c(y))
+       \le\|c(i)-c(y)\|^2\le m(Q-1)^2\le P-H .
+\]
+The number of output labels is $2Q^2=2^{1+2d}\le2^r$.
+The key length is
+\[
+       (m+1)(\ell+2d)
+           =O\left(w+\frac{w\log(2w)}d\right).
+\]
+If $d=s$, then $\ell=s+z+2=O(s)$ by the choice of $h$,
+so the key length is $O(w)$. Otherwise $d=\Theta(r)$.
+For budgets above $w$ one can also use the simple XOR sharing of
+the address. This proves Theorem~\ref{thm:main}.
+
+\pa{Communication and work}
+The dealer sends $k$ bits on each of its two links.
+If the public input must be transmitted, it takes at most $w$
+bits per party. Each party returns at most $r$ bits, with two bits
+sufficient to encode a trit. After encoding, generation and
+evaluation take $O(D)$ arithmetic operations on $O(\log(2w))$-bit
+words. There is no database preprocessing. The exhaustive search
+in Lemma~\ref{lem:code} is only used for public setup.
+
+\subsection{Relation to the three-color construction}\label{sec:antecedent}
+
+The fixed-alphabet estimate can also be seen directly in the
+geometry of Fischer et al.~\cite{FLN}. We give the cyclic version
+to separate the earlier idea from the dependence on $r$.
+
+Take sets $T_i$ of size $p=O(w)$ in a universe of size $O(w)$,
+with $|T_i\cap T_y|\le p/2$ for distinct indices. Such a family is
+obtained from Lemma~\ref{lem:code} at $d=6$ by taking the sets of
+position-symbol pairs. Use keys $R$ and $R+2\mathbf 1_{T_i}$ for
+a uniform vector modulo $3p$. The parties sum their respective
+keys on $T_y$ and the second subtracts $2p$. At a match the sums
+agree. Otherwise their difference modulo $3p$ lies in $[p,2p]$.
+Three consecutive intervals of length $p$ therefore suffice.
+
+Here the translation is a permutation because it wraps around
+the box. Sampling a uniform residue modulo $3p$ generally requires
+a variable number of fair bits. The unit-vector construction above
+uses a power-of-two modulus and extends to the larger-alphabet
+tradeoff through the same distance identity.
+
+\subsection{Privacy of a pair of output shares}\label{sec:reader}
+
+A separate receiver may see both shares at a single input and
+possess neither key. A standard relabeling makes this pair reveal
+only the function value. This addresses the distinction between
+key privacy and function-private outputs considered
+in~\cite{BGI,LZ}.
+
+In Theorem~\ref{thm:main} the number $q$ of labels is either three or
+a power of two. Identify them with $\F_q$. Include the same
+independent pair $(a,b)$, uniform in $\F_q^\times\times\F_q$,
+in both keys. Replace each outgoing label $u$ by $au+b$.
+Equal labels give a uniform diagonal pair. Distinct labels give
+a uniform ordered pair of different symbols since there is a
+unique invertible affine map taking any such pair to another.
+This adds $O(\log q)$ bits per key and preserves individual key
+privacy. Sampling $a$ exactly can use rejection sampling.
+This extra guarantee concerns one input. Reusing the same
+relabeling across inputs can reveal relations among the replies.
+Theorems~\ref{thm:near}--\ref{thm:equiv} only require the original
+single-key privacy and do not pay this extra cost.
+
+\section{Induced matchings from private keys}\label{sec:graph}
+
+An $(s,t)$-\RS{} graph has its edge set partitioned
+into $t$ induced matchings of size $s$. We will use the
+\RS{} theorem~\cite{RS,FHS}, which implies that $t=o(v)$
+in any family of such graphs on $v$ vertices with $s=\Omega(v)$.
+
+\begin{theorem}\label{thm:rs}
+Suppose that $M=\min\{|A|,|B|\}$ and that at every input at
+least one party has at most $q$ possible output symbols.
+For each fixed $0<\eta<1$ there is a simple bipartite
+$(s,N)$-\RS{} graph on $v=O_\eta(M)$ vertices with
+\[
+                 s\ge\frac{(1-\eta)v}{2q}.
+\]
+The party with the smaller support may have the larger alphabet.
+\end{theorem}
+
+For fixed $q$, the theorem gives $N=o(v)$ and hence $N=o(M)$,
+proving part~3 of Theorem~\ref{thm:lower}. For a shorter key of
+$k$ bits one has $M\le2^k$, so $k\ge\log N+\omega(1)$.
+
+\subsection{The matching condition}
+
+\pa{Reducing to equality}
+Suppose first that the left party has at most $q$ replies
+at every input. A simple conversion illustrates the relevant
+property of the supports. Sample $b$ from the common right law.
+For every $i\in I$, draw $a_i$ from the conditional law of the left
+key at $i$ given $b$, independently conditional on $b$. Then
+\begin{equation}\label{eq:equality}
+     f_y(a_i)=f_y(a_y)\quad\Longleftrightarrow\quad i=y.
+\end{equation}
+Indeed equality would give the original decoder identical inputs
+on $(a_i,b)$ and $(a_y,b)$, so~\eqref{eq:correct} forces $i=y$.
+The reverse implication is immediate. Thus one can give the
+right party the whole tuple $(a_j)_{j\in I}$ and the left party
+$a_i$ at target $i$. Their marginal laws are fixed. At $y$ the
+parties send $f_y(a_i)$ and $f_y(a_y)$ and compare for equality.
+This conversion can enlarge the right key. The graph proof
+works with the original supports and allows the short side
+to depend on $y$.
+
+\pa{Induced cells}
+Suppose some bipartite graph has its edges partitioned into
+matchings indexed by $i\in I$ or a subset of $I$. Each vertex
+is labeled by a key name on its side, and each edge of matching
+$i$ has labels in $\supp\mu_i$. Different vertices may carry
+the same name. For a real target $y$ partition its matching by
+the left reply $f_y(a)$ if this side has at most $q$ replies,
+and by $g_y(b)$ otherwise. Each class is induced in the whole
+graph. Indeed, consider edges $(u,v)$ and $(u',v')$ of the
+class. If the partition uses the left reply, an edge $(u,v')$
+would give the decoder the same pair of replies at $y$ as
+$(u',v')$. It must therefore belong to matching $y$. The
+matching property forces $v=v'$. For the right reply compare
+instead to $(u,v)$.
+
+In particular, suppose $|A|=|B|=M$ and the dealer gives out
+$a,\pi_i(a)$ for uniform $a$ and bijections $\pi_i:A\to B$.
+These bijections are edge-disjoint by correctness. For each
+real target the largest class gives an induced matching of
+size at least $M/q$ in the graph on $2M$ vertices. Retain
+these classes, trimmed to a common size.
+
+\begin{proposition}\label{prop:converse}
+For fixed bijections $\pi_i$ with pairwise disjoint graphs,
+a scheme of this form with at most $q$ output symbols on each
+side exists if and only if every real matching splits into at
+most $q$ induced matchings in the union including the dummy.
+\end{proposition}
+\begin{proof}
+Necessity follows from the class argument. For sufficiency,
+write $c_y(a)$ for the class of $(a,\pi_y(a))$. The parties
+send $c_y(a)$ and $c_y(\pi_y^{-1}(b))$. At a match these
+are equal. If they agree on $(a,b)$, then $(a,b)$ joins the
+endpoints of edges of one induced class. It must itself be the
+edge of that class at $a$, so $b=\pi_y(a)$. Edge-disjointness
+forces the target to be $y$. Uniformity of both keys follows
+from bijectivity.
+\end{proof}
+
+\subsection{Arbitrary joint laws}
+
+\begin{proof}[Proof of Theorem~\ref{thm:rs}]
+Order the parties so that $|A|=M$ and let $\mu$ be the common
+left marginal. We will sample right vertices and reserve enough
+copies of each left name to match most of them simultaneously
+for every target. Put
+\[
+     \eps=\eta/2,\qquad L=\ceil{4M/\eps^2},\qquad
+     c_a=\ceil{L\mu(a)} .
+\]
+Make $c_a$ left vertices carrying name $a$, for at most $L+M$
+vertices on that side. Independently sample $L$ right names
+$b_j$ from their common law, one for each of $L$ right vertices.
+For every $i\in X$ and $j\in[L]$, sample $a_{ij}$ from the
+conditional left law at $i$ given $b_j$, independently conditional
+on the right names. For fixed $i$ the $a_{ij}$ are independent
+with law $\mu$.
+
+Let $X_{ia}$ count occurrences of $a$ among those $L$ samples.
+Discard excess pairs separately for each matching. The number
+of deletions at $i$ is
+\[
+             Z_i=\sum_a (X_{ia}-c_a)_+ .
+\]
+Since the deviations from the means sum to zero,
+\[
+ \E Z_i\le \tfrac12\sum_a \E|X_{ia}-L\mu(a)|
+       \le\tfrac12\sum_a\sqrt{L\mu(a)}
+       \le\tfrac12\sqrt{ML}\le\eps L/4.
+\]
+Here the second inequality uses the binomial variance and the
+third uses Cauchy--Schwarz.
+
+Changing one sampled left name changes $Z_i$ by at most one.
+Expose these $L$ names in order. At any step the conditional
+expectations of $Z_i$ for two different next names differ by at
+most one, by coupling all remaining draws identically.
+The increments of the sequence of conditional expectations thus
+have absolute value at most one and conditional mean zero.
+Distinct increments are orthogonal by conditioning on the earlier
+history. Consequently $\operatorname{Var}Z_i\le L$ and
+\[
+           \Pr[Z_i>\eps L]\le\frac{16}{9\eps^2 L}
+                         \le\frac4{9M}.
+\]
+Since $N<M$, a union bound gives an outcome with at most
+$\eps L$ deletions at every real target.
+
+For each target match the retained right vertices injectively
+to the copies of their sampled left names. This is possible by
+the capacities $c_a$. Copies may be reused across different
+matchings. No edge is repeated across targets because the same
+pair of names cannot support two distinct functions.
+Take a largest induced class in each matching, truncate these
+classes to the smallest chosen size and discard all other
+edges. For $v\le2L+M$ the common size is at least
+\[
+             \frac{(1-\eps)L}{q}\ge\frac{(1-2\eps)v}{2q}
+\]
+by $M/L\le\eps^2/4$. This proves the theorem.
+\end{proof}
+
+The construction of Fischer et al.~\cite{FLN} gives
+$v^{\Omega(1/\log\log v)}$ induced matchings of linear size.
+See also~\cite{FHS,Csi}. At constant output size our key bound
+recovers this scale. If $k=o(\log N\log\log N)$ for the smaller
+key, then the graphs above satisfy
+$\log N=\omega(\log v/\log\log v)$, since $v\ge N$ and
+$\log v\le k+O(1)$. At $k=O(\log N)$ the number of matchings
+would be polynomial in $v$. The logarithmic-key case of
+Theorem~\ref{thm:main} allows $q$ to grow, so it does not
+give this conclusion with linear-sized matchings.
+
+\section{Near-minimal keys from intervals}\label{sec:near}
+
+We now prove Theorem~\ref{thm:near}. The first construction
+partitions every perfect matching into equal induced parts. It uses
+an interval missed by each block of coordinates to recover integer
+differences. A different interval rule gives a smaller overhead
+when $r$ is at least $\sqrt w$. In this section and
+Section~\ref{sec:dense}, we use zero-based indexing for digit
+alphabets and offsets.
+
+\subsection{Equal induced parts}
+Write $[Q]=\{0,\ldots,Q-1\}$. Take integers $g,h,Q\ge1$,
+$D>h$, $d=gh$, $P\ge dQ^2$ and $M=DQ$. Put
+\[
+ G=(\Z/M\Z)^d\times\Z/P\Z,\quad
+ s(a)=(a,\norm{a}^2),\quad a\in[Q]^d .
+\]
+Take the bipartite graph on two copies of $G$ whose edges are
+$(u,u+s(a))$ for all $u\in G$ and $a\in[Q]^d$.
+\begin{theorem}\label{thm:split}
+The graph has $Q^d$ edge-disjoint perfect matchings indexed by $a$.
+Each splits into $D^gP$ induced matchings of equal size $M^d/D^g$ in
+the whole graph. One can compute the part containing an edge from
+its index and either endpoint.
+\end{theorem}
+Translations are bijective and the first $d$ coordinates distinguish
+the shifts. It remains to construct the partition.
+
+\pa{Choosing the intervals}
+Write $u=(x,z)$. Split $x$ into $g$ blocks of $h$ coordinates. Use
+the representatives $0,\ldots,M-1$ and divide them into $D$ intervals
+$[cQ,(c+1)Q)$ indexed by $c\in[D]$. In each block choose the first
+unoccupied interval in cyclic order, starting at the interval of the
+first coordinate. Let $c(x)\in[D]^g$ be the resulting vector.
+Denote the block of coordinate $i$ by $j(i)$ and define
+\[
+ X_i=(x_i-c(x)_{j(i)}Q)\bmod M,\qquad Q\le X_i<M .
+\]
+Here and below the remainder is the least nonnegative representative.
+For a test word $b\in [Q]^d$ the color of a left endpoint is
+\[
+ F_b(u)=\left(c(x),\ z-2\sum_{i=1}^d b_i X_i\bmod P\right).
+\]
+The color at a right endpoint $v$ is $F_b(v-s(b))$.
+
+\begin{lemma}\label{lem:unwrap}
+If $u=(x,z)$ and $u'=(x',z')$ satisfy $u+s(a)=u'+s(b)$
+and $c(x)=c(x')$, the score at $u'$ minus the score at $u$ for
+test $b$ equals $\norm{a-b}^2$ modulo $P$.
+\end{lemma}
+\begin{proof}
+Subtract the common interval origin in each coordinate. Then
+$X_i-b_i\equiv X'_i-a_i\pmod M$. Both are in $[0,M)$ since the
+representatives are at least $Q$ and the digits are below $Q$.
+Thus $X_i'-X_i=a_i-b_i$ over the integers. The last coordinate
+gives $z'-z=\norm{a}^2-\norm{b}^2$ modulo $P$. Subtracting
+$2\langle b,a-b\rangle$ gives the result.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:split}]
+Fix $b$ and group its edges according to $F_b(u)$. Suppose the left
+endpoint of one edge is joined to the right endpoint of another in
+the same part. Then $u+s(a)=u'+s(b)$ for some $a$, and
+$F_b(u)=F_b(u')$. Lemma~\ref{lem:unwrap} gives
+$\norm{a-b}^2\equiv0\pmod P$. Since
+$0\le\norm{a-b}^2\le d(Q-1)^2<P$, necessarily $a=b$ and $u=u'$.
+
+Adding $Q$ to all coordinates in one block rotates its selected
+interval by one and leaves the other blocks unchanged. Hence every
+tag has $M^d/D^g$ preimages among the $x$'s. For each $x$ and each
+desired score there is a unique $z$. This proves exact balance.
+\end{proof}
+
+\pa{Relation to ordinary induced matchings}
+The geometric constructions of Fischer et al.~\cite{FLN,Rash}
+use translations on a box and discard points near its boundary.
+Here every shift acts on the entire group. The partition into
+induced parts certifies the comparison on every key pair. Keeping
+one part from each shift gives $Q^d$ induced matchings, each of
+size $|G|/(D^gP)$, in their union. Keeping all parts gives
+$Q^d D^gP$ induced matchings of that same size.
+
+For $h=1$, $D=2$ there are $|G|$ parts in total. For instance,
+take $Q=2^s$, $d=2s$, and $P=2^{2s+\ceil{\log d}}$.
+Writing $n=|G|$ for the size of either side gives
+\[
+  \log n=2s^2+4s+O(\log s),\qquad
+  \log(D^gP)=4s+O(\log s).
+\]
+Thus the size of each part is $n/2^{(2\sqrt{2}+o(1))\sqrt{\log n}}$.
+This recovers the leading Behrend scale~\cite{Behrend,Csi}
+with the added grouping into perfect matchings. For ordinary square graphs the same leading density follows
+from the classical progression-free construction.
+
+\subsection{Keys, replies and finite costs}
+Use distinct words $a$ for the real and dummy addresses. The dealer
+draws $U$ uniformly from $G$ and gives $U$ and $U+s(a)$ to the two
+parties. On input $b$ the first party returns $F_b(U)$.
+The second applies $v\mapsto F_b(v-s(b))$ to its key $v$.
+For $a=b$ both evaluate the same argument. The induced property
+in Theorem~\ref{thm:split} rules out equality for $a\ne b$. Both keys
+are uniform by translation invariance. No privacy of the pair of
+output shares is assumed.
+
+Take $Q=2^s$, $D=2^\ell$ and $P=2^p$ with
+$\ell=\ceil{\log(h+1)}$ and $p=2s+\ceil{\log d}$.
+For $ds\ge w$, write each address in base $Q$, padding with zeros.
+Every key is sampled or represented by exactly $k$ bits, and each
+party sends $r_0$ bits, where
+\begin{equation}\label{eq:parameters}
+ k=d(s+\ell)+p,\qquad r_0=g\ell+p.
+\end{equation}
+The dealer sends $2k$ bits in total. A public query, if communicated,
+uses at most $w$ bits on each link. Generating the keys and evaluating
+them take $O(d)$ arithmetic operations on $O(s+\ell+\log(2d))$-bit
+integers. One marks occupied intervals in $O(D)$ time per block,
+where $D\le 2h$ for $h\ge1$. The parameters and digit encoding are
+public. There is no database or table of codewords to preprocess.
+
+\begin{proof}[Proof of Theorem~\ref{thm:near} for $r\le\sqrt w$]
+Suppose $64\log w\le r\le\sqrt w$ and $w$ is sufficiently large.
+Choose
+\[
+ z=w/r^2,\qquad L=\ceil{\log(2+z)},\qquad s=\lfloor r/8\rfloor,\qquad
+ h=\ceil{1024 z L},\qquad g=\ceil{w/(hs)} .
+\]
+Here $z\ge1$, $L\le\log w$ for large $w$, and $r/10\le s\le r/8$.
+Since $h+1\le1026zL$ and $L\ge 2$, we have $\ell\le12L$.
+The number of digits is
+\[
+ d=gh\le w/s+h\le 10w/r+1025wL/r^2\le27w/r\le w .
+\]
+Consequently $p\le r/4+\ceil{\log w}\le r/2$. The other part of the
+output satisfies
+\[
+ g\ell\le\left(\frac{10r}{1024L}+1\right)12L\le r/2.
+\]
+Thus $r_0\le r$. The padding costs $ds-w<hs=O(wL/r)$.
+Also $d\ell=O(wL/r)$ and $p=O(r)=O(wL/r)$, proving the estimate.
+One can compute $L$ by comparing integer powers of two against
+the rational $2+z$. The remaining choices use only integer
+arithmetic.
+
+We prove the remaining range below. For the consequences, cap $r$
+at $\lfloor w/\log w\rfloor$. The relative excess tends to zero if
+$r/\log w\to\infty$. Choosing a sufficiently large constant times
+$\log w$ instead makes that ratio at most any prescribed $\eta>0$.
+\end{proof}
+
+\pa{Comparison}
+Sharing the address by bitwise XOR uses $w$ bits per key and sends
+$w$ bits per party. In the unrounded squared-distance construction
+with the same digits, all $d+1$ coordinates are taken modulo $P$,
+at a cost of $(d+1)p$ bits per key and $p$ bits per output. Both
+versions use linear work in the number of digits. Our version pays
+$g\ell$ extra output bits to replace $p$ by $s+\ell$ on each of the
+first $d$ coordinates. These are asymptotic and exact bit counts.
+They do not establish a running-time advantage over XOR sharing.
+
+\subsection{Larger outputs without a code table}\label{sec:offset}
+
+\pa{Proof of Theorem~\ref{thm:near} for $\sqrt w\le r\le w/\log w$}
+Up to $16\sqrt w$ the construction at $\lfloor\sqrt w\rfloor$
+gives $k=w+O(\sqrt w)=w+O(w/r)$. For $r\ge16\sqrt w$ put
+\[
+ s=\ceil{10w/r},\quad q=2^s,\quad d=\ceil{w/s}+1,\quad
+ p=2s+\ceil{\log d},\quad m=2^{\ceil{\log s}}.
+\]
+We want the key coordinates to have the same modulus as the address
+digits. For each query digit $v$ the parties will report the interval
+containing their corresponding key digit. Use
+\[
+ L(v)=2^{\lfloor\log\min\{v+1,q-v\}\rfloor},
+ \qquad \ell(v)=\log(q/L(v)).
+\]
+The interval label $\lfloor x/L(v)\rfloor$ takes $\ell(v)$ bits.
+Digits near zero or $q-1$ cost too much if they occur too often.
+
+\pa{Choosing a common offset}
+Write the address in $d-1$ base-$q$ digits and append a zero.
+For $t\in[m]$ add $tq/m$ modulo $q$ to every digit, including the
+last. Here $m\mid q$. Choose the least $t$ for which the resulting
+word $a$ satisfies $\sum_i\ell(a_i)\le5d$. The last digit records
+the offset, so the encoding is injective.
+
+To see that a choice exists, consider one digit after a uniform
+offset. It is uniform on $m$ equally spaced values. For $1\le j\le s$,
+the condition $\ell(v)\ge j$ is $\min\{v+1,q-v\}<2^{s-j+1}$.
+The two end intervals therefore have combined probability at most
+$\min(1,2^{2-j})+2/m$. Summing over $j$ gives expected cost at most
+$3+2s/m\le5$. Linearity suffices since the offset is common.
+
+\pa{Keys and replies}
+In $(\Z/q\Z)^d\times\Z/2^p\Z$ translate by $(a,\norm a^2)$.
+For a query encoded as $b$ use the color
+\[
+ \left(\left(\lfloor x_i/L(b_i)\rfloor\right)_{i=1}^d,\
+             z-2\langle b,x\rangle\bmod 2^p\right).
+\]
+As before, the right party first subtracts the query translation.
+If the interval labels agree at $x,y$, then
+$|y_i-x_i|<L(b_i)$ and $0\le b_i+y_i-x_i<q$. A cross edge
+therefore gives $a=b+y-x$ over the integers. Equal scores imply
+$\norm{a-b}^2=0\bmod 2^p$, forcing $a=b$ since $dq^2\le 2^p$.
+
+There are $ds+p<w+2s+p$ bits per key and at most $5d+p$ per
+reply. Since $d\le r/10+2$, $p\le 20w/r+3+\log w$ and
+$16\sqrt w\le r\le w/\log w$, for large $w$ we have
+$5d+p\le r$ and $2s+p=O(w/r)$. Finding the offset costs
+$O(md)=O(w)$ operations on $O(s+\log d)$-bit words, counting a leading-bit
+operation as one word operation.
+The parties know the interval lengths from the public query.
+This completes the proof of Theorem~\ref{thm:near}.
+
+\section{A dense family of perfect matchings}\label{sec:dense}
+
+We now reduce the excess key length to one bit. We allow larger
+output shares, still sublinear in the address length. The construction
+uses the concentration of squared distances as in Alon, Moitra and
+Sudakov~\cite{AMS}. Alon and Shraibman~\cite{AS} also use distance
+bands and colorings in their number-on-the-forehead protocols.
+Here we need a graph whose edges are already grouped into perfect
+matchings, with a short color computed from a specified matching and
+one endpoint. We work with translations and restrict the shifts
+independently of the endpoints.
+
+\begin{theorem}\label{thm:dense}
+Fix $0<\alpha<1$. For all sufficiently large integers $k$, there
+are at least $(1-2^{-k^\alpha})2^k$ edge-disjoint perfect matchings
+on two parts of size $2^k$. Each splits into at most
+$2^{O_\alpha(k/\log k)}$ induced matchings in their union.
+Both a shift of specified rank and the part of a given edge can be
+computed deterministically in time polynomial in $k$.
+\end{theorem}
+
+\begin{corollary}\label{cor:one}
+For every sufficiently large $w$, keys of $w+1$ bits and output
+shares of $O(w/\log w)$ bits suffice. For any fixed $0<\alpha<1$,
+if $N+1\le (1-2^{-w^\alpha})2^w$, keys of $w$ bits suffice with
+output shares of $O_\alpha(w/\log w)$ bits.
+\end{corollary}
+\begin{proof}
+Take $k=w+1$ in the first case, say with $\alpha=1/2$, and $k=w$
+in the second. Assign the addresses, including the dummy, to distinct
+matchings. Use a uniform left vertex and its right partner as keys.
+The parties report their respective part indices for the query
+matching. Each vertex has a unique edge in that matching, so the
+indices agree on a query edge. An edge of a different matching with
+equal indices would join two endpoints of the same induced part.
+Privacy follows since the matching is perfect.
+\end{proof}
+
+\pa{Proof idea}
+Use translations by vectors in a thin band of squared norms.
+If $x+a=y+b$ and $\langle b,x\rangle=\langle b,y\rangle$,
+then $\norm{a}^2-\norm{b}^2=\norm{y-x}^2$ over the integers.
+Consequently a cross edge between two vertices with equal projections
+forces those vertices to differ in few coordinates. A short list of
+power sums separates such vertices. To make this argument valid for
+cyclic translations, we split each coordinate into intervals. The
+intervals can be long unless the corresponding digit of the query
+is close to an endpoint. This dependence on the query is what keeps
+the total color length small.
+
+\subsection{Choice and number of shifts}
+Fix an integer $J>6/(1-\alpha)$. Put
+\[
+ b_0=\lfloor(\log k)/J\rfloor,\quad q=2^{b_0},\quad
+ d=\lfloor k/b_0\rfloor,\quad e=k-db_0,\quad
+ T=\ceil{k^{1-1/J}},\quad B=2T.
+\]
+Use the group $G=(\Z/q\Z)^d\times(\Z/2\Z)^e$.
+Identify the first $d$ coordinates with their representatives in
+$[q]$. For $v\in[q]$ define
+\[
+ m(v)=\min\{v+1,q-v\},\qquad L(v)=2^{\lfloor\log m(v)\rfloor},
+ \qquad \ell(v)=\log(q/L(v)).
+\]
+Let $\mu$ denote the expected squared norm of a uniform word in
+$[q]^d$. Keep every shift $(a,u)\in G$ satisfying
+\begin{equation}\label{eq:band}
+  \left|\norm a^2-\mu\right|\le T,\qquad
+  \sum_{i=1}^d\ell(a_i)\le6d .
+\end{equation}
+There is no restriction on $u$.
+
+For the first condition, Hoeffding's inequality~\cite{Hoeffding}
+bounds the discarded fraction by
+\[
+  2\exp\left(-\frac{2T^2}{d q^4}\right)
+  \le 2\exp\big(-2 k^{1-6/J}\big).
+\]
+For uniform $V\in[q]$, $m(V)$ is uniform on
+$\{1,\ldots,q/2\}$. Since $L(v)>m(v)/2$,
+\[
+ \mathbb E\,2^{\ell(V)/2}
+ \le \frac{2\sqrt{2q}}q\sum_{j=1}^{q/2}j^{-1/2}\le 4.
+\]
+Independence and Markov's inequality bound the discarded fraction
+for the second condition by $4^d/2^{3d}=2^{-d}$. As
+$d=\Theta_J(k/\log k)$ and $1-6/J>\alpha$, the sum of the two
+bounds is at most $2^{-k^\alpha}$ for sufficiently large $k$.
+
+\subsection{Colors for a fixed matching}
+Choose a prime $p$ between $d$ and $2d$, so that $p>q$ for large
+$k$. For the matching with shift $(b,u)$, give the left vertex
+$(x,z)$ the color
+\begin{equation}\label{eq:densecolor}
+ \left(z,\
+  \left(\left\lfloor\frac{x_i}{L(b_i)}\right\rfloor\right)_{i=1}^d,\
+  \langle b,x\rangle,\
+  \left(\sum_{i=1}^d x_i i^j\bmod p\right)_{0\le j<B}\right).
+\end{equation}
+The dot product is an integer. A right vertex subtracts $(b,u)$
+in $G$ before computing the same color.
+
+Suppose $(x,z)$ and $(y,z')$ have equal colors and a retained shift
+$(a,u')$ satisfies
+\[
+ (x,z)+(a,u')=(y,z')+(b,u).
+\]
+The first color component gives $z=z'$ and hence $u=u'$.
+In each coordinate $|y_i-x_i|<L(b_i)\le m(b_i)$, so
+$0\le b_i+y_i-x_i<q$. The congruence
+$a_i\equiv b_i+y_i-x_i\pmod q$ is therefore an equality over the
+integers. Equality of the dot products gives
+\[
+ \norm{y-x}^2=\norm{a}^2-\norm{b}^2\le2T=B.
+\]
+In particular, the number $s$ of differing coordinates is at most
+$B$. If $s>0$, restrict the first $s$ power-sum equations to those
+coordinates. Their coefficient matrix is Vandermonde on distinct
+points of $\mathbb F_p$. It is invertible, forcing all $s$ differences
+to vanish modulo $p$. Since the digits are below $p$, this is
+impossible. Thus $x=y$ and $a=b$. This proves inducedness in the
+whole union.
+
+\pa{Cost and indexing}
+The color length in bits is bounded by
+\[
+ e+6d+\ceil{\log(dq^2+1)}+ B\ceil{\log p}=O_J(k/\log k),
+\]
+since $k^{1-1/J}\log k=o(k/\log k)$. All shifts are distinct, and
+each gives a permutation. This proves the graph claim.
+
+To enumerate the retained shifts, tabulate the number of digit
+strings of length $i\le d$ with each exact squared norm and each
+exact interval cost. Start at length zero with one string of norm
+and cost zero. Appending digit $v$ adds $v^2$ to the norm and
+$\ell(v)$ to the cost. The table has at most
+$(d+1)(dq^2+1)(db_0+1)$ entries of at most $k+1$ bits each.
+It counts all valid completions of any prefix by summing over
+allowed final norms and costs. Select successive digits by their
+completion counts and use the remaining $e$ bits for the free
+coordinates. The mean $\mu=d(q-1)(2q-1)/6$ is rational. Integer
+power comparisons suffice to find $T$. Bertrand's postulate and
+trial division suffice to choose $p$. Since $b_0=\lfloor(\log k)/J\rfloor$ can be computed
+from the binary length of $k$ and $J$ is fixed, no real-valued
+oracle is needed. This proves the indexing claim
+and completes the proof of Theorem~\ref{thm:dense}.
+
+The table depends only on the public parameters. Evaluation uses
+the same indexing procedure and $O(dB)$ field operations for the
+power sums. The dealer uses $k$ random bits and sends $k$ bits on
+each link. The public input, if sent explicitly, costs at most $w$
+bits per party. Compared with sharing the address by XOR, the saving
+is in the output lengths. The large table and the asymptotic
+threshold in this proof limit its use at small parameters.
+
+\subsection{When the extra bit is necessary}
+\begin{theorem}\label{thm:tight}
+In any perfectly correct scheme with perfect single-key privacy,
+if one party has $M$ supported keys and uses an alphabet of at most $R$ symbols
+at a fixed real query, then
+\[
+  N+\ceil{M/R}\le M .
+\]
+In particular, when $N+1=2^w$, a party with fewer than $w$ output
+bits needs at least $w+1$ key bits.
+\end{theorem}
+\begin{proof}
+Choose a largest class of keys giving the same symbol at the query.
+Take a key in this class and a supported partner at the query
+target. The decoder accepts the common symbol with this partner's
+response. By privacy the partner must also occur at each of the
+other $N$ targets, including the dummy. All corresponding keys
+on the first side lie outside the class. They are distinct, since
+a supported pair determines its truth table. This proves the
+inequality. If the key fits in $w$ bits when $N+1=2^w$, counting
+forces $M=2^w$. Then the inequality forces $R\ge M$.
+\end{proof}
+
+For the sequence $N=2^w-1$, Corollary~\ref{cor:one} thus gives the
+exact minimum key length on each side for output budgets between a
+sufficiently large constant times $w/\log w$ and $w-1$. The proof
+allows arbitrary key distributions and a general deterministic
+decoder. The count uses the dummy as one of the $N$ rejecting
+targets. Together with Corollary~\ref{cor:one} this proves
+Theorem~\ref{thm:one}.
+
+\section{From induced matchings to short expected replies}\label{sec:forward}
+
+We turn to Theorem~\ref{thm:equiv}. The graph in its first part
+may have incomplete matchings. Proposition~\ref{prop:converse}
+cannot be applied to them directly. The following result converts
+them into permutations on a larger space, allowing longer replies
+for a small fraction of keys. The expectation
+is always over a marginal key at a fixed public query.
+
+\begin{theorem}\label{thm:forward}
+Let the edges of a simple bipartite graph on two parts of size
+$n$ be partitioned into $N\ge2$ induced matchings $M_i$ of at
+least $cn$ edges each, $0<c\le1$. There is an exact scheme with
+perfect single-key privacy, uniform keys on binary cubes, equality
+decoding and prefix-free replies with
+\[
+ k=\log n+O(c^{-1}\log(2N)),\qquad
+ \E[\text{bits per reply}]\le 1+2\log(4/c).
+\]
+The maximum length is $O(\log\log(4N)+\log(1/c))$.
+\end{theorem}
+
+\pa{Idea}
+Associate each key with a list of vertices interspersed with blanks.
+The reply to $y$ is the first position containing an endpoint of
+$M_y$, with positions numbered from one. Couple the lists so both sides use the same position
+for the target, and no other position contains two vertices.
+Inducedness prevents false agreements. Storing a whole list
+would cost too much. We sample a smaller set of lists and pair
+them by remembering just the occupied positions and the vertex
+at the agreement. Finally we complete all partial matchings using
+two new reply symbols.
+
+\subsection{Coupled lists}
+Write $\Delta=N+1$, $u=2\Delta$ and take
+$L=\ceil{64(\ln u)/c}$. A marginal list has $L$ independent
+positions. Each is blank with probability $1/2$, otherwise it
+is a uniform vertex on that side. For query $y$, let $J_y$ be
+the first position meeting $M_y$. In case of no hit, return
+$L+1$ on the left and $L+2$ on the right. For integers $0\le s\le L$,
+\[
+  \Pr[J_y>s]=(1-|M_y|/(2n))^s\le e^{-cs/2}.
+\]
+
+At real target $i$ let $\alpha=|M_i|/n$. Until the first
+simultaneous hit, use the following probabilities independently
+of previous positions given that no hit has occurred.
+\begin{center}
+\begin{tabular}{ll}
+Probability & Entries on the two sides\\ \hline
+$\alpha/2$ & the endpoints of a uniform edge of $M_i$\\
+$(1-\alpha)/2$ & a uniform uncovered left vertex and a blank\\
+$(1-\alpha)/2$ & a blank and a uniform uncovered right vertex\\
+$\alpha/2$ & two blanks
+\end{tabular}
+\end{center}
+Omit zero-probability cases. After a hit, toss a fair coin at
+each remaining position to choose one side for a uniform vertex,
+leaving the other blank. Use this last rule throughout for $\bot$.
+
+Each side has the specified marginal even conditional on the
+joint past. In the real case each covered vertex has probability
+$(\alpha/2)/|M_i|=1/(2n)$ before the hit, as does each uncovered
+vertex. A real target fails to hit with probability at most
+$u^{-32}$. Discard such pairs for now. In each retained real pair,
+the only jointly occupied position has an edge of $M_i$ and is
+the first hit for both parties at $i$. Its endpoints cannot
+both meet $M_y$ for any $y\ne i$, by inducedness and disjointness.
+Thus the replies agree precisely at $i$. A dummy pair never agrees.
+
+\subsection{Compressing the lists}
+
+We need to preserve correctness of the retained pairs, though
+the marginal laws may change as long as the final laws are
+independent of the target. At target $i$, classify a right list
+by its set of occupied positions and, if it hits $M_i$, by
+the first such position and the vertex there. Use only the
+occupied positions for $\bot$. The number of types per target is at most
+\[
+                    K=2^L(1+Ln).
+\]
+In a retained pair we can replace the right list by any list of
+the same type. The only jointly occupied position and its
+right vertex are preserved, as is the first hit at $i$. At a
+dummy target the masks remain disjoint. Consequently all tests
+on this pair are still correct.
+
+Let $m$ be the least power of two at least $K u^{64}$.
+Sample $m$ independent left lists and $m$ independent right
+lists, with repetitions represented by distinct vertices.
+For each target $i$ separately sample a provisional right partner
+for each left vertex under the conditional law of the coupling
+above, independently across left vertices. For fixed $i$ these
+partners are independent with the specified right marginal,
+by averaging over the independent left lists. The actual right
+sample is drawn independently of this construction.
+
+Match as many provisional partners to actual right vertices of
+the same type as possible, without reuse for this $i$. Discard
+real failures to hit. This gives a partial matching for every
+target. Write $H$ for the total number of unmatched left places
+summed over all targets, including the dummy. The same number
+of right places is unmatched. All retained edges pass every
+test. In particular no pair can occur for two targets, as they
+would give different truth tables.
+
+\pa{Simultaneous estimates}
+For $m$ independent observations from a law $p$ on at most $K$
+points, its empirical law $\widehat p$ satisfies
+\[
+ \E\,\tv(\widehat p,p)
+   \le \tfrac12\sum_j\sqrt{p_j(1-p_j)/m}
+   \le \tfrac12\sqrt{K/m}.
+\]
+Before discarding failures, each type with empirical proportions
+$p'_j,p''_j$ contributes $\min(p'_j,p''_j)$ to the matched
+fraction. The unmatched fraction is therefore the total variation
+distance between the two empirical type laws. The
+triangle inequality bounds its expectation by $u^{-32}$ per
+target. Discarding failures adds at most $u^{-32}$ in expectation
+for each real target. Thus $\E[H/m]\le 2\Delta u^{-32}$. This does not require
+independence across targets.
+
+For each test and each side, also consider the total variation
+distance of the empirical reply distribution from its original
+law. There are at most $L+2\le K$ symbols. The sum of these
+$2N$ distances has expectation at most $N u^{-32}$.
+Since $(2\Delta+N)u^{-32}<u^{-30}$, there is a choice
+with $H/m\le u^{-30}$ and every reply distance at most $u^{-30}$.
+Fix that choice. In particular, compressing the lists does not
+require the full joint distribution to have small support.
+
+\subsection{Completing all matchings}\label{sec:complete}
+
+Pair the unmatched left and right places arbitrarily within
+each target. For each such pair $(a,b)$ at $i$, reserve one
+retained edge $(x,z)$ at $i$. Require its endpoints to have
+distance greater than ten from every vertex missing any
+matching and from both endpoints of all previously reserved
+edges. Distances refer to the original union of retained edges, before
+any modification. Count missing vertices only at this stage.
+
+At most $2H$ vertices miss some target, and fewer than $2H$
+vertices are endpoints of previous reservations. There are thus
+at most $4H$ vertices to avoid at any step. A ball
+of radius ten has at most $u^{11}$ vertices since the maximum
+degree is $\Delta$. Each vertex in these balls excludes at most
+one edge at $i$. Thus $4Hu^{11}<m-H$, and the choices can be
+made greedily. Remove all reserved edges and, for each pair,
+insert the two edges $(a,z)$ and $(x,b)$ at $i$. Every matching
+is now perfect. Each inserted edge has a different reserved
+endpoint, and the other endpoint is a vertex missing some target before
+repair. These two vertex sets are disjoint, so inserted edges
+cannot coincide. The distance condition rules out coincidence
+with an original edge. The graph remains simple.
+
+\pa{Repairing the colors}
+Fix a real test $y$. Work first with the retained graph after
+deleting reserved edges and before inserting the new ones.
+Contract each remaining edge of the partial matching at target $y$
+in this graph. Both endpoints have
+the same old reply. Every other edge imposes inequality and
+the resulting graph has a proper coloring. There are no loops
+because the uncontracted graph is simple.
+
+For one repair write $x,z$ also for the two contracted vertices
+containing the reserved endpoints. They are distinct. Use their
+union of closed neighborhoods as the repair region. Each
+contracted vertex contains at most two original vertices joined
+by an edge if distinct. Every original vertex in the region is
+at distance at most three from a reserved endpoint. Reaching it
+uses at most one contracted edge at the center, one retained
+inequality edge and one contracted edge at the neighbor. Hence regions
+from different repairs are disjoint with no edge between them,
+and they contain no vertex missing any matching. In particular
+the colors of $a,b$ will stay fixed. Introduce two spare colors.
+
+\begin{itemize}
+\item If $i\ne y$, give $x,z$ different spare colors. All
+retained inequalities still hold. Both inserted edges have
+unequal colors since $a,b$ have old colors.
+\item If $i=y$, then $x,z$ are nonadjacent singletons, since
+their mutual edge was removed. Write $U$ for the old color of
+$b$ and $V$ for the old color of $a$. Among all neighbors of
+the two centers, move color $U$ to the first spare and, if
+$V\ne U$, color $V$ to the second spare. Each moved color class
+is independent. Now give $x$ color $U$ and $z$ color $V$.
+This preserves every inequality and gives equality on both
+inserted edges.
+\end{itemize}
+
+Undo the contractions. All $y$-edges now give equality, and all
+other edges give inequality. Repeat independently for each test.
+The only recolored vertices lie within distance three of a reserved
+endpoint, so each side changes on at most $2Hu^4$ vertices per test.
+
+\subsection{Sampling and communication}
+
+The dealer draws a uniform left index in $\{1,\ldots,m\}$ and uses its
+partner in the perfect matching for the desired target. Each
+side is uniform on the full cube of $k=\log m$ bits, and the
+dealer uses exactly $k$ fair bits. Since $m<2Ku^{64}$,
+\[
+ k<\log n+L+\log(L+1)+64\log u+1.
+\]
+The dealer sends $2k$ bits in total. If the public input is
+sent explicitly it costs at most $\ceil{\log N}$ bits per party.
+
+Number the spare colors $L+3,L+4$ and call the resulting positive
+integer reply $R$. Under a uniform key its law has total variation
+distance at most $u^{-30}+2Hu^4/m\le u^{-25}$ from the original
+first-hit law, for every test on either side. For integers $0\le s\le L$,
+\[
+               \Pr[R>s]\le e^{-cs/2}+u^{-25}.
+\]
+Couple the original first hit to a geometric time with success
+probability $|M_y|/(2n)$. On a miss by $L$, replacing that time by
+$L+1$ or $L+2$ increases it by at most one. The miss probability
+is at most $u^{-32}$, so the original mean is at most
+$2/c+u^{-32}$. Total variation controls the expectation
+of this bounded reply, giving
+\[
+       \E R\le 2/c+u^{-32}+(L+4)u^{-25}\le 4/c,
+\]
+using $u\ge6$ and $L\le 1+64(\ln u)/c$.
+Encode $R$ by prefixing its ordinary binary representation by
+$\lfloor\log R\rfloor$ zeros. This is prefix-free since the
+initial zeros determine the number of bits following the first one.
+The maximum length is at most $1+2\log(L+4)$ and Jensen's
+inequality bounds the mean by $1+2\log(4/c)$. The decoder
+compares the two strings. This proves Theorem~\ref{thm:forward}.
+
+\pa{Cost of the tables}
+The scheme can store the $\Delta$ partner permutations and the
+two tables of final colors, using $O(mN)$ entries of $O(\log m)$
+bits each. Generation takes one partner lookup after sampling.
+Each party makes one color lookup and encodes the result.
+The proof is nonuniform. One can find tables by finite search
+or sample lists and test the required bounds. With fixed $c$
+and $n$ polynomial in $N$, the tables are polynomial in $N$,
+which can be exponential in the address length. The result
+does not give the polynomial-in-address-length setup of the
+distance construction in Section~\ref{sec:distance}.
+
+\pa{First symbol}
+For every $y$, the probability of the one-bit reply $1$ on
+either side is at least $|M_y|/(2n)-u^{-25}$. This observation
+also suggests a weaker hypothesis for the reverse direction.
+There it suffices for a single symbol to have large mass. The
+remaining symbols can be arbitrarily numerous.
+
+\section{From one frequent reply to induced matchings}
+
+\begin{theorem}\label{thm:back}
+Let $M$ be the smaller key support size. Suppose that for at
+least $\rho N$ inputs, some reply of some party has probability
+at least $\eta$, where $0<\rho,\eta\le1$. Then there is a graph
+on $v=O(M/\eta^2)$ vertices per side with at least $\rho N/2$
+induced matchings of size at least $\eta v/4$.
+\end{theorem}
+
+\begin{proof}
+Take the smaller key on the left, with law $\mu$. Fix one
+frequent reply, and the party giving it, at each of the specified
+inputs. A supported pair determines its target by correctness.
+Select one matching of supported pairs per specified target
+on common vertex sets, allowing repeated key names. In the
+union of these chosen matchings, the edges at each target
+$i$ giving its specified reply form an induced matching.
+Indeed a cross edge would give the same two messages at $i$
+as an accepting edge, by using the common reply at one endpoint
+and keeping the other endpoint. That edge must also be at $i$,
+which the matching condition excludes for distinct edges.
+
+We adapt the sampling argument in Section~\ref{sec:graph} to the
+specified replies. Here we only need to keep a constant fraction
+of the input labels. Put $D=\ceil{16M/\eta^2}$ and give
+each left name $a$ exactly $\ceil{D\mu(a)}$ copies. Pad the
+right side by isolated vertices to match the resulting left
+size $v$, where $D\le v\le D+M\le 2D$.
+Choose $D$ independent right names from their common law, one
+per unpadded vertex. For each specified $i$, independently over
+the right vertices choose left partners under the true conditional
+law for $i$ given each right name. For this $i$ the sampled
+left names are independent with law $\mu$.
+
+Use the available copies injectively for each target, discarding
+excess occurrences of each name. Copies can be reused at another
+target. If $X_a$ counts appearances of $a$ at a fixed $i$, the
+expected total number discarded is at most
+\[
+ \tfrac12\sum_a \E |X_a-D\mu(a)|
+     \le \tfrac12\sqrt{MD}\le \eta D/8.
+\]
+The first inequality uses $\sum_a(X_a-D\mu(a))=0$.
+Before discarding, the specified reply appears at least
+$\eta D$ times in expectation, on whichever side was chosen.
+The expected number of its appearances lost by discarding is
+at most $\eta D/8$. For a lower tail bound we also account for
+sampling. The expected shortfall below $\eta D$ before discarding
+is at most $\sqrt D/2\le\eta D/8$ by the binomial variance.
+The expected shortfall after discarding is thus at most $\eta D/4$.
+With probability at least $1/2$, at least $\eta D/2$ such edges
+remain. By linearity there is an outcome with this many edges
+at each of at least $\rho N/2$ labels. Keep those classes and
+drop all other edges. Since $D\ge v/2$, each kept class has
+size at least $\eta v/4$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:equiv}]
+Theorem~\ref{thm:forward} gives $1\Rightarrow2$ since
+$\log n\le(\log N)/\delta$ and $c$ is fixed.
+For $2\Rightarrow3$, a mean length bounded by a constant $b$
+puts at least half the probability on strings of length at most
+$\ceil{2b}$. Some such string has constant probability.
+Theorem~\ref{thm:back} gives $3\Rightarrow1$ since $M$ is
+polynomial in $N$. The graph orders grow since each key support
+has at least $N+1$ elements by privacy and correctness.
+\end{proof}
+
+\pa{Comparison}
+For fixed $c$ and $N\ge n^{\Omega(1/\log\log n)}$, as in the
+classical construction~\cite{FLN,Rash}, the transfer gives
+$O(\log N\log\log(4N))$ bits per key. Theorem~\ref{thm:main}
+already attains this order with just three symbols. Conversely,
+a worst-case length of $O(\log\log(4N))$ bits already suffices
+for logarithmic keys. The additional requirement in
+Theorem~\ref{thm:equiv} is a constant mean at every input.
+
+\section{Conclusion and Open Questions}
+Three output symbols suffice for $O(w\log w)$-bit keys, while
+one-bit outputs require keys as long as the full truth table.
+At the other end of the tradeoff, $O(w/\log w)$-bit outputs
+suffice to reach the exact optimum of $w+1$ bits per key when
+$N=2^w-1$. Can one reach this optimum with $o(w/\log w)$-bit
+outputs? How slowly can the worst-case output length grow while
+retaining logarithmic keys?
+
+For constant expected output length, Theorem~\ref{thm:equiv}
+identifies the logarithmic-key problem with the existence of
+polynomially many induced matchings of linear size. Would such
+graphs also imply logarithmic keys for a fixed output alphabet?
+The construction in Section~\ref{sec:forward} uses a distinct
+reply for each of $O_c(\log N)$ positions, even though late
+positions are rare. Can its public tables be avoided when the
+original graph has efficient indexing algorithms?
+
+\clearpage
+\begingroup
+\small
+\begin{thebibliography}{FLNRRS02}
+\raggedright
+\setlength{\itemsep}{4pt}
+\bibitem[AMS13]{AMS}
+N. Alon, A. Moitra and B. Sudakov.
+\href{https://arxiv.org/abs/1111.0253}{Nearly complete graphs decomposable into large induced matchings and their applications}.
+\emph{J. Eur. Math. Soc.} 15, 1575--1596, 2013.
+\bibitem[AS20]{AS}
+N. Alon and A. Shraibman.
+\href{https://arxiv.org/abs/2001.00387}{Algorithmic number on the forehead protocols yielding dense \RS{} graphs and hypergraphs}.
+arXiv:2001.00387, 2020.
+\bibitem[Beh46]{Behrend}
+F. A. Behrend. On sets of integers which contain no three terms in
+arithmetical progression. \emph{Proc. Natl. Acad. Sci. USA} 32,
+331--332, 1946.
+\bibitem[BGI15]{BGI}
+E. Boyle, N. Gilboa and Y. Ishai.
+\href{https://doi.org/10.1007/978-3-662-46803-6_12}{Function secret sharing}.
+\emph{EUROCRYPT 2015}, Part II, 337--367, 2015.
+\bibitem[BGIS26]{BGIS}
+E. Boyle, N. Gilboa, Y. Ishai and P. Scholl.
+\href{https://arxiv.org/abs/2607.27696}{Distributed point functions and function secret sharing}.
+arXiv:2607.27696, 2026.
+\bibitem[Csi26]{Csi}
+L. Csirmaz.
+\href{https://arxiv.org/abs/2612.21228}{From \RS{} graphs to non-semialgebraicity of the entropy region}.
+arXiv:2612.21228, 2026.
+\bibitem[FLNRRS02]{FLN}
+E. Fischer, E. Lehman, I. Newman, S. Raskhodnikova, R. Rubinfeld and A. Samorodnitsky.
+\href{https://doi.org/10.1145/509907.509977}{Monotonicity testing over general poset domains}.
+\emph{STOC 2002}, 474--483, 2002.
+\bibitem[FHS17]{FHS}
+J. Fox, H. Huang and B. Sudakov.
+\href{https://doi.org/10.1112/blms.12005}{On graphs decomposable into induced matchings of linear sizes}.
+\emph{Bulletin of the London Mathematical Society} 49, 45--57, 2017.
+\bibitem[Gil52]{Gil}
+E. N. Gilbert.
+\href{https://doi.org/10.1002/j.1538-7305.1952.tb01393.x}{A comparison of signalling alphabets}.
+\emph{Bell System Technical Journal} 31, 504--522, 1952.
+\bibitem[GI14]{GI}
+N. Gilboa and Y. Ishai.
+\href{https://doi.org/10.1007/978-3-642-55220-5_35}{Distributed point functions and their applications}.
+\emph{EUROCRYPT 2014}, 640--658, 2014.
+\bibitem[Hoe63]{Hoeffding}
+W. Hoeffding. Probability inequalities for sums of bounded random
+variables. \emph{J. Amer. Statist. Assoc.} 58, 13--30, 1963.
+\bibitem[LZ20]{LZ}
+W. M. Li and L. F. Zhang.
+\href{https://doi.org/10.1109/ACCESS.2020.2971722}{Towards efficient information-theoretic function secret sharing}.
+\emph{IEEE Access} 8, 28512--28523, 2020.
+\bibitem[LZLL20]{Luo}
+J. Luo, L. F. Zhang, F. Lin and C. Lin.
+\href{https://doi.org/10.1109/ACCESS.2019.2963677}{Efficient threshold function secret sharing with information-theoretic security}.
+\emph{IEEE Access} 8, 6523--6532, 2020.
+\bibitem[Ras03]{Rash}
+S. Raskhodnikova.
+\href{https://cs-people.bu.edu/sofya/pubs/phd.pdf}{Property Testing: Theory and Applications}.
+Ph.D. thesis, MIT, 2003, Sections 4.3.2--4.3.4.
+\bibitem[RS60]{Reed}
+I. S. Reed and G. Solomon.
+\href{https://doi.org/10.1137/0108018}{Polynomial codes over certain finite fields}.
+\emph{Journal of the Society for Industrial and Applied Mathematics} 8, 300--304, 1960.
+\bibitem[RS78]{RS}
+I. Z. Ruzsa and E. Szemer\'edi.
+Triple systems with no six points carrying three triangles.
+\emph{Combinatorics, Vol.~II}, Colloquia Mathematica Societatis J\'anos Bolyai 18,
+939--945, 1978.
+\end{thebibliography}
+\endgroup
+\clearpage
+\appendix
+\small
+\section{Formal verification}\label{sec:lean}
+
+The formalization uses Lean 4.36.0 and Mathlib. The replay
+script and sources are available in the
+\href{https://github.com/guyz/papers/tree/main/2026/short-output-dpf/lean}{accompanying repository}.
+
+\subsection{The distance construction and general lower bounds}
+The names below are
+in the namespace \texttt{Point} unless otherwise indicated.
+
+\pa{Existence, privacy and correctness}
+For $N\ge2$, $r\ge2$ and $w=\ceil{\log(N+1)}$,
+\texttt{tradeoff} proves the existence of a key length $k$ with
+\[
+       kr\le 10{,}800{,}000\, w\,(r+1+\ceil{\log w})
+\]
+and a scheme \texttt{HasDPF} on \texttt{Option (Fin N)} with
+$2^r$ available output symbols. The constant is a loose common
+bound on both parameter cases. For any finite target type
+of size at most $2^w$ and $w\ge2$, \texttt{tritBound} proves
+$k\le900{,}000\,w(1+\ceil{\log w})$ with three output symbols.
+The formal model takes a uniform tape in $\{0,\ldots,2^k-1\}$
+as the first key and a target-dependent permutation of this
+tape as the second. It requires correct equality decoding on
+all inputs including the dummy. The theorem \texttt{hideBit}
+specializes to the hidden payload on real inputs.
+The theorem \texttt{identicalLaw} proves equality of sums
+against every natural-valued test for a permutation and the
+identity. Uniform finite sampling gives the privacy statement.
+
+\pa{Construction}
+\texttt{Code.greedy} proves the weighted counting and extension
+argument for $d\ge6$ and $3s\le dh$. The proof of \texttt{Code.outer}
+uses Mathlib's \texttt{Polynomial.injective\_ofFn},
+\texttt{Polynomial.ofFn\_natDegree\_lt} and
+\texttt{Polynomial.card\_le\_degree\_of\_subset\_roots}.
+With \texttt{GaloisField.card} and \texttt{Code.concatenate},
+\texttt{Code.code} proves the distance bound. Theorems
+\texttt{outerChoice}, \texttt{innerChoice}, \texttt{lengthBound}
+and \texttt{codeAt} supply the finite parameters.
+\texttt{Square.construct} proves Lemma~\ref{lem:distance}
+for nonnegative coordinates, which suffice here.
+\texttt{oneHotDist}, \texttt{trits} and \texttt{multi} specialize
+it to both alphabets. The Lean proof uses existence of finite
+embeddings and codes. Deterministic enumeration, representation
+of the field and running times are justified in the text.
+For the optional relabeling over a field, \texttt{Reader.preserves}
+checks equality decoding for a nonzero slope.
+\texttt{Reader.equalFibres} and \texttt{Reader.diffFibre}
+give the fiber counts by a bijection and unique existence.
+
+\pa{Lower bounds and graphs}
+\texttt{Lower.counting} and \texttt{Lower.binaryLower} prove
+parts~1 and~2 of Theorem~\ref{thm:lower}. The hypothesis
+\texttt{Lower.Law} gives nonnegative real masses with equal
+marginals across targets and positive mass for each key in its
+marginal support. Normalization is unnecessary.
+\texttt{Lower.OK} requires~\eqref{eq:correct}. The binary
+theorem proves the two support bounds via surjectivity.
+\texttt{Lower.tupleEq} checks~\eqref{eq:equality} for a tuple
+of supported pairs. \texttt{Lower.inducedLeft} and
+\texttt{Lower.inducedRight} exclude cross edges from local
+correctness and matching uniqueness.
+\texttt{Lower.perfectDecoder} proves the converse decoding
+identity given edge-disjoint bijections and induced classes.
+The sampling and concentration argument, the cyclic variant in
+Section~\ref{sec:antecedent} and the use of the \RS{} theorem have
+written proofs only.
+
+\subsection{Key length near the counting bound}
+The first group of results is in the namespace \texttt{Cyclic}
+in the file \texttt{Cyclic.lean}.
+The model uses $g$ blocks of $h$ digits each and the full alphabet
+$[Q]^{gh}$. The cyclic moduli are arbitrary positive integers.
+The size hypotheses for decoding are $h<D$ and $ghQ^2\le P$.
+
+\pa{Coordinate arithmetic}
+\texttt{missing} and \texttt{tag\_spec} give an unused interval
+from the finite pigeonhole principle.
+\texttt{away} and \texttt{unwrap} prove the integer identity in
+Lemma~\ref{lem:unwrap} using Mathlib's representative formulas
+\texttt{ZMod.val\_add\_of\_lt} and \texttt{ZMod.val\_sub}.
+\texttt{sq\_cast} and \texttt{bounded} handle the squared distance.
+\texttt{cell\_distance} specializes the score calculation to equal
+colors and proves that the distance vanishes modulo $P$.
+
+\pa{Graph, decoding and privacy}
+\texttt{induced} states that a cross edge forces the same word and
+the same left vertex. \texttt{correct} gives the two directions of
+the equality test. \texttt{perfect} gives the permutation. The lemma
+\texttt{private\_key} uses \texttt{Equiv.sum\_comp} to prove equality
+of the sums of every natural-valued test under this permutation and
+the identity. The theorem \texttt{sizes} counts the address, key and
+color spaces. The theorem \texttt{large} uses
+\texttt{Fintype.exists\_le\_card\_fiber\_of\_mul\_le\_card}
+to obtain an induced part of at least the average size for every
+matching.
+
+\pa{Scope}
+The formalization chooses an arbitrary unused interval. It does
+not require the cyclic tie rule. Exact balance for that rule, the
+choice of parameters, binary encodings and asymptotic costs have
+written proofs. A separate Python implementation tests the cyclic
+tie rule, including the sizes of all parts on small graphs.
+
+\pa{Common offset}
+In \texttt{Dense.lean}, \texttt{Dense.mean} gives a common offset
+from the individual sum bounds. \texttt{Dense.recover} proves
+injectivity given equal offsets. \texttt{Dense.offset\_cell} proves
+the cross-edge conclusion of Section~\ref{sec:offset} from the
+interval length bounds and $dq^2\le P$ for score modulus $P$.
+The averaging estimate, representation of the offset in the last
+digit, sampling and costs are proved in the text.
+
+\pa{Dense family}
+In namespace
+\texttt{Dense}, \texttt{small\_cast}, \texttt{no\_wrap} and
+\texttt{interval} recover integer equalities from modular ones
+when the intervals have positive lengths at most $m(b_i)$.
+\texttt{energy}, \texttt{count} and \texttt{induced} prove the
+squared-distance identity and the Hamming distance implication.
+\texttt{separate} applies Mathlib's
+\texttt{Matrix.eq\_zero\_of\_forall\_pow\_sum\_mul\_pow\_eq\_zero}
+to the coordinates of disagreement.
+\texttt{cell} combines these facts for the first $d$ coordinates,
+given injective coordinate and digit maps into a field, an upper
+bound $B$ on the norm difference, and equality of all three color
+components on those coordinates.
+The free tail, concentration, counting of eligible shifts, prime
+choice, encoding, complexity and asymptotics are proved in the text.
+
+\pa{Exact lower bound}
+\texttt{Dense.fiber\_bound} proves the bound with the size of
+any nonempty reply class in place of $\ceil{M/R}$.
+\texttt{Dense.tight} proves injectivity of the reply map in the
+saturated case in the form of a cardinality bound. The hypotheses
+are correctness at one query, uniqueness of the target for each
+supported pair, and the partner existence conditions deduced in the
+text from privacy. The largest-class estimate is a counting argument.
+
+\subsection{Expected reply length}
+The file \texttt{Slots.lean} contains the following results in
+namespace \texttt{Slots}.
+
+\pa{Decoding}
+\texttt{common} uses the induced and edge-disjoint hypotheses
+to identify a matching from two endpoint incidences on one edge.
+\texttt{readout} proves correctness for lists when the selected
+positions are hits, the target is selected on both sides for
+real pairs, and all jointly occupied positions are target edges.
+The dummy has no jointly occupied position.
+\texttt{replace} shows that equality of occupancy masks and
+preservation of the jointly occupied names preserve the original
+right entry at every common position.
+
+\pa{Completion}
+\texttt{proper} verifies proper coloring of every allowed
+retained inequality in Section~\ref{sec:complete}. The local roles
+are the two centers, their neighbors and the exterior.
+\texttt{inserted} checks the two new edges in both cases,
+assuming the unmatched colors are unchanged.
+\texttt{private\_marginal} uses Mathlib's \texttt{Equiv.sum\_comp}
+to show equality of natural-valued test sums under any bijection.
+
+\pa{Simultaneous repairs}
+In \texttt{Reroute.lean}, \texttt{Reroute.step} and
+\texttt{Reroute.separated} bound paths by the triangle inequality.
+\texttt{Reroute.simultaneous} uses \texttt{Slots.proper} and
+\texttt{Slots.inserted} to construct a single coloring preserving
+all retained inequalities and realizing both inserted comparisons
+per repair. It assumes a proper old coloring, the permitted local
+roles, exterior unmatched endpoints and representative distances
+of at most three from a corresponding reserved endpoint within each
+region, at most three across a retained inequality after contraction,
+and more than ten between distinct reservations.
+For disconnected graphs one may truncate all distances at eleven.
+The proof in the text supplies the hypotheses. It also establishes
+the coupling, empirical estimates, existence of the reservations,
+permutation property, length bounds and reverse sampling argument.
+\end{document}

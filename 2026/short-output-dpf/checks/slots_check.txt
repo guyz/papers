@@ -1,0 +1,5 @@
+List law L=4, 82944 equal-weight outcomes, both exact marginals, 161217 tests after all allowed substitutions.
+Sample size 128, L=6, 371 repairs, 4096 final keys per side, 49152 edge tests, all marginals uniform, prefix-free replies.
+Sample size 128, L=8, 460 repairs, 4096 final keys per side, 49152 edge tests, all marginals uniform, prefix-free replies.
+Sample size 128, L=10, 492 repairs, 4096 final keys per side, 49152 edge tests, all marginals uniform, prefix-free replies.
+All checks passed.

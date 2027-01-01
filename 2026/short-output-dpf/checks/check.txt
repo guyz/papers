@@ -1,0 +1,6 @@
+Exhaustive (2, 1, 1, 2, 4), 64 comparisons, 16 induced cells.
+Exhaustive (3, 2, 1, 3, 18), 118098 comparisons, 486 induced cells.
+Exhaustive (2, 1, 3, 2, 16), 65536 comparisons, 1024 induced cells.
+Exhaustive (2, 3, 1, 4, 16), 524288 comparisons, 512 induced cells.
+10000 random comparisons, 2930 with a cyclic boundary crossing, 5094 with equal tags.
+All checks passed.

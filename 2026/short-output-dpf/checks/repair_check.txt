@@ -1,0 +1,6 @@
+different 120
+negative 1016
+repairs 208
+same 64
+tests 1114112
+All simultaneous repairs passed.

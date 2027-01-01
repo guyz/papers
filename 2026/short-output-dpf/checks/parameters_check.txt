@@ -1,0 +1,4 @@
+Rounded block choices 7540
+Rounded offset choices 7540
+Dense choices with integral powers 25
+All integer parameter checks passed.
