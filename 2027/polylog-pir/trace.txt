@@ -1,0 +1,5 @@
+((1, 1, 4, 6), (2, 3, 3, 5)): 3136 lists, 3 interval pairs, 22 ones in 64 values
+((2, 2, 5), (1, 3, 4, 4, 6)): 1789 lists, 2 interval pairs, 25 ones in 64 values
+((2, 3, 5, 5), (2, 4, 5, 6)): 3301 lists, 1 interval pairs, 18 ones in 64 values
+((), (1, 2, 4, 4)): 7 lists, 1 interval pairs, 16 ones in 64 values
+((), ()): 1 lists, 1 interval pairs, 64 ones in 64 values

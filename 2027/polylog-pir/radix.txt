@@ -1,0 +1,9 @@
+(2,5)  length plus a 2.14908900 < shift 2.14971429  weights 0.405567 0.570051 0.636841 0.895123 1.000000
+(1,2)  length plus a 2.50734780 < shift 2.50800000  weights 0.618013 1.000000
+(3,5)  length plus a 2.82051780 < shift 2.82150000  weights 0.472332 0.551718 0.812312 0.856111 1.000000
+(2,3)  length plus a 3.00866660 < shift 3.00960000  weights 0.543670 0.839248 1.000000
+(3,4)  length plus a 3.22361290 < shift 3.22457143  weights 0.518748 0.787847 0.927441 1.000000
+(4,5)  length plus a 3.34259950 < shift 3.34400000  weights 0.508637 0.767348 0.898938 0.965869 1.000000
+(1,1)  length plus a 3.75959950 < shift 3.76200000  weights 1.000000
+Upper exponent on remaining count minus one -0.0010534445
+Upload and download exponents before o(1) 24.57186 6.52201

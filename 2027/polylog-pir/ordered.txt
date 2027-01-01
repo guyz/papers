@@ -1,0 +1,1 @@
+{'vectors': 128, 'nonzero_vectors': 128, 'nonzero_decodings': 8, 'prefix_states_with_intermediate_degree_mismatch': 165588, 'nonconstant_B_coordinates': 892, 'nonconstant_A_coordinates': 188}

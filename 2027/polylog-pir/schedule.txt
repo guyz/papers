@@ -1,0 +1,9 @@
+k=4  heavy exponent <= 0.863128611, count exponent <= 0.863233079
+k=3  heavy exponent <= 0.570649611, count exponent <= 0.570752079
+k=2  exponent on final s-1 <= -0.000048307
+weighted caps 1.554699358, 2.832699358. A, J, upload, download exponents before o(1):
+7.665620000 3.833020000 24.997300000 6.665610000
+original estimates, then three-chunk with m rounded to n^29:
+28.956525037919256 7.881341679306419 183.1005500758385 56.40036671722568
+passed 1024 two-shift packed-mask tests, including vanished exponents
+checked tensor monomials and gate-count sums for d=6,...,450

@@ -1,0 +1,1 @@
+{'mixed batches': 38410, 'repeated batch indices': 221069, 'terms': 240, 'layer sums': 289}

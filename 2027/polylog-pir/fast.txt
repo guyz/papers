@@ -1,0 +1,1 @@
+{'negative tail': 50, 'checked coefficients': 21057, 'batch': 3948, 'majority sizes': 11, 'untagged failures reproduced': 2, 'packed subsequences': 400}

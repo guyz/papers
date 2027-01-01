@@ -1,0 +1,9 @@
+Mask and coefficient identities {'local token': 103440, 'owner switch': 520, 'two-slot expansion': 1050}
+Ordered reductions over all incoming bit strings 15624
+Majority promise inputs 668 and tensor terms 2480
+Fused pairs and separated unit-step maps 210
+Four-block PIR target and record pairs 256 and databases 16
+Exact three-party toy key tuples 4096 and holder intersections through nine parties
+Elementary group maps with vanishing top coefficient 342
+Two-pass summands 7040 including nonzero Bob exits 854
+All finite checks passed.

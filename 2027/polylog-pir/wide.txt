@@ -1,0 +1,10 @@
+Limits: log2(IJ)/d=2.3219100159, log2(K²)/log2(IJ)=0.1705492449
+d=100, log2(IJ)=226, log2(K²)=14, ratio=0.06194690
+d=1000, log2(IJ)=2314, log2(K²)=362, ratio=0.15643907
+d=10000, log2(IJ)=23210, log2(K²)=3916, ratio=0.16872038
+d=50000, log2(IJ)=116085, log2(K²)=19750, ratio=0.17013395
+d=100000, log2(IJ)=232180, log2(K²)=39546, ratio=0.17032475
+Checked 758352 cyclic address visits, 120 space choices and both communication margins
+Base: 11 good supports, 15 sets covered, 83 active rows
+Verified 3072 packed outputs from three reads of one encoded input
+Passed all 36 rotated contractions of the (32,32,4) trilinear form

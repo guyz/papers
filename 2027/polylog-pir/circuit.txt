@@ -1,0 +1,11 @@
+modes, weights, dense dimensions 3 1 1 (2, 4, 2)
+modes, weights, dense dimensions 4 2 1 (4, 16, 2)
+modes, weights, dense dimensions 5 1 2 (2, 8, 4)
+modes, weights, dense dimensions 5 3 1 (8, 32, 2)
+modes, weights, dense dimensions 6 2 2 (4, 16, 4)
+modes, weights, dense dimensions 6 4 1 (16, 128, 2)
+modes, weights, dense dimensions 7 3 2 (8, 64, 4)
+modes, weights, dense dimensions 7 5 1 (32, 256, 2)
+modes, weights, dense dimensions 7 6 0 (64, 256, 1)
+Scalar output comparisons across all three orientations 1873152
+Tail and width bounds passed

@@ -1,0 +1,3 @@
+Grid points per case 165
+Nonzero resulting record masks 12 of 20
+Direct versus encoded database answers 5120

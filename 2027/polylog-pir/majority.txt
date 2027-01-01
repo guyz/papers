@@ -1,0 +1,14 @@
+q, d, Φ terms 1 0 1
+Counter({'tensor checks': 20, 'visited maps': 20, 'nonzero tensor checks': 14})
+q, d, Φ terms 2 4 1
+Counter({'visited maps': 50, 'tensor checks': 35, 'nonzero tensor checks': 20})
+q, d, Φ terms 3 4 21
+Counter({'visited maps': 490, 'tensor checks': 55, 'nonzero tensor checks': 28})
+q, d, Φ terms 4 3 15
+Counter({'visited maps': 890, 'tensor checks': 75, 'nonzero tensor checks': 38})
+q, d, Φ terms 5 3 279
+Counter({'visited maps': 1385, 'tensor checks': 90, 'nonzero tensor checks': 43})
+q, d, Φ terms 6 2 125
+Counter({'visited maps': 1825, 'tensor checks': 110, 'nonzero tensor checks': 50})
+q, d, Φ terms 7 2 779
+Counter({'visited maps': 2075, 'tensor checks': 120, 'nonzero tensor checks': 54})

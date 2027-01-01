@@ -1,0 +1,3526 @@
+% Compile with Tectonic or twice with pdfLaTeX.
+\documentclass[11pt,letterpaper]{article}
+\usepackage[letterpaper,margin=1in,top=.92in,bottom=.98in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,amsthm,microtype}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Polylogarithmic Multi-Server PIR with and without Preprocessing},pdfauthor={Guy Zyskind}}
+\IfFileExists{lmmi5.pfb}{}{\DeclareMathSizes{10}{10}{7}{6}}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}[theorem]{Proposition}
+\newcommand{\F}{\mathbb F_2}
+\newcommand{\ceil}[1]{\lceil #1\rceil}
+\newcommand{\floor}[1]{\lfloor #1\rfloor}
+\newcommand{\pa}[1]{\par\medskip\noindent\textbf{#1.}\enspace}
+\newcommand{\ev}{\operatorname{ev}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\polylog}{\operatorname{polylog}}
+\newcommand{\M}{\mathcal M}
+\newcommand{\A}{\mathcal A}
+\setlength{\emergencystretch}{2em}
+\clubpenalty=9000
+\widowpenalty=9000
+\raggedbottom
+\numberwithin{equation}{section}
+\title{\bfseries\fontsize{17}{20}\selectfont Polylogarithmic Multi-Server PIR\\[2pt]with and without Preprocessing}
+\author{Guy Zyskind\\[-1pt]\normalsize University of Miami\\[-1pt]
+\normalsize\href{mailto:guyzyskind@miami.edu}{\texttt{guyzyskind@miami.edu}}}
+\date{}
+\begin{document}
+\pagenumbering{roman}
+\maketitle
+\thispagestyle{plain}
+\begingroup
+\renewenvironment{abstract}{\begin{center}\bfseries Abstract\end{center}
+  \begin{list}{}{\setlength{\leftmargin}{1.1em}\setlength{\rightmargin}{1.1em}
+                 \setlength{\listparindent}{1.1em}\setlength{\parsep}{0pt}}
+  \item\relax}{\end{list}}
+
+\begin{abstract}
+Can private information retrieval with polylogarithmic communication
+be answered in the time of a scan? For every fixed $p\ge2$ we give
+a one-round protocol for $N$ database bits with perfect correctness
+and perfect privacy against any $p-1$ servers. Upload, download,
+randomness and client time are polynomial in $\log N$.
+
+Without preprocessing, each server reads the database once in
+order. It answers up to $N^\nu$ independent requests together in
+$O(N)$ operations on words of $\Theta(\log N)$ bits, for some
+constant $\nu>0$. A linear encoding of $O(N)$ bits reduces this
+to $O(N/\log N)$ word operations. For the two scans auxiliary space is $O(N^\tau)$
+bits for any prescribed fixed $\tau>0$. With polynomial storage
+and preprocessing a server answers the same query in $O(N^\epsilon)$ online
+time for any prescribed fixed $\epsilon>0$, including nonadaptive
+probe address generation. All three implementations return the
+same binary linear answer per request.
+
+A second protocol evaluates a unit answer in
+$2^{O(\log N/\log\log N)}$ bit operations. For the same query it
+uses $O(N/\log\log N)$ word operations on the packed, unprocessed
+database with $N^{o(1)}$ temporary bits. With two servers it sends
+$O(\log^{24.572} N)$ bits and receives $O(\log^{6.523} N)$ bits in total.
+
+A third protocol answers up to $N^{1/18}$ independent two-server
+requests in $O(N/\log N)$ word operations in one sequential read
+of a linear-size encoding. The encoding takes $O(N)$ word
+operations to prepare. This protocol has larger communication
+exponents.
+
+We combine Bogner's polynomial masks with ordered products.
+We separate two intervals of address bits by tracking where the
+algorithm reads them, then sum contributions by rectangular
+matrix multiplication. A binary circuit based on Lee's weight
+restrictions gives the word bounds. We also obtain perfectly
+private XOR distributed point functions with polylogarithmic
+keys under the $Q^2$ condition.
+
+\end{abstract}
+\endgroup
+
+\clearpage
+\section*{Statement on AI Use}
+\pdfbookmark[1]{Statement on AI Use}{ai}
+The author proposed combining Bogner's masks with his earlier
+PIR constructions to obtain polylogarithmic communication and
+nearly linear server time without preprocessing. He asked how
+the method would affect distributed point functions, requested
+independent checks of the scan argument and directed the search
+for smaller communication exponents.
+
+OpenAI's Codex developed the coefficient test, the ordered
+computations and the binary circuit, derived the staged coefficient shifts
+and wrote the proofs and finite checks. Independent Codex sessions
+identified a decoding ambiguity when a deferred server is skipped
+and checked the revised labels, interval arguments and cost bounds.
+Codex used Lean to verify the identities in Appendix~\ref{app:lean}.
+
+\clearpage
+\pagenumbering{arabic}
+\section{Introduction}
+
+A client wants one bit of an $N$-bit database replicated at $p$
+servers. Can the client send and receive only polylogarithmically
+many bits while each server answers in a single scan? Can the same
+queries be answered faster if the servers prepare an encoding of
+the database? We answer both questions for every fixed $p\ge2$.
+Throughout, retrieval is exact for every random tape. Any $p-1$
+servers see a joint query distribution independent of the target.
+The servers receive their queries simultaneously and do not
+communicate with one another.
+
+Write $n=\max(4,\ceil{\log N})$ and take logarithms to base two.
+Bogner~\cite[Theorem~1]{B} gives two-server communication
+$O(n^6\log^4 n)$ and leaves local computation unbounded.
+Zyskind~\cite[Theorem~1.1 and Appendix~A]{Z} achieves
+$2^{O_{p,\epsilon}((\log n)^2)}$ communication with
+$O_{p,\epsilon}(N^{1+\epsilon})$ server time for each fixed
+$\epsilon>0$, and a single nearly linear bound for two servers.
+With polynomial preprocessing, Zyskind~\cite[Theorem~1.1]{D}
+achieves $O_{p,\epsilon}(N^\epsilon)$ online time with communication
+and client time $2^{O_{p,\epsilon}((\log n)^2)}$.
+The separate two-server construction of~\cite[Theorem~1.2]{D}
+uses a query independent of $\epsilon$ and quantifies the storage
+exponent as $\epsilon$ decreases. Here the query can depend on
+$\epsilon$. For each fixed choice of parameters we reduce the
+communication bound of~\cite{Z,D} to a polynomial in $n$. Bogner's two-server communication exponent
+remains smaller.
+
+Related results optimize different aspects of retrieval.
+Li~\cite[Theorem~1.3]{Li} achieves $N^{o(1)}$ unit-answer time
+for every fixed $p\ge3$ with $2^{O_p((\log n)^2)}$ communication.
+Liu~\cite{Liu} obtains $O_{p,\epsilon}(n)$ upload with
+$O_{p,\epsilon}(N^\epsilon)$ download. Jo~\cite{Jo} obtains
+$O_\epsilon(N^\epsilon)$ work with linear storage, with a number
+of servers depending on $\epsilon$ and privacy against one server.
+
+\begin{theorem}\label{thm:fast}
+Fix $p\ge2$, $0<\epsilon,\tau\le1$. There is a one-round protocol
+in the above model with total upload, total download, client time
+and randomness each $n^{O_{p,\epsilon,\tau}(1)}$. Each server can
+compute the same reply from any of the following representations.
+\begin{enumerate}
+\item On the original database, the server uses one sequential
+read, $O(N)$ operations on $\Theta(\log N)$-bit words and
+$O(N^\tau)$ auxiliary bits. There is also an implementation
+using $N\,n^{O(1)}$ bit operations.
+\item With $O(N)$ bits of binary linear storage and $O(N)$ word
+operations for preprocessing, the server uses $O(N/\log N)$ word
+operations and $O(N^\tau)$ auxiliary bits.
+\item With deterministic polynomial preprocessing, each server
+holds the same $N^{O(1)}$-bit binary linear encoding. Online time
+is $O(N^\epsilon)$, including address generation, with nonadaptive
+bit probes and a fixed XOR circuit on the probed bits.
+\end{enumerate}
+In the first two cases the word and auxiliary space bounds apply
+to an entire batch of up to $\floor{N^\nu}$ independent requests,
+for a constant $\nu>0$. Communication and client bounds are per
+request. Constants and polynomial degrees may depend on $p,\epsilon,\tau$.
+The third implementation assumes random access to the encoded
+bits with $O_{p,\epsilon,\tau}(n)$-bit addresses.
+\end{theorem}
+
+The polynomial-storage implementation is proved in Section~\ref{sec:fast}.
+Sections~\ref{sec:bulk} and~\ref{sec:linear} specify the same
+parameters more restrictively and prove the scan bounds.
+Theorem~\ref{thm:requests} gives the linear-storage and batch bounds.
+The linear word count is measured against the number of database
+bits. Reading a densely packed representation alone can take
+$O(N/\log N)$ word operations. The constants in these implementations
+are large, particularly the exponent of the storage bound.
+
+\pa{A common answer function}
+For every query $q_i$ and record address $z$ define a binary vector
+$A_i(q_i,z)$. Server $i$ returns $\sum_z x_z A_i(q_i,z)$ for database
+$x$. The client computes vectors $c_i$ from its target and coins.
+For every $\alpha,z$ and every choice of coins we will have
+\begin{equation}\label{eq:goal}
+          [z=\alpha]=\sum_{i=1}^p\langle c_i,A_i(q_i,z)\rangle.
+\end{equation}
+We call $A_i$ the unit answer at $z$. All three algorithms compute the same linear combination of unit answers.
+
+\pa{Proof idea}
+Share a unit vector for each block of the target. Expanding the
+product of the corresponding equality tests gives a sum of products
+of local bits. Two-server identities turn each product into a sum
+of local words with client weights. The difficulty is to avoid
+listing all the terms. We first keep the incoming positions in order,
+then pack the remaining sparse lists. A majority polynomial handles
+many pairs of incoming factors at once. Almost all of its choices
+are forced. A Laurent polynomial identity lets us test the
+coefficient shifts of all the masks in one pass by a single sum.
+
+After interpolation, summing local choices becomes evaluation on
+trees. The result is a short list of products whose factors each
+depend on a bounded set of record blocks. Preprocessing tabulates
+the database inner product with all possible such products.
+Without preprocessing we exploit a second property. Ordered
+reductions allow only a few pairs of intervals to occur together
+in a factor. This gives a choice of row and column bits that
+separates the product. We use fast rectangular multiplication to
+sum the products across many records. A special circuit and a
+parallel evaluation on disjoint pieces of the database give the
+linear word count.
+
+\pa{Single records and explicit communication}
+When only one address is needed, batching across records cannot
+supply a speedup. We give a second protocol for this purpose.
+It uses different parameters and a computation that generates a
+single term in order and merges all paths with the same state.
+
+\begin{theorem}\label{thm:pir}
+For each fixed $p\ge2$ there is a binary PIR protocol satisfying
+\eqref{eq:goal} with total upload, total download, randomness and
+client time each $n^{O_p(1)}$. A single unit answer takes
+$2^{O_p(n/\log n)}$ bit operations.
+\end{theorem}
+
+Appendices~\ref{sec:early}--\ref{sec:assembly} prove this bound.
+We can also evaluate many addresses at once for this protocol.
+The key is to group paths by the order in which they read
+intervals of the address. Once the states at changes of interval
+are fixed, the path sum separates across two intervals. Restricting
+some initial reductions to low address bits lets us keep adjacent
+database bits in one word.
+
+Theorem~\ref{thm:packed} in Appendix~\ref{sec:orderedscan}
+gives a single sequential read of the packed database using
+$O_p(N/\log n)$ word operations and $2^{O_p(n/\log n)}$
+auxiliary bits. For two servers the simultaneous bounds are
+$O(n^{24.572})$ upload and $O(n^{6.523})$ download. There is a separate
+$O(n^{37})$, $O(n^6)$ choice. These exponents concern the second
+protocol. Theorem~\ref{thm:fast} uses neither these exponents
+nor the small-gap result imported in Appendix~\ref{sec:early}.
+
+Section~\ref{sec:dpf} gives applications to distributed point
+functions. Theorem~\ref{thm:wide} gives a further two-server
+variant with an explicit tradeoff between batch size and space.
+With $O(N^{2/3})$ auxiliary bits it returns $N^{1/18}$ independent
+answers per server in $O(N)$ word operations on the original database
+with random access, or $O(N/n)$ in one sequential scan after
+linear-size encoding. Its circuit also evaluates the XOR of many
+weighted points. The exponents of the communication bounds for this
+variant are larger. None of the explicit bounds implies a practical
+saving at current database sizes.
+
+\section{From a record to a product}\label{sec:setup}
+
+All arithmetic on bits is over $\F$, with addition given by XOR.
+Let $b$ be the block size and $t=\ceil{n/b}$. The main construction
+uses a sufficiently large constant $b=b_0$. For the single-point
+protocol we start with $b=\floor{\log n}$ and later vary the constant. Put $B=\ceil{\log n}$.
+We use $B$ only as a size parameter, distinct from the subscripted
+mask arrays below. Split each padded address
+into $t$ blocks of $b$ bits. For each block $r$ the client gives
+the $p$ servers shares sampled uniformly over $\F$ subject to having sum
+equal to the $2^b$-bit unit vector at $\alpha_r$. Use independent
+coins across blocks.
+Denote these shares
+by $a_{i,r}$. Then
+\begin{equation}\label{eq:block}
+ [z=\alpha]=\prod_{r=1}^t\sum_{i=1}^p a_{i,r}(z_r)
+  =\sum_{\sigma\in[p]^t}\prod_{i=1}^p
+                 \prod_{r:\sigma(r)=i} a_{i,r}(z_r).
+\end{equation}
+The client sends $pt2^b$ bits at this step. The $p^t$ choices of
+$\sigma$ are public indices in expansions and are never transmitted.
+Within a server, list its positions in increasing block order.
+
+Fix $z,\sigma$. A \emph{word} is a list of names of local bits, valued
+by multiplying the bits. Positions are distinct even when their names
+coincide. The initial owner is server 1 and its word is its factor
+in~\eqref{eq:block}. Visit servers $2,\ldots,p$ in order. In the main protocol a visit
+may defer a short subsequence for insertion later. The single-point
+protocol finishes each insertion before visiting the next server.
+We describe a single insertion with old owner Alice and incoming
+server Bob. The input is an Alice word of length at most $D$, polynomial
+in $n$, times a Bob word of length at most $t$ drawn from a fixed local
+dictionary, initially his original shares. We produce a sum of terms. Each term consists of one client
+coefficient from a polynomial list and one new word for Alice or Bob.
+Its owner becomes the old owner for the next insertion.
+
+All names selected in a term depend only on the record, public
+indices and choices in the expansion. They never depend on values of the shares.
+The client can therefore prepare one query for every possible pair
+of owners at every insertion, independently of $z,\sigma$ and the
+choices of terms. We will use the same privacy argument each time. Conditional on
+the preceding local histories, a fresh uniform mask on a binary
+linear space is translated by a function of the two histories.
+The translation belongs to the space. A coalition seeing one endpoint
+therefore sees a uniform element, even given all preceding histories.
+If it sees both endpoints it already knows the translation. Induction
+from the original additive shares proves joint privacy.
+
+
+\section{One fixed collection of masks}\label{sec:masks}
+
+Let $y=(y_i)_{0\le i<m}$ list the old owner's available bits at
+entry, and let $a=(a_i)_{0\le i<u}$ list the incoming server's
+local input bits. Both lists are known to the client. Set
+\[
+             U(Z)=\sum_{i<m}y_i Z^i,\qquad
+             W(T)=\sum_{i<u}a_i T^i.
+\]
+Choose a polynomial bound $L$ on the number of used mask bits along
+a path in this insertion and on all word lengths before a terminal
+output. Sections~\ref{sec:batch} and~\ref{sec:sizes} specify it without using the size
+of the mask collection. Let $M$ be a power of two strictly above $mL$ (the least
+one unless specified otherwise) and $Q$ the least power of two strictly above $uL$.
+Set $E_*=(1+Q)L$. Alice's available slot names during the insertion
+are
+\[
+   g_{e,i}=[Z^i]U^e,\quad 1\le e\le M,\quad 0\le i\le me .
+\]
+Bob's row names $\rho=(f,j)$ stand for
+$w_\rho=[T^j]W^f$ with $1\le f\le E_*$ and $0\le j\le uf$.
+Both lists include the original bits. Exponent zero always means
+the constant polynomial one. Out-of-range coefficients vanish.
+
+\subsection{A space from which the client can sample}
+
+We adapt Bogner's polynomial masks~\cite[Sections~2--3]{B}.
+An array has polynomial entries $P_r$ of degree at most $mr$ for
+$0\le r\le M^2$ and $R_{r,k}$ of degree at most $m$ for
+$0\le r<M^2,\ 0\le k\le mr$. Use the binary linear space given by
+\begin{equation}\label{eq:space}
+  P_0=0,\qquad \sum_{k=0}^{mr}Z^kR_{r,k}=P_{r+1},\qquad
+  P_{eM}(Z)=P_e(Z^M)\quad(1\le e\le M).
+\end{equation}
+Define $V_y$ by $P_r=U^r$ and $R_{r,k}=U[Z^k]U^r$.
+The sum $V_y+V_0$ belongs to the space by the Frobenius identity.
+Here $V_0$ refers to the zero vector and has only $P_0=1$.
+The description by linear equations suffices for uniform sampling
+by binary elimination in polynomial time.
+
+For each $\rho$, independently sample a uniform $B_\rho$ in this space.
+Give Alice $B_\rho$ and give Bob $B_\rho+w_\rho(V_y+V_0)$.
+Bob adds $w_\rho V_0$ locally to obtain $C_\rho=B_\rho+w_\rho V_y$.
+For a slot $\lambda=(e,i)$ write $B_{\rho,\lambda}=[Z^i]P_e(B_\rho)$
+and use analogous notation for $C$. Thus
+\begin{equation}\label{eq:shift}
+             C_{\rho,\lambda}=B_{\rho,\lambda}+w_\rho g_\lambda .
+\end{equation}
+The relations below hold for every array in~\eqref{eq:space}.
+They do not require independent coordinates within a row.
+
+\subsection{Turning a used mask bit into at most two slots}
+
+For every $\rho,r,k$ define two representations of a polynomial,
+\begin{align*}
+ S_{\rho,r,k}(Z)&=R_{r,k}(B_\rho)+U(Z)[Z^k]P_r(B_\rho),\\
+ \widehat S_{\rho,r,k}(Z,X)&=R_{r,k}(C_\rho)+X[Z^k]P_r(C_\rho).
+\end{align*}
+Substitution of $X=U(Z)$ cancels the two added terms, so
+$\widehat S(Z,U)=S(Z)$. Alice can compute the first representation
+and Bob can compute the second.
+
+During an insertion a term has the form
+\begin{equation}\label{eq:term}
+             G\,P\,[Z^c]H(Z),\qquad 0\le c<M.
+\end{equation}
+Here $G$ is a word of Alice slots, $P$ is a product of incoming
+factors, and $H$ is a product of the $S$ polynomials already selected.
+Initially $H=1,c=0$. Its degree is at most $mL<M$. Reductions
+on $G P$ may temporarily introduce raw mask bits $B_{\rho,\lambda}$.
+
+\begin{lemma}\label{lem:absorb}
+A raw mask bit in~\eqref{eq:term} can be removed at a cost of at
+most two new Alice slots, one additional factor in $H$, and a new
+coefficient index. There are polynomially many choices for this
+replacement, whose sum equals the original term.
+\end{lemma}
+\begin{proof}
+For $\lambda=(e,i)$, telescoping and~\eqref{eq:space} give
+\begin{equation}\label{eq:tel}
+   \sum_{r=0}^{eM-1}\sum_{k=0}^{mr}U^{eM-1-r} Z^k S_{\rho,r,k}
+      =P_{eM}(B_\rho)=P_e(B_\rho)(Z^M).
+\end{equation}
+Indeed the inner sum without the leading power of $U$ is
+$P_{r+1}(B_\rho)+UP_r(B_\rho)$. Multiply by $H$ and take the
+coefficient of $Z^{Mi+c}$. The right side gives precisely
+$B_{\rho,\lambda}[Z^c]H$ since $\deg H<M$.
+
+Write $eM-1-r=v+Mw$ with $0\le v,w<M$. In characteristic two
+$U^{v+Mw}=U^v(Z)U^w(Z^M)$. For each $r,k$, choose coefficients
+$j,l$ of these two powers, emit $g_{v,j},g_{w,l}$ and set
+\[
+        H'=H S_{\rho,r,k},\qquad c'=Mi+c-k-j-Ml .
+\]
+Omit exponent-zero factors with index zero. Discard only public
+structural zeros, such as indices outside a degree bound, throughout
+the expansion. In particular, a slot stays in the stream even if it
+evaluates to zero on the actual query. Keep only $0\le c'<M$,
+since $\deg H'<M$ by the path bound. This is exactly the coefficient
+expansion of the left side. Apply it one raw bit at a time.
+\end{proof}
+
+The two powers are extracted immediately. Only the $S$ factors count
+toward the degree of $H$. This distinction keeps the required $M$
+polynomial as the operation is repeated.
+
+\subsection{Finishing on either side}\label{sec:end}
+
+Perform these terminal tests in the stated order before each reduction.
+If the old word is empty, Bob takes the whole incoming product as
+his local expression $I$ below. This includes the case where both
+words are empty, when $I=1$. Otherwise, if at most one incoming
+factor remains, of the form $[T^j]W^f$
+with $f\le L$, Alice outputs $G[Z^c]H$ in the coordinate with that
+client weight. Use $(f,j)=(0,0)$ when no factor remains.
+When neither condition applies, perform the prescribed reduction.
+Whenever Bob has a local expression $I$ times
+$[Z^c]H$, use
+\begin{equation}\label{eq:finish}
+ I[Z^c]H=\sum_{j=0}^L\sum_{v=0}^{mj}
+          \big([Z^v]U^j\big)\, I[Z^{c-v}X^j]\widehat H .
+\end{equation}
+Here $\widehat H$ replaces each $S$ by $\widehat S$. Bob contributes
+the second factor on the right to coordinate $(j,v)$. The client
+knows the first factor. Each coefficient of $S$ is a sum of a local
+bit and a product of two local bits. Each coefficient of $\widehat S$
+is local to Bob. Hence extracting coefficients by choosing one term
+per factor yields local words, with the client index kept separately.
+In particular $c$ need never be sent to the client.
+
+
+
+\section{Reducing pairs of indexed factors}\label{sec:late}
+
+Write $s$ for the incoming length. Maintain Bob's factors as
+$[T^j]W^f$ with $1\le f\le L$ and $0\le j\le uf$.
+Initially $f=1$. At every pass first use the terminal tests of
+Section~\ref{sec:end}. If neither applies put $q=\floor{s/2}$
+and pair consecutive positions in list order. Carry a possible
+unpaired last factor $F_0$ unchanged, setting $F_0=1$ if absent.
+A pair is a single coefficient
+\begin{equation}\label{eq:fuse}
+ ([T^j]W^f)([T^{j'}]W^{f'})=[T^{j+Qj'}]W^{f+Q f'}.
+\end{equation}
+The low polynomial has degree below $Q$ and $W^{Q}(T)=W(T^Q)$.
+The fused exponent is at most $E_*$. Whenever a correction returns
+exponent zero, drop its factor if the coefficient index is zero
+and discard the term otherwise. Concatenate the surviving lists
+in group order, then append the unpaired factor if present.
+
+\subsection{Two linear maps for a pair}\label{sec:maps}
+
+For pair value $A=[T^b]W^E$ and an old word of $d$ slots,
+define linear functionals $I,D$ on Boolean functions of $d$
+formal bits by specifying their values on squarefree monomials.
+Write $\ev_g$ for evaluation at the actual word. We require
+\[
+           I(1)=A,\qquad D=I+A\,\ev_g .
+\]
+The goal is that $I$ be computable on Bob's side, and that each
+summand of $D$ cost at most one new incoming coefficient of exponent
+at most $L$. The following unit-step expansion trades a larger
+collection of rows for short counters.
+
+For a selected old slot $\lambda$, use $X_{\lambda,0}=g_\lambda$,
+$Y_{\lambda,0}=0$. For $1\le r\le E_*$ set
+\[
+ X_{\lambda,r}=\sum_{j=0}^{ur} B_{(r,j),\lambda}T^j,\qquad
+ Y_{\lambda,r}=\sum_{j=0}^{ur} C_{(r,j),\lambda}T^j .
+\]
+These polynomials are in $T$. For all $r\ge0$ in range,
+$Y_{\lambda,r}=X_{\lambda,r}+W^r g_\lambda$. Consequently
+\begin{align}
+ K_{\lambda,r}&=WY_{\lambda,r-1}+Y_{\lambda,r}
+               =WX_{\lambda,r-1}+X_{\lambda,r} \quad(r\ge1),\label{eq:k}\\
+ W^e g_\lambda&=\sum_{r=1}^e K_{\lambda,r}W^{e-r}
+                     +X_{\lambda,e}\qquad(0\le e\le E_*).\label{eq:walk}
+\end{align}
+The second identity telescopes, including the case $e=0$.
+
+Start with $e=E$ and read the selected slots of the monomial in
+order. At a slot, a continuing summand of~\eqref{eq:walk} chooses
+$r\in[1,e]$, emits $K_{\lambda,r}$ and decreases $e$ by $r$.
+A stopping summand emits $X_{\lambda,e}$ and leaves all later
+selected slots unchanged. Apply $[T^b]$ to the expansion. Define
+$I$ by all paths that reach the end without stopping, including
+the leftover $W^e$. Use the $Y$ expression in~\eqref{eq:k} on
+these paths. For the empty monomial this gives $A$.
+
+The other paths give $D$. Use the $X$ expression on the continuing
+prefix. For each prefix slot select $X_{\lambda,r}$ or
+$WX_{\lambda,r-1}$. Collect the explicit $W$ factors by counting
+the second choices, say $a$ of them. Choose coefficients from all
+$X$ factors, including the stopping factor $X_{\lambda,e}$, and
+subtract their degrees from the target $b$, leaving $b'$.
+The only incoming factor is $[T^{b'}]W^a$, with $a\le d$.
+An $X_{\lambda,0}$ emits the old slot $g_\lambda$ at degree zero.
+Every selected slot yields at most one raw mask bit or one old slot
+before Lemma~\ref{lem:absorb}. A negative or out-of-range target
+contributes zero.
+
+Both maps read the indicated subsequence only once. For $I$,
+each explicit $W$ can be expanded as a single selected coefficient,
+as can each $Y$. At the end use the remaining coefficient of $W^e$.
+For $D$ the stopping choice is required exactly once. The counters
+for exponent, coefficient, number of explicit powers and stopping
+status take $O(\log n)$ bits. The interleaving of $q$ such operations
+is essential to the next step.
+
+\subsection{Moving enough pairs at once}
+
+For clarity we give the majority argument of
+Bogner~\cite[Section~5]{B} for formal words with repeated slot names.
+There is a multilinear polynomial $\Phi$ on $q$ words of length $d$
+which gives $\prod_i g_i$ whenever strictly more than half the words
+equal $g$. Its expansion can be generated by reading the $d$ slots
+in order. Each monomial uses at most $d+q-1$ occurrences in total.
+
+Indeed, on the first bits of the surviving words expand strict
+majority in the following basis. For a subset of the surviving
+indices, pair consecutive elements of the subset in increasing order
+and leave a possible last singleton. The basis element is the product
+of $z_i(1+z_j)$ over pairs and $z_i$ over a singleton. Its top
+monomial is the subset itself and every other monomial is a proper
+subset. For each chosen basis element discard all paired words for
+the remaining slots, then recurse on the survivors. Return zero
+with no survivors and one with a nonempty set at the end. A nonzero
+basis element certifies disagreement in every discarded pair.
+The strict majority therefore persists, proving correctness by
+induction. On a surviving branch at most $q-1$ words are discarded
+and at most one singleton is used per slot. Expanding the pair
+factors proves the occurrence bound. Tables of basis coefficients
+for up to $q$ surviving words can be built by binary elimination
+in $2^{O(q)}$ time. Along a path the survivor mask, the current subset
+and the choices in its pair factors take $O(q)$ bits.
+
+Give pair $j$ the functionals $I_j,D_j$ of Section~\ref{sec:maps}
+and value $A_j$. Then
+\begin{align}
+  G\prod_{j=1}^q A_j
+  ={}&\left(\bigotimes_{j=1}^q I_j\right)\Phi \nonumber\\
+   &+\sum_{\substack{J\subseteq[q]\\2|J|\ge q}}
+       \left(\bigotimes_{j\in J}D_j\ \otimes\
+       \bigotimes_{j\notin J} A_j\ev_g\right)\Phi .
+          \label{eq:major}
+\end{align}
+To see this expand $\bigotimes I_j$ using $I_j=D_j+A_j\ev_g$.
+The empty subset gives the left side. When $0<2|J|<q$, fixing
+the other words to $g$ makes $\Phi$ constant in the remaining
+words. These terms vanish since $D_j(1)=0$. The equality uses
+characteristic two.
+
+Multiply~\eqref{eq:major} by $F_0[Z^c]H$. The first term is a Bob
+output by~\eqref{eq:finish}. In a correction, keep both original
+factors for every $j\notin J$, emitting its selected old slots.
+Each $j\in J$ contributes at most one low-exponent incoming factor
+and a sequence of old slots or raw bits. For a single record apply
+Lemma~\ref{lem:absorb} in the order of the occurrences, breaking
+ties by the pair index. For the main protocol use the simultaneous
+version in Section~\ref{sec:batch}. The new length is at most $2(d+q)$ and the
+incoming count satisfies
+\begin{equation}\label{eq:shrink}
+       s'\le s-\ceil{q/2}\le (5/6)s\qquad(s\ge2).
+\end{equation}
+On the next pass only the \emph{low} exponents remain. In particular,
+fused exponents never become inputs to a subsequent fusion.
+
+
+
+\section{Doubly efficient retrieval}\label{sec:fast}
+
+We now prove the preprocessed part of Theorem~\ref{thm:fast}. The main difficulty is to
+generate a probe address from a query. Even a fast algorithm for a \emph{given}
+record might consult all of its address bits. Tabulating arbitrary
+functions of so many bits would cost too much.
+
+We start with blocks of a large \emph{constant} size. After a bounded
+number of reductions, each old slot still depends on a bounded number
+of blocks. We fix the blocks on which the remaining incoming factors
+depend, as in~\cite[Sections~5--6]{D}. The remaining reductions must
+respect a stronger restriction. We will express an answer as a sum of
+few products in which each factor is a function of just one initial
+old slot. Three facts make this possible. We can pack even a sparse
+list of incoming positions. The majority polynomial makes only a
+few choices along an old word. Finally, we can remove the masks of a
+whole pass with a single coefficient test.
+
+Throughout this section $p$ is fixed. Choose a rational $0<\eta<1/4$
+and an integer $b_0\ge2$, in that order. Both are constants. We will
+track which estimates are uniform in them. We may take $n$ sufficiently
+large depending on both. At the finitely many smaller lengths use
+a fixed request for the whole database and local selection.
+
+\subsection{A bounded number of preliminary reductions}\label{sec:prelim}
+
+Use~\eqref{eq:block} with block size $b_0$ and $t=\ceil{n/b_0}$.
+Allow public zero padding. The following steps are performed symbolically
+for each $\sigma$. The client prepares the same dictionaries for all
+$\sigma$ and all records. As before, a slot names a query bit or a
+function of a single server's query. Its \emph{support} here is a
+set of original record blocks determining its name, with all public
+choices fixed. We charge for a superset of the blocks it actually uses.
+
+\begin{lemma}\label{lem:prelim}
+There are $2^{O_{p,\eta}(t)}$ summands after the preliminary reductions,
+including all choices of $\sigma$. Each has one word of length at most
+$t$ at an owner and at most one deferred list at each other server.
+Every old slot has support of size at most $K=O_{p,\eta}(1)$.
+Each deferred list is a subsequence of that server's original positions
+of length at most $\eta t$. The masks for all summands together have
+length polynomial in $n$ for fixed $p,\eta,b_0$.
+\end{lemma}
+
+\begin{proof}
+Start with server 1 as owner. Visit servers $2,\ldots,p$ once each.
+At a visit, if the incoming list has length $s\le\eta t$, defer it
+and retain the current owner. If $s>\eta t$ and the old word is
+empty, make the incoming word the new owner's word and finish this
+visit. Otherwise group consecutive old slots in batches of at most
+$K_0=\ceil{8/\eta}$, filling every batch except possibly the last.
+For all sufficiently large $n$ the number $d'$ of batches is at most
+$s/2$. Let $g_i$ be their products, $u_\ell$ the incoming bits and
+$v_{\ell i}=b_{\ell i}+u_\ell g_i$. The old owner receives the pads
+$b$ and the incoming server receives $v$.
+
+Set $h=\floor{s/4}$. Since $s\ge d'+2h-2$, the one-mask formula
+of~\cite[Lemma~2.2]{D} gives
+\[
+ (\prod_i g_i)\prod_{\ell=1}^s u_\ell
+  = F(u,v)+\sum_{|J|\le s-h} c_J(g,b)\prod_{\ell\in J}u_\ell .
+\]
+Each of the $2^{O(s)}$ listed terms of $F$ uses exactly one
+$u_\ell$ or $v_{\ell i}$ per position. For completeness, a single
+batch at accuracy $k$ uses the squarefree majority polynomial on
+$2k-1$ variables, replacing a monomial on $A$ by
+$\prod_{\ell\in A}v_{\ell i}\prod_{\ell\notin A}u_\ell$.
+After substitution the coefficient missing a set $R$ of positions
+equals $\prod_{\ell\in R}b_{\ell i}$ times the coefficient of
+$Z^R$ in majority at $g_i{\bf1}+Z$. On inputs of weight below $k$
+this is the constant function $g_i$, giving accuracy $k$ by Boolean
+inversion. For each batch $i$ let $F_{i,k}$ be this formula,
+with $F_{i,0}=0$. Sum over $e_1+\dots+e_{d'}<h$ with $e_i\ge0$.
+Multiply the differences $F_{i,e_i+1}+F_{i,e_i}$ on consecutive
+intervals of $2e_i+1$ positions, padding on the right by plain
+incoming bits both within each interval and at the end. The total
+length is at most $d'+2h-2$. Each difference omits at least $e_i$
+positions after substitution because its leading terms cancel
+for $e_i>0$. Induct on the number of batches. At fixed $e_1$ the
+suffix has accuracy $h-e_1$, so its errors omit at least $h$ positions
+after multiplication. Replacing the suffix by its leading product
+leaves the first differences identically padded. They telescope to
+$F_{1,h}$, giving the claimed accuracy. There are at most $2^{d'+h}$ such lists, and expansion of the differences
+and leaf polynomials costs $2^{O(s)}$.
+
+A term of $F$ finishes this visit with the incoming server as owner.
+For the other summands expand $v_{\ell i}$ in each listed term,
+keeping exactly those choices whose selected $u$ positions have
+size at most $s-h$. Each position gives at most one pad or one
+batch product to the old word. Keep the selected incoming positions
+in order and repeat the visit. This is a formal expansion in
+distinct position variables before substituting actual bits, so
+repetitions of names do not affect the identity.
+
+For sufficiently large $n$, $h\ge s/8$. Hence there are
+$O_{p,\eta}(1)$ passes, each with at most $2^{O(t)}$ choices.
+At each pass a new slot name uses at most $K_0+1$ times the previous
+maximum support, counting initial bits as having support one.
+The multipliers and the number of passes are independent of $b_0$.
+Every deferred server is distinct from the current owner throughout
+the remaining preliminary visits.
+
+For each scheduled pass and possible pair of owners, give one fresh
+independent pad per pair of incoming name and batch name. Use a
+common dictionary of all ordered tuples of at most $K_0$ old names
+and take products locally. Include all earlier local entries when
+building the next dictionary. The polynomial size follows by a
+constant number of polynomial enlargements. A repeated name pair
+uses the same pad within a pass, which is allowed by the identity.
+\end{proof}
+
+\subsection{Packing positions after a restriction}\label{sec:sparse}
+
+For each summand let $V$ be the union of the deferred positions.
+Enumerate all assignments $\beta$ to these blocks, restricting the
+database sum to $z|_V=\beta$. There are at most $2^{p\eta b_0t}$
+choices. The names of all deferred bits are now fixed.
+The old slots may still depend on the other blocks.
+
+Let $w=\ceil{\log n}$ and $k=\floor{w/b_0}$, taking $w\ge2b_0$.
+Split the original $t$ positions into consecutive windows of
+length at most $w$, filling all but possibly the last. In each
+window collect the selected positions of one deferred server in
+order and break them into batches of $k$, with a possible shorter
+last batch. Replace each nonempty batch by its product. The incoming
+dictionary $a$ at that server includes all nonempty subsets of at
+most $k$ positions from any one window, and for each subset all
+choices of one share index per position. The server computes this
+dictionary from its original shares. Its length $u$ and the length
+$s$ of an incoming word satisfy
+\begin{equation}\label{eq:sparse}
+ u\le\ceil{t/w}2^w 2^{b_0 k}=O(n^3),\qquad
+ s\le s_0:=\ceil{t/w}+\eta t/k
+      =O\left(1+(1/b_0+\eta)n/\log n\right).
+\end{equation}
+Both implied constants are absolute. A batch may skip many original
+positions. Counting its shape within the window is essential to
+maintaining a polynomial dictionary.
+
+Insert the nonempty deferred lists in server order. An insertion
+returns a word at its old or incoming owner, just as before.
+Unprocessed lists stay at distinct servers other than this owner.
+Only the paired reductions of Section~\ref{sec:late} are used.
+No small-gap formula or exponent grid is needed in this section.
+
+
+\subsection{A simultaneous coefficient test}\label{sec:batch}
+
+Use Sections~\ref{sec:masks} and~\ref{sec:late} with the following
+parameters. Add a distinguished constant one to the old dictionary
+$y$, which includes all old local bits needed for the current input.
+Initially $D=t$ bounds its word length. With $k_1$ the least nonnegative integer
+such that $4^{k_1}\ge n3^{k_1}$, set
+\[
+ L=2^{k_1+10}(D+20t+1),\quad T_0=mL,\quad R_0=T_0+m.
+\]
+Take $M$ to be the least power of two strictly above $T_0+LR_0$.
+As before $Q$ is the least power of two above $uL$ and
+$E_*=(1+Q)L$. We use the original, unpacked space~\eqref{eq:space}.
+A continuing pass produces two old slots per occurrence, using ones
+for padding. Thus $d_{i+1}\le2(d_i+q_i)$ with $q_i=\floor{s_i/2}$.
+By~\eqref{eq:shrink} there are at most $k_1$ continuing passes.
+The sum of $d_i+q_i+1$ over the passes, including a possible
+terminal pass, is at most $L$, by summing
+$d_i\le2^i(D+2t)$. The total number of raw masks is therefore at most
+$L$. We will use at most $10L$ output slots and take $D=10L$ as
+the bound for the next insertion.
+
+The quantities $d_i,L,u,Q,E_*$ are bounded by $n^{O_p(1)}$ with
+degrees independent of $\eta,b_0$. The old dictionary size $m$ and
+the quantities $M,T_0,R_0$ are bounded by $n^{O_{p,\eta,b_0}(1)}$.
+This distinction matters because each pair will contribute several
+indices of the first kind, while an entire pass will contribute
+only a constant number of the second kind.
+
+\begin{lemma}[Simultaneous removal of masks]\label{lem:batch}
+For a pass producing $\ell\le L$ raw mask bits, the replacement of
+all these bits in~\eqref{eq:term} needs only one additive test.
+Each bit independently chooses a summand from a polynomial list,
+emits two old slots, and contributes one $S$ factor and an integer
+$\Delta$. For a proposed index $0\le c'\le T_0$ the test is
+$\sum\Delta=c-c'$. Here the total number of $S$ factors, including
+the previous product $H$, is at most $L$.
+\end{lemma}
+
+\begin{proof}
+For $\lambda=(e,i)$ multiply~\eqref{eq:tel} by $Z^{-Mi}$. As in
+Lemma~\ref{lem:absorb} write $eM-1-r=v+Mw'$ and expand the two
+powers of $U$. The summands have the form
+\[
+  Z^\Delta g_{v,j}g_{w',l} S_{\rho,r,k},
+  \qquad \Delta=k+j+Ml-Mi.
+\]
+Retain only summands with $\Delta\ge-R_0$ and denote their sum by
+$F_{\rho,\lambda}(Z)$. Each omitted summand has highest degree
+strictly below $-T_0$. The full sum is
+$\sum_a ([Z^a]P_e(B_\rho))Z^{M(a-i)}$. Consequently the retained
+Laurent polynomial has constant term $B_{\rho,\lambda}$ and support
+contained in
+\[
+ [-R_0,-T_0-1]\ \cup\ \{0\}\ \cup\ [M,\infty).
+\]
+This support assertion is made after summing the retained terms
+for this bit.
+
+Multiply the $\ell$ retained polynomials and $H$. A positive tail
+from any one of them contributes only in degrees at least
+$M-LR_0>T_0$. Without positive tails, any negative tail keeps the
+degree strictly below zero since $\deg H\le T_0$. Thus for every
+$0\le c\le T_0$,
+\[
+ [Z^c]\left(H\prod_{\nu=1}^{\ell} F_{\rho_\nu,\lambda_\nu}\right)
+    =([Z^c]H)\prod_{\nu=1}^{\ell} B_{\rho_\nu,\lambda_\nu}.
+\]
+Now distribute the individual choices. The new product of the $S$
+factors and $H$ has degree at most $T_0$. Reading its coefficient
+at $c'=c-\sum\Delta$ proves the lemma, also for $\ell=0$.
+The argument uses no independence among the bits. In particular it
+allows the same bit several times.
+\end{proof}
+
+The test applies separately at each pass. A new slot emitted in one
+pass may enter a different raw mask in the next. We do not move a
+coefficient test past this change of names.
+
+\subsection{Public choices in a paired reduction}\label{sec:pattern}
+
+A \emph{pattern} specifies the number and order of output slots,
+the grouping of incoming factors, the next owner and the targets
+of additive tests. The actual old names and the choices associated
+to one occurrence of a name are not part of the pattern. We first
+bound the cost of specifying the majority monomial.
+
+\begin{lemma}\label{lem:exceptions}
+The terms in the expansion of $\Phi$ in Section~\ref{sec:late},
+counted with their expansion multiplicities, can be listed with
+$O(q\log(d+q+2))$ bits per description, in time
+$2^{O(q\log(d+q+2))}\operatorname{poly}(d+1)$.
+\end{lemma}
+\begin{proof}
+For $r>0$ surviving groups, restrict the majority basis to
+nondecreasing binary strings. Every basis element containing a pair
+vanishes. The constant and the $r$ singleton functions on these
+strings are linearly independent, as is seen by taking successive
+differences. Strict majority on them is the bit of rank
+$\ceil{r/2}$ in increasing index order. Hence there is exactly one
+nonzero choice containing no pair, with no constant term.
+
+At every slot where a different choice is made, at least two
+groups are discarded. Specify these exceptional slots in increasing
+order and give the selected subsets by listing their indices,
+together with the choices in expanding the pair factors.
+Across the whole word at most $q$ indices are paired and at most
+$q/2$ additional singleton indices occur at exceptions. All other
+choices are forced by the survivor set. Use the basis tables from
+Section~\ref{sec:late} to check the coefficients. Discard branches
+with no survivors. Ordered lists with lengths and a unique encoding
+for each choice give the claimed enumeration.
+\end{proof}
+
+For a correction specify $J$ from~\eqref{eq:major}. For a successful
+exit use $I$ on every group. Fix a term of $\Phi$ as in the lemma.
+For each group the selected occurrences are now in a fixed order.
+The incoming factors of this pass are specified by the pattern and
+the restriction $\beta$. In particular $E,b$ in~\eqref{eq:walk}
+are fixed for every fused pair.
+
+\pa{A successful group}
+Fix the remaining exponent $e$ and coefficient degree $j$ of its
+last $W^e$. Each occurrence independently chooses a continuing
+$1\le r\le E$ and a term in $Y_{\lambda,r}+WY_{\lambda,r-1}$, including
+degrees of the chosen coefficients. Skip $Y_{\lambda,0}=0$.
+Check that the sum of the $r$'s is $E-e$ and that the sum of
+degrees of all chosen $Y$ and explicit $W$ coefficients is $b-j$.
+This emits one $Y$ bit and either a $W$ bit or a one per occurrence.
+The final coefficient of $W^e$ is an additional local bit at Bob.
+If the group has no selected occurrence these tests simply give the
+original $A$.
+
+\pa{A group in $J$}
+Specify the stopping occurrence, the exponent $e$ at that stop,
+and the exponent $a$ and degree $b'$ of the new factor $[T^{b'}]W^a$.
+If there is no possible stop the branch is absent. In the prefix,
+choose $1\le r\le E$ and the $X$ version of~\eqref{eq:k} locally. Check that the
+prefix spends $E-e$, that the number of prefix choices with an
+explicit $W$ is $a$, and that the chosen $X$ degrees in the prefix
+\emph{and at the stop} sum to $b-b'$. Use $X_{\lambda,e}$ at
+the stop, even when $e=0$. Retain the later selected slots unchanged.
+Drop a factor with $a=b'=0$ as in Section~\ref{sec:late}.
+In either type of group, positivity of each expenditure and its
+prescribed total guarantee legality at every earlier occurrence.
+
+\pa{Other groups and ordering}
+Outside $J$ keep the original two incoming factors and the selected
+old slots. Keep the unpaired last factor in a correction or give it
+to Bob at a successful exit. The order for new incoming factors is
+the one following~\eqref{eq:fuse}. For the old slots use order of
+occurrence along the old word, with ties by group index.
+A raw $X$ coefficient gives the two slots of Lemma~\ref{lem:batch}.
+A retained old slot or $X_{\lambda,0}$ gives that slot and a one,
+with $\Delta=0$. An exponent-zero slot in the lemma is filled by
+a one at index zero. Use the distinguished input name for every
+such one. In particular at any later pass it is an ordinary old bit
+and may itself enter a mask. All these conventions are independent
+of the value of a named bit.
+
+
+\subsection{From local choices to products of functions}\label{sec:forest}
+
+\pa{Deferred coefficients}
+Start every insertion with $H=1,c=0$. Specify $c'$ after each
+continuing pass and impose the one sum from Lemma~\ref{lem:batch}.
+Use the terminal priority of Section~\ref{sec:end} at all times.
+In particular an empty old word forces a direct exit at Bob.
+The pattern determines the final owner of this insertion and
+specifies the client weight index, with no extra choices for an
+unused field. For an Alice exit the index is determined by the
+remaining incoming factor or by the constant one. For a Bob exit
+use~\eqref{eq:finish}.
+
+To generate the final word, reserve two positions for each occurrence
+of each continuing pass. Put these positions after the ordinary
+output in pass and occurrence order. At an occurrence producing a raw
+bit, choose a monomial of the associated $S$ if ending at Alice or
+of $\widehat S$ if ending at Bob. In the former case its coefficient
+is one bit of $R(B)$ or one bit of $U$ times a bit of $P(B)$.
+In the latter it is one bit of $R(C)$ or a bit of $P(C)$ times $X$,
+with the $X$ degree recorded separately. Fill spare positions with
+ones of this insertion's terminal owner. At a nonraw occurrence
+emit two ones and zero degrees. Check the sum of the $(Z,X)$ degrees
+against $(c,0)$ at Alice or $(c-v,j)$ at Bob for the final $c$
+and the chosen index $(j,v)$ in~\eqref{eq:finish}. A negative target or one
+above the public degree bound gives zero. Only the terminal sum is tested for these
+monomial choices. In particular a prefix of these degrees need
+not match the index at an earlier pass.
+
+The ordinary output is the old word for an Alice exit, all remaining
+incoming factors for a direct Bob exit, or the two bits per occurrence
+of a successful pass followed by the remaining power coefficients
+in group order and the possible unpaired bit. There are at most
+$2L$ reserved positions, and at most $2L+t+1$ ordinary positions.
+The resulting word fits $10L$. Subsequent insertions treat its
+positions alike. All coefficient bits of the powers used for direct
+outputs can be included in the owner's local dictionary. The output
+length, ordering and owner are entirely fixed by the pattern.
+
+\begin{lemma}\label{lem:forest}
+For fixed preliminary summand and restriction, the choices in all
+the remaining insertions can be summed using a list of at most
+\begin{equation}\label{eq:forestcost}
+       2^{O_p(s_0\log n)+O_{p,\eta,b_0}(\log^2 n)}
+\end{equation}
+patterns and interpolation points. For each item its answer, apart
+from the client weight, is a scalar times a product of at most $t$
+functions with values in a common binary extension field of degree
+$O_{p,\eta,b_0}(\log n)$. Each function depends on the record only
+through one of the old names of Lemma~\ref{lem:prelim}. The final
+owner can compute the functions from its query in polynomial time
+per item, given their arguments.
+\end{lemma}
+
+\begin{proof}
+Every compatibility check just described is an equality of a sum
+of local integers with a public target. For each such check introduce
+a formal variable. Mark each local option with the monomial whose
+exponents are its contributions to the corresponding checks.
+For a $\Delta$ check shift every contribution by $R_0$, including
+the zero contributions, and increase the target by $R_0$ times
+the fixed occurrence count. All degrees are then nonnegative.
+The coefficient of the target monomial keeps precisely the legal
+choices, by distributivity. Use separate variables at separate
+passes. A legal choice of all the indices has a unique pattern
+once the expanded summands and their orders are specified. In
+particular the remaining exponent, the coefficient degree of each
+residual power and the next coefficient index are determined by
+the selected summands. There is no choice of a stop for a group
+outside $J$.
+
+For a variable marked by contributions $\delta_\nu$, use a
+degree bound $\sum_\nu\max_{\lambda,\theta}\delta_\nu(\lambda,\theta)$.
+The maxima range
+over all possible parent names and options, including choices that
+fail a different check. The grids must be fixed before seeing any
+record or query.
+Use a set of distinct points of size one more than that bound.
+Extract the joint coefficient by tensoring the univariate Lagrange
+formulas. A zero degree needs just one point. Choose a common field
+large enough for all these grids, constructing its defining
+polynomial by exhaustive search in polynomial time. All Boolean
+identities have been applied to the original bits. The field is used
+only to sum and multiply weights on choices of names.
+
+Fix one grid point. The checks have now been replaced by local
+weights. Follow the positions, starting with each old position
+of Lemma~\ref{lem:prelim}. A position can be selected by several
+groups. At each of these occurrences a single choice produces a
+tuple of children, including any reserved positions. For example,
+at a positive $X$ index the choice includes the raw bit index,
+the two powers, and the monomial of the corresponding terminal
+polynomial. These choices can be correlated within a tuple.
+Each child's name is nevertheless a function of the single parent
+name and that choice. A child has exactly one parent. Reserved
+positions skip directly to the next insertion or the final output.
+All incoming names, including those introduced by a correction,
+are now fixed by the restriction and pattern. Output positions
+created solely from those names start additional trees with no
+dependence on the remaining record. No operation joins two old
+names to determine a child name.
+
+More explicitly, at a final leaf use the bit named by its input
+at the final server. At an internal position $x$ with input name
+$\lambda$ compute a table by the rule
+\[
+ f_x(\lambda)=
+ \prod_{\nu\text{ at }x}\ \sum_{\theta\in\Theta_\nu(\lambda)}
+       w_{\nu,\theta}
+       \prod_{y\text{ child of }\nu}
+            f_y\big(\lambda_y(\lambda,\theta)\big).
+\]
+Here $w_{\nu,\theta}$ is the evaluated marking monomial. A copied
+slot uses one deterministic option and a discarded slot contributes
+one. Empty option sets give zero. Repeated occurrences use distinct
+positions even if their names coincide. Structural zeros remove
+only a local option, never a position of a surviving option. Tables
+are filled backwards for every possible name, including names
+of bits at other servers. The entries require only indices until
+the final leaves. This prevents a hidden dependence on another
+server's query. The number of positions, names per table and local
+options per name are all polynomial in $n$ for fixed parameters.
+Absorb record-independent trees and interpolation weights into the
+scalar. This proves the product assertion.
+
+
+It remains to count the items. For a pass with $q$ groups,
+Lemma~\ref{lem:exceptions}, the subset $J$, the stop positions and
+all power indices and counts use $O_p(q\log n)$ bits. Their degree
+bounds for interpolation are $n^{O_p(1)}$, since they involve only
+$d_i$, the incoming powers, $u$ and the number of occurrences.
+For instance the prefix expenditure, chosen coefficient degrees
+and explicit-power count are bounded by $d_iE,d_i uE,d_i$
+respectively even before the tests. Their grids add $O_p(q\log n)$
+bits. The old names can have a much
+larger polynomial range. Choices involving them stay inside the
+tables, except for the batch sum in each pass and the terminal
+degree checks and client indices in each insertion. With $a$ occurrences the shifted batch degree is at most
+$a(R_0+mM^2)$ by the formula for $\Delta$, and the terminal degrees
+are at most $mL,L$. These checks need
+$O_{p,\eta,b_0}(\log n)$ bits per pass including their grids.
+There are $O_p(\log n)$ passes in total and
+$\sum_i q_i=O_p(s_0)$ by~\eqref{eq:shrink}. Enumeration in the
+same bound follows by listing each successive pattern with its
+publicly computed lengths, rejecting impossible specifications
+at that step. The cost bound also covers such prefixes and building
+the majority tables. This proves~\eqref{eq:forestcost}.
+\end{proof}
+
+\subsection{Binary tables and online work}\label{sec:store}
+
+\pa{Returning to bits}
+Fix a binary linear projection on the common field taking one to
+one. Apply it separately to each weighted product, absorbing the
+scalar into the projection. This preserves the sum in each coordinate
+since the target coefficients and the client weights are binary.
+Pad the roots by ones to a power of two $R$ between $t$ and $2t$.
+We claim that each projected product can be listed as a sum of
+$2^{O(t)}$ products of Boolean root functions with an absolute
+constant in the exponent for sufficiently large $n$.
+
+Here is the field reduction of~\cite[Section~6]{D}, including a
+first change of field to ensure uniformity. Represent each field
+element by a binary polynomial of degree below the field degree
+$v=O_{p,\eta,b_0}(\log n)$. The projection of the product is a
+binary linear function of the coefficients of their ordinary
+polynomial product, since reduction modulo the defining polynomial
+is linear. For large enough $n$, $v\le R$. Interpolate the ordinary
+product using $1+R(v-1)$ points in a binary extension of degree
+$O(\log R)$ with an absolute constant. Each evaluation is a product
+of separate root evaluations. The weighted sum of these products
+equals the desired bit in the new field. Project again to bits,
+absorbing each interpolation weight into the corresponding binary
+functional.
+
+For clarity, at a node of $2^j$ inputs in a field of degree at most
+$C(j+1)$, split the product into halves $x,y$. For a binary basis
+$e_a$ with coordinate maps $\chi_a$ use
+\[
+           \psi(xy)=\sum_a \chi_a(x)\psi(e_a y).
+\]
+Interpolate each half as above into a field of degree $Cj$, enough
+for $1+2^{j-1}C(j+1)$ points for an absolute sufficiently large
+$C$. At a leaf apply the functional directly. A node at height $j$
+needs $O(j+1)$ bits of choices. Their sum is $O(R)$, including
+the first change of field. This also bounds the logarithm of the
+listing time up to polynomial work per item. Every new Boolean
+function has the support of a single original root or a subset of it.
+
+
+\begin{proof}[Proof of the preprocessed part of Theorem~\ref{thm:fast}]
+Prepare the preliminary dictionaries in Lemma~\ref{lem:prelim}
+and then one family of arrays~\eqref{eq:space} per possible ordered
+pair of distinct servers at each of at most $p-1$ further insertions.
+Include both orders since a deferred server can precede the current
+owner in the original order. Use the same family for all public
+patterns at that stage. Include all local output names from the
+previous stages, and use only the dictionary~\eqref{eq:sparse}
+for the incoming powers. A repeated server in a different stage uses
+a fresh family. The initial shares and these arrays are generated
+before the single round. Their lengths, generation time and the
+number of possible sequences of owners and weight indices are
+polynomial in $n$ for fixed $p,\eta,b_0$.
+Preliminary visits use no client weights. Use one coordinate per possible sequence,
+including its length and the owner at the end of the preliminary
+visits. Tag each weight by the insertion number, ordered pair of
+endpoints and exit owner. This determines the intended dictionary
+even when empty deferred lists are skipped. Use the product of these
+weights to decode, with product one for an empty sequence. The conditional simulation in Section~\ref{sec:setup} applies both
+to the preliminary independent bit pads and to every later array.
+The incoming dictionary and every old entry are functions of the
+respective local history. Thus any $p-1$ queries have a joint law
+independent of the target.
+
+A label $\lambda$ comprises a preliminary term, a restriction,
+a pattern with its grid point and a term of the binary field
+reduction. All choices are public. Number the labels in their
+enumeration order and retain every basis and grid index even when
+the resulting functional vanishes. In particular a query-dependent
+scalar changes only the truth tables. The label fixes the responding
+server, the coordinate and the root supports $S_i$, from which
+we remove the blocks of $V$. For each tuple of Boolean truth
+tables $T_i$ on these supports store the bit
+\begin{equation}\label{eq:fasttable}
+  \mathcal P[\lambda,T_1,\ldots,T_R]
+     =\sum_{z:\,z|_V=\beta} x_z\prod_{i=1}^R T_i(z|_{S_i}),
+\end{equation}
+where $x$ is the database with missing records set to zero.
+There is no disjointness assumption on the $S_i$. The address
+inside a label has at most $R2^{b_0K}=O_{p,\eta,b_0}(n)$ bits.
+Use fixed padding or offsets for the tables in a common layout
+replicated at every server. Each entry is linear in $x$ and can
+be constructed by scanning the padded database.
+
+
+The responding server makes one probe per assigned label. It
+calculates the table arguments by Lemma~\ref{lem:forest} and the
+field reduction, evaluating each root on all assignments to its
+support. This takes polynomial time in $n$ per label. Every address
+uses only public data and the local query. The server XORs the
+probed bits into the prescribed coordinates. The XOR circuit is
+fixed independently of the query. For each preliminary term and
+each record exactly one restriction is applicable. Summing the
+labels restores all the coefficient extractions and the paired
+identities. Decoding then gives~\eqref{eq:block} on that record,
+so the reply sum is exactly $x_\alpha$.
+
+By Lemmas~\ref{lem:prelim} and~\ref{lem:forest} and the binary
+reduction, the logarithm of total online work, including listing
+the labels, generating addresses and adding probed bits, is at most
+\begin{equation}\label{eq:fastcost}
+ p\eta b_0t+O_{p,\eta}(t)+O_p(s_0\log n)
+                    +O_{p,\eta,b_0}(\log^2 n).
+\end{equation}
+Using~\eqref{eq:sparse} and dividing by $n$, the limit superior is
+at most
+\[
+       p\eta+C_p(\eta+1/b_0)+C_{p,\eta}/b_0 .
+\]
+Choose $\eta$ small enough that $(p+C_p)\eta<\epsilon/3$, then
+$b_0$ large enough that $(C_p+C_{p,\eta})/b_0<\epsilon/3$.
+This gives $O_{p,\epsilon}(N^\epsilon)$ online work. In particular
+the label index needs only $O_{p,\epsilon}(n)$ bits, so the complete
+storage and deterministic preprocessing time are polynomial in
+$N$. All enumerations use finite integer ranges. The constants
+can be fixed once for each $p,\epsilon$ using rational slack in the
+two inequalities. This finishes the proof.
+\end{proof}
+
+
+\section{Quasilinear time without preprocessing}\label{sec:bulk}
+
+We now remove preprocessing and obtain a smaller overhead than
+in Theorem~\ref{thm:pir}. The protocol and queries are those of
+Theorem~\ref{thm:fast} with suitable constants. The servers evaluate
+many records together. The improvement applies to a large subcube
+of addresses, even when its free bits are scattered.
+
+\begin{theorem}\label{thm:bulk}
+Fix $p\ge2$ and $0<\delta\le1$. There is a choice of parameters in
+Theorem~\ref{thm:fast} with the following additional property. For
+any subcube of $\{0,1\}^n$ with $f\ge\delta n$ free bits, each server
+can generate its entire vector of unit answers at every point of
+that subcube in $2^f n^{O_{p,\delta}(1)}$ bit operations from its
+query alone. Here the unit answers are the coefficients of the
+database bits in the reply, before client decoding. For the same
+queries, a single unit answer can be computed in
+$2^{\delta n/8} n^{O_{p,\delta}(1)}$ time.
+\end{theorem}
+
+The idea is to view each product in~\eqref{eq:fasttable} as a
+function of a row and a column. For a small enough list of products,
+one rectangular matrix multiplication computes the sum on every
+row-column pair. The obstacle is a function using bits from both
+sides. A bounded support by itself would give poor parameters,
+since $K$ grows rapidly as $\eta$ decreases. We use the order in
+which the preliminary reductions consume their inputs. It yields
+a short list of possible row and column intervals, whose size is
+independent of $K$ and $b_0$.
+
+\subsection{Separating two intervals}
+
+Use the left-to-right version of the one-mask formula in
+Lemma~\ref{lem:prelim}. In a listed term the batch indices of the
+chosen masks, read in incoming order and ignoring plain incoming
+bits, are nondecreasing. Indeed each batch occupies its own
+interval, including any right padding. In a correction, substitution
+keeps the same order when a mask is replaced by its batch product
+or its pad. Output the new slots in incoming order.
+
+For bookkeeping give each source of blocks in the old word a
+separate index. Start with one source for the initial word of
+server 1. At each preliminary pass introduce a new source for its
+incoming subsequence, even if that server has appeared before.
+Tag occurrences separately even when their names agree.
+This includes taking the incoming word directly when the old word
+is empty. Deferring a list adds no source. A bound on the number of
+sources in any preliminary term is
+\[
+ r=1+(p-1)\big(2+\ceil{\log(1/\eta)/\log(8/7)}\big).
+\]
+The bound follows from the shrinkage in Lemma~\ref{lem:prelim}.
+An old slot can inherit several blocks from a given source.
+
+\begin{lemma}\label{lem:cuts}
+Set $h=8r^2+4$. Partition the first $h\floor{f/h}$ free bits, in
+address order, into $h$ consecutive intervals of length
+$\floor{f/h}$. For each preliminary summand one can specify
+$O_{p,\eta,b_0}(1)$ exceptional bits and choose two different
+intervals so that, on fixing the exceptional bits, no old slot
+of Lemma~\ref{lem:prelim} depends on bits from both intervals.
+The partition is common to all summands. The choices can be found
+in polynomial time in $n$ per summand.
+\end{lemma}
+\begin{proof}
+Ignore bits outside the partition, which will be fixed separately.
+First mark all bits of blocks meeting two intervals. At most $h-1$
+blocks need this treatment. For each source separately, maintain
+the following assertion along the current word. At each slot the
+unmarked blocks from this source that meet the partition lie in
+one interval, if any. The sequence of these interval numbers, after
+omitting empty entries, is nondecreasing.
+
+The assertion holds when a source is introduced, since each incoming
+list is an ordered subsequence of original positions. At the next
+grouping, for a fixed old source, at most $h-1$ batches contain
+more than one interval number. Each such batch contains an internal
+strict increase in the sequence, and the batches are disjoint.
+Mark the bits of all blocks of that source in these batches.
+Marking a block everywhere can only delete entries. Each batch
+has at most $K_0K$ blocks by the preliminary support bound.
+The unmarked interval numbers are now nondecreasing across batches.
+The outgoing sequence for this source is obtained by omitting or
+repeating batches in order, so the assertion persists. This proves
+the assertion by induction and bounds the number of marked bits by
+$b_0(h-1)(1+r^2 K_0K)$. A direct replacement of an empty word also
+respects the assertion.
+
+For any two distinct sources, read only final slots where both give
+an interval number. The sequence of pairs is nondecreasing in both
+coordinates. There are at most $2h-1$ distinct pairs, since the
+coordinate sum strictly increases at each change. A single source
+cannot supply two intervals at a slot. Consequently at most
+$\binom r2(2h-1)<\binom h2$ unordered pairs of different intervals
+occur together. Choose the first absent pair in lexicographic order.
+All the steps inspect only the support lists.
+\end{proof}
+
+
+\subsection{Computing sums on a subcube}
+
+\begin{proof}[Proof of Theorem~\ref{thm:bulk}]
+Expand~\eqref{eq:fasttable} for a single address $z$. For each
+answer coordinate the function to compute is a sum of terms of the
+form
+\[
+          [z|_V=\beta]\prod_i T_i(z|_{S_i}).
+\]
+The indicator is itself a product of single-bit tests. The other
+factors have supports contained in the final old slots of the
+preliminary reductions. Thus Lemma~\ref{lem:cuts} applies. Split
+each term into a sum over assignments to its marked bits, using a
+product of single-bit indicators for agreement and substituting the
+assigned constants inside the factors. This increases the number
+of terms by only a constant factor. It also works when a marked
+bit is fixed by the subcube or by the restriction.
+
+Let $l=\floor{f/h}$ and $a=2^l$. Choose $\eta$ and $b_0$ so the
+total number of expanded terms is at most $a^{1/10}$ for all
+sufficiently large $n$. To see that this is possible, recall that
+$h=O_p(1+\log^2(1/\eta))$. Hence $\eta h$ tends to zero. In
+the bound following~\eqref{eq:fastcost} choose first $\eta$ with
+$(p+C_p)\eta<\delta/(40h)$, then $b_0$ with
+$(C_p+C_{p,\eta})/b_0<\delta/(40h)$. The exceptional-bit factor
+adds only $O_{p,\eta,b_0}(1)$ to the logarithm. There is slack for
+rounding and all lower order terms. The same bound on the label
+list gives the single-point assertion by direct evaluation. Any
+smaller prescribed positive exponent for the preprocessed work
+or for a single point can be met by decreasing $\eta$ first and
+increasing $b_0$ afterwards.
+
+Group terms by their chosen pair of intervals and answer coordinate.
+For one group, fix all free bits outside its two intervals.
+Every term is now $U_\lambda(x)V_\lambda(y)$, where $x$ and $y$
+are the two $l$-bit assignments. Put constant factors on the first
+side. The matrices $(U_\lambda(x))_{x,\lambda}$ and
+$(V_\lambda(y))_{\lambda,y}$ can be filled in
+$a^{1+1/10}n^{O_{p,\delta}(1)}$ time by the local evaluation
+of Section~\ref{sec:forest} and the binary field reduction.
+Multiply them over $\F$. We use Coppersmith's rectangular
+multiplication algorithm~\cite{C} in the uniform form of
+Williams~\cite[Lemma~4.3, Corollary~4.4 and Appendix~C]{W}.
+It computes this product in $a^2\operatorname{polylog}(a)$
+bit operations. Equivalently, use the integer product of the
+two binary matrices and take parities. For integer dimensions one
+can pad the outer sizes to $2^{10\ceil{l/10}}$ and the inner one
+to $2^{\ceil{l/10}}$, changing the cost by only a constant factor.
+
+There are $2^{f-2l}$ settings of the other bits. The number of
+interval pairs is constant and the number of coordinates is
+polynomial in $n$. Accumulate each matrix entry at the corresponding
+address. Even writing and sorting by address costs only an additional
+polynomial factor in $n$. The product $2^{f-2l}a^2=2^f$ gives the
+time bound. The finite fallback can generate the unit vectors of
+the whole-database answer directly.
+\end{proof}
+
+\begin{corollary}\label{cor:scan}
+For every fixed $p\ge2$ and $0<\tau\le1$ there is one-round
+perfect PIR private against $p-1$ servers with polylogarithmic
+communication, client time and randomness, and with
+$N\operatorname{polylog} N$ bit operations per server without
+preprocessing. Each server can read the original database once
+in order and use $O_{p,\tau}(N^\tau)$ additional bits of storage.
+The same queries admit the preprocessed option of
+Theorem~\ref{thm:fast} for any simultaneously prescribed fixed
+$\epsilon>0$, allowing dependence on $\epsilon$ in the bounds.
+\end{corollary}
+\begin{proof}
+Apply Theorem~\ref{thm:bulk} with a fixed rational $0<\delta<\tau/2$ to consecutive
+suffix subcubes with $f=\ceil{\delta n}$ free bits. Generate
+their unit answers in order, sorting within a subcube if needed,
+and accumulate the product with each successive database bit.
+Padding bits are treated as zero. Time per subcube also bounds
+its temporary storage, and $2^f n^{O_{p,\tau}(1)}=O_{p,\tau}(N^\tau)$.
+Reuse this space for the next subcube. The sum of the running
+times is $2^n n^{O_{p,\tau}(1)}$. The calculation implements the
+same linear answer as~\eqref{eq:fasttable}. For smaller prescribed
+$\epsilon$ use the simultaneous parameter choice in the proof above.
+\end{proof}
+
+
+\section{A linear number of word operations}\label{sec:linear}
+
+We sharpen the scan bound on a word RAM. Two features of the
+preceding proof are important. The two intervals can be shortened
+to different lengths, and there are many independent matrix products
+of exactly the same shape. We will evaluate one Boolean circuit on a
+word of instances at once. To make this work we must count additions
+as well as bilinear rank. To avoid a factor for the response length,
+we also compute the contribution of every label at once.
+
+\begin{theorem}\label{thm:linear}
+For each fixed $p\ge2$, $0<\tau\le1$ and $\epsilon>0$, one choice
+of queries in Corollary~\ref{cor:scan} allows an unpreprocessed
+server to compute its reply with a single sequential read of
+the database, $O(N)$ operations on $\Theta(\log N)$-bit words and
+$O(N^\tau)$ auxiliary bits. It still admits the $O(N^\epsilon)$
+online option with polynomial preprocessing. The constants may
+depend on $p,\tau,\epsilon$.
+\end{theorem}
+
+Word operations here include random access to temporary memory,
+integer addition, comparisons, shifts and bitwise Boolean operations.
+The bound is per \emph{database bit}. We do not assert a constant
+number of operations per packed database word.
+
+\subsection{A rectangular multiplication circuit}\label{sec:thin}
+
+We use the sparse tensor in Coppersmith's method~\cite{C} with the
+two weight restrictions of Lee~\cite[Section~5]{Lee}. We give a
+specialization over $\F$ for which both input embeddings are
+permutations with zero padding. It uses fewer columns than the
+full rank bound in~\cite{Lee}. This permits a direct count of all
+the gates in the resulting circuit.
+
+\begin{lemma}\label{lem:thin}
+For large integers $d$, put
+\[
+ m=\ceil{5d/6},\quad w'=\floor{(d-m)/2},\quad
+ I=2^m,\quad J=2^{m+\floor{\log\binom d m}-4},\quad K'=2^{w'}.
+\]
+For the trilinear form
+$\sum_{i,j,k} X_{ij}Y_{jk}Z_{ki}$ of dimensions $I,J,K'$,
+the product on any two inputs giving the coefficients of the
+third can be computed by a binary circuit with $O(IJ)$ AND gates
+and $O(dIJ)$ XOR gates, with fan-in at most two. A description
+can be generated deterministically in $2^{6d}\operatorname{poly}(d)$
+bit operations.
+\end{lemma}
+
+\begin{proof}
+Start with three sparse arrays having the entries
+\[
+ A=\begin{pmatrix}a_{00}&a_{01}&a_{02}\\0&a_{11}&a_{12}\end{pmatrix},
+ \qquad B=\begin{pmatrix}b_{00}&b_{01}\\b_{10}&0\\b_{20}&0\end{pmatrix},
+ \qquad C=\begin{pmatrix}c_{00}&c_{01}\\c_{10}&0\end{pmatrix}.
+\]
+For ease of checking, the five products used here are the rows
+of the following table. This is the formula in~\cite[(2)]{Lee}
+at $x=1$ over $\F$.
+\[
+\begin{array}{c|ccc}
+s&A&B&C\\\hline
+1&a_{00}+a_{01}&b_{10}+b_{00}&c_{00}\\
+2&a_{00}+a_{02}&b_{20}&c_{00}+c_{10}\\
+3&a_{00}+a_{11}&b_{10}+b_{01}&c_{01}\\
+4&a_{00}+a_{12}&b_{20}+b_{01}&c_{01}+c_{10}\\
+0&a_{00}&b_{10}+b_{20}&c_{00}+c_{01}
+\end{array}
+\]
+Take the $d$-fold tensor power of the sum of row products.
+Set entries to zero unless the column index of $A$ and the row
+index of $B$ each have exactly $m$ nonzero coordinates, and the
+column index of $B$ and row index of $C$ each have weight $w'$.
+
+After these restrictions the tensor equals the similarly restricted
+power of $\operatorname{tr}(ABC)$. Indeed, besides the six terms of
+the trace, the one-coordinate expansion after cancellation contains
+\[
+ a_{01}b_{00}c_{00}+a_{11}b_{01}c_{01}
+ +a_{12}b_{01}(c_{01}+c_{10})
+ +(a_{02}+a_{12})b_{20}c_{10}.
+\]
+The first four extra monomials strictly increase the nonzero
+indicator of the $A$ column relative to the $B$ row. No monomial
+decreases it. Equality of total weights excludes all four. The
+last two strictly increase the $C$ row relative to the $B$ column,
+and are now excluded in the same way.
+
+
+\pa{Encoding dense inputs}
+For each $m$-subset $S$ of $[d]$, let $V_S$ be the coordinate
+space on $S$. Pair the positions of its complement in increasing
+order, ignoring a possible last position. The binary vectors $k$
+choosing one position of each pair, zero elsewhere, form an affine
+space $D_S$ of dimension $w'$ and weight $w'$. We can choose two
+binary linear maps
+\[
+        H:\F^d\longrightarrow\F^m,\qquad
+        G:\F^d\longrightarrow\F^{w'}
+\]
+that restrict to bijections on $V_S$ and $D_S$, respectively,
+for at least $\binom d m/16$ common sets $S$.
+
+To see this, for a family of $a$-dimensional subspaces choose
+the $a$ rows of a map successively. After $j$ rows, keep spaces
+on which these rows are independent. A uniform next row retains
+on average a fraction $1-2^{j-a}$, so take the best of all $2^d$
+rows. The total fraction retained is at least
+$\prod_{v=1}^a(1-2^{-v})\ge1/4$, by separating the first factor
+and bounding the remaining product below by $1-\sum_{v\ge2}2^{-v}$.
+Apply this first to $V_S$ and then to the direction spaces of
+$D_S$ for the surviving sets, counting the spaces with multiplicity indexed
+by $S$. The second map is bijective on the
+affine translate as well.
+
+There are $2^m$ ternary indices $j$ supported exactly on each
+such $S$. Use any $J$ of the resulting indices for the dense
+middle dimension, in a fixed order. For such $j$ with support $S$
+put
+\[
+ A_{ij}=X_{H(i),j}\quad(i\in V_S),\qquad
+ B_{jk}=Y_{j,G(k)}\quad(k\in D_S),\qquad
+ C_{ki}=Z_{G(k),H(i)}
+\]
+at allowed entries of the tensor powers, setting all unused entries
+to zero. In the last formula use all structurally allowed entries
+with $k$ of weight $w'$, independently of $j$. A triple used at
+$j$ has disjoint supports for $i,k$, hence its $C$ entry is allowed.
+Both outer dense indices occur bijectively and independently at
+each retained $j$. This gives exactly the claimed trilinear form.
+Each dense $X$ or $Y$ entry is copied to one sparse position.
+The $Z$ entries can be copied many times.
+
+\pa{Counting gates}
+Only row strings $s\in\{0,1,2,3,4\}^d$ with at least $m$ nonzeros
+are needed. Row symbol zero forces column index zero in $A$. Their number is
+\[
+       W=\sum_{v=m}^d\binom d v 4^v
+           \le5\binom d m4^m=O(IJ),
+\]
+since consecutive summands have ratio at most $4(d-m)/(m+1)\le4/5$.
+It remains to compute the three maps to these rows.
+
+Apply each table column as a linear transform in one coordinate
+at a time. An intermediate entry is indexed by a processed prefix
+of row symbols and an unprocessed suffix of input symbols.
+For $A$ give $a_{00}$ the symbol zero and assign symbols $1,2,3,4$
+to $a_{01},a_{02},a_{11},a_{12}$, respectively. The number of nonzeros
+can only increase in each forward step. The input starts with
+$m$ nonzeros, so every layer needs at most $W$ entries.
+For $B,C$ discard a prefix if even filling the suffix with
+nonzeros could not reach $m$. The input alphabets have at most
+four symbols. Encoding each suffix symbol injectively by a nonzero
+row symbol injects the retained layer into the same set of $W$
+strings. Thus each layer uses $O(W)$ gates. The copies of $Z$
+cost at most $3^d$ wires, also $O(W)$ since $4^m\ge3^d$.
+
+To obtain a matrix product, multiply the two input transforms
+entrywise and apply the transpose of the third transform, including
+the copies or padding. A linear circuit transposes by reversing
+its wires and summing the contributions at each fan-out, with
+linear cost in its wire count. This proves both gate bounds.
+Trying all candidate rows on all supports costs
+$2^{2d}\operatorname{poly}(d)$ bit operations. Even enumerating
+all $5^d$ strings per layer and finding incident wires by direct
+scans fits $2^{6d}\operatorname{poly}(d)$. The construction is uniform.
+\end{proof}
+
+
+\subsection{Evaluating all reply coordinates together}
+
+\begin{proof}[Proof of Theorem~\ref{thm:linear}]
+Take a fixed rational $0<\delta<\tau/2$ and again use suffix
+subcubes with $f=\ceil{\delta n}$ free bits. In the proof of
+Theorem~\ref{thm:bulk} replace the two denominators $40h$ by
+$400h$. Choose the constants small enough for the prescribed
+preprocessed exponent as well. Then the list of expanded terms
+has size at most $2^{l/100}$ for sufficiently large $n$, with
+$l=\floor{f/h}$ as before. We group only by the pair of intervals,
+\emph{across all answer coordinates} at the responding server.
+
+Use Lemma~\ref{lem:thin} with $d=\floor{l/4}$. Both $\log I$ and
+$\log J$ are at most $2d\le l$, and
+$w'\ge l/48-O(1)\ge l/100$ eventually. Use the first $\log I$
+bits of the first interval and the first $\log J$ bits of the
+second interval. For a fixed assignment to all other bits of the
+subcube let $X$ be the resulting $I$ by $J$ matrix of database bits.
+Each term in this group is $U_\lambda(i)V_\lambda(j)$ on the two
+chosen index sets. Put $Y_{j\lambda}=V_\lambda(j)$, using zero
+padding to $K'$ columns. By one application of the lemma form $XY$.
+Now add
+\[
+                    \sum_i U_\lambda(i)(XY)_{i\lambda}
+\]
+to the coordinate of label $\lambda$. This assigns every contribution
+to its own coordinate and needs no matrix product per coordinate.
+
+There are $P=2^f/(IJ)$ independent matrices of this shape for
+each interval pair. They have identical wiring. The circuit can
+be generated once within $2^{6d}\operatorname{poly}(n)=o(2^f)$
+time. Constructing the two thin input lists and accumulating the
+final dot products over all matrices costs at most
+\[
+         P(I+J)K' n^{O_{p,\delta,\epsilon}(1)}=o(2^f)
+\]
+since $\min(I,J)\ge2^m$ and $K'\le2^{d/12}$. This includes listing
+the terms, computing their local functions and all per-label
+routing. The ordering, padding and assignments of labels can be
+kept fixed across instances, including terms that evaluate to zero.
+
+Read the subcube into temporary memory. For a given pair, distributing
+its bits among the $P$ matrices and packing corresponding entries of
+$\Theta(n)$ instances into a word takes $O(2^f)$ word operations.
+Indeed the row and column bits are two contiguous substrings of
+the suffix. A constant number of shifts and masks suffices to extract
+them and concatenate the remaining bits into an instance index.
+Take a power-of-two word length $2^k\ge n+1$ of order $n$.
+For instance index $u$ use lane $u\bmod 2^k$ of the word indexed
+by concatenating $\floor{u/2^k}$ with the row and column indices.
+The generated gate list gives predecessor indices explicitly. The instance count
+is much larger than the word length since $IJ\le 2^{3d}$.
+The same packing for the thin input and unpacking for the output
+are covered by the preceding thin-list bound. Each gate in a
+batch is a single bitwise operation with constant addressing cost.
+The total for the circuits is
+\[
+              O\big((P/n+1)dIJ\big)=O(2^f).
+\]
+Use only one packed batch of gate values at a time. The entire workspace
+per subcube fits $2^f n^{O_{p,\delta,\epsilon}(1)}$ bits.
+There are a constant number of interval pairs. Repeating over the
+successive subcubes proves the result. No table derived from the
+database is available before the scan.
+\end{proof}
+
+
+\subsection{Batches of queries and linear storage}\label{sec:linearstore}
+
+The matrix product has room for columns from different requests.
+Moreover the three transforms in Lemma~\ref{lem:thin} have different
+costs. Our upper bound retains the factor $d$ only for the database
+transform.
+These observations give a third way to use the same queries.
+
+\begin{theorem}\label{thm:requests}
+Fix the parameters of Theorem~\ref{thm:linear}. There is a constant
+$\nu>0$ such that a server can answer up to $\floor{N^\nu}$
+independent requests together in one sequential scan with $O(N)$
+word operations in total. Alternatively, it can construct a common
+linear encoding of $O(N)$ bits in $O(N)$ word operations. From
+this encoding a batch takes $O(N/\log N)$ word operations in total,
+with one sequential read of the encoding. Both algorithms use
+$O(N^\tau)$ auxiliary bits beyond the input and stored output.
+Per-request communication and client
+work are unchanged. Each request uses fresh independent coins.
+\end{theorem}
+
+\begin{proof}
+Use the parameters of the preceding proof. We can take
+$\nu=\delta/(200h)$. For each interval pair concatenate the lists
+of labels for all requests, assigning a separate column to each
+occurrence. For sufficiently large $n$ their count is at most
+\[
+ N^\nu 2^{l/100}
+    \le 2^{3l/200+O(1)}
+    \le K'.
+\]
+Indeed $l=\floor{\ceil{\delta n}/h}$ and $\log K'\ge l/48-O(1)$,
+where $1/48>3/200$. Put the request index in the routing
+information for the final dot products. All costs in the proof
+of Theorem~\ref{thm:linear} used the full width $K'$. The same
+database matrix $X$ occurs for every request. Thus the scan bound
+holds for the entire batch. The query strings and reply accumulators occupy
+$N^\nu n^{O(1)}=o(N^\tau)$ bits. For a fixed public batch size,
+each coalition's joint query law is a product of target-independent
+laws, even for repeated targets. All further computation is local
+and deterministic.
+
+\pa{The two smaller transforms}
+In the proof of Lemma~\ref{lem:thin}, consider the $B$ or $C$ map
+at a layer with $k$ unprocessed coordinates. We injected that layer
+into the row strings of weight at least $m$ by filling its last
+$k$ symbols with nonzeros. A string ending in a run of $a$ nonzeros can be charged at most
+once in each of the layers $k=0,\ldots,a$.
+More precisely the sum of all the layer sizes is at most
+\[
+ \sum_{v=m}^d 4^v\sum_{k=0}^v \binom{d-k}{v-k}
+ =\sum_{v=m}^d 4^v\binom{d+1}{v}
+ =\sum_{v=m}^d 4^v\binom d v\frac{d+1}{d+1-v}.
+\]
+For $v\le 11d/12$ the last ratio is bounded by $12$.
+For larger $v$ it is at most $d+1$, while the tail relative to
+the first summand of $W$ is $O((4/5)^{d/12-1})$ by the ratio
+estimate in the lemma. Hence the total is $O(W)=O(IJ)$.
+The maps, their transposes and the pointwise ANDs together cost
+$O(IJ)$ gates when the transformed $A$ input is supplied.
+
+\pa{Encoding and reading}
+During setup perform only the $A$ transform on each database matrix,
+using the same packing across instances as in the preceding proof.
+For each subcube, pair and batch of instances, write the $W$ output
+words in row-string order. They are binary linear in the original
+database. This layout depends only on sizes. There are
+$O(PW)=O(2^f)$ stored bits per pair and subcube. Setup is part of
+the previous scan and hence fits $O(N)$ word operations. The
+layout is common to all servers and all requests.
+
+Online, generate the circuit for the two smaller transforms once.
+For each packed batch compute the $W$ words of the $B$ transform
+first. Read the $W$ encoded database words in order and AND each
+with its corresponding word. Apply the transposed $C$ transform
+to this temporary array. This uses $O(Wn)$ temporary bits for
+the gate values in one batch. These operations cost $O((P/n+1)IJ)=O(2^f/n)$ per pair and
+subcube. Generation and the thin lists cost $o(2^f/n)$, since
+$6d\le3f/(2h)$ and $K'/\min(I,J)$ is exponentially small in $d$.
+In particular these bounds cover packing and unpacking the thin
+sides. There is no dense rearrangement during the online algorithm.
+Summing proves the stated word bound, with the same workspace.
+\end{proof}
+
+Here $\nu$ can be very small. The linear encoding pays for a full
+sequential read on every batch. The polynomial encoding in
+Section~\ref{sec:fast} instead supports sublinear online work for
+one request by using random access.
+
+
+\section{Distributed point functions and private tables}\label{sec:dpf}
+
+Let $V$ be a fixed set of parties and $\A$ a nonempty downward-closed
+family of possible corruptions. Write $\M$ for its maximal members.
+Assume $S\cup T\ne V$ for all $S,T\in\A$ (the $Q^2$ condition).
+This includes $2r+1$ parties with any $r$ corruptions, for fixed $r$.
+
+\begin{corollary}\label{cor:dpf}
+For any fixed such family there are perfectly private binary
+distributed point functions with XOR reconstruction, key length
+and generation time $n^{O_\A(1)}$, and point evaluation in
+$2^{O_\A(n/\log n)}$ bit operations. The keys hide both the target
+$\alpha$ and the payload $\beta\in\F$.
+\end{corollary}
+\begin{proof}
+Use the holder construction of Zyskind~\cite[Section~6]{Z}.
+With $|\M|$ virtual servers give query $q_S$ to all parties in
+$H_S=V\setminus S$. Independently for every $S$, share $\beta c_S$
+uniformly and additively among $H_S$ as $\omega_{S,i}$.
+Party $i$ returns
+\[
+          \sum_{S:i\in H_S}
+                    \langle\omega_{S,i},A_S(q_S,z)\rangle .
+\]
+Summing over all parties gives $\beta[z=\alpha]$. Each maximal
+coalition $T$ misses query $q_T$ and sees a proper subset of
+every sharing since $H_S\setminus T\ne\varnothing$. Even conditional
+on all query and coefficient values, these visible shares are
+independent uniform vectors. Apply Theorem~\ref{thm:pir} and
+Lemma~\ref{lem:sum}. If $|\M|=1$, a party outside the only maximal
+coalition can receive the function description and evaluate it alone.
+\end{proof}
+
+Theorem~\ref{thm:blocks} likewise gives $2^{O_\A(b)}$ key
+length and generation time with $2^{O_\A(n/b)}$ point evaluation.
+For $2r+1$ parties, if $p=\binom{2r+1}{r}\le(\log B)/3$ and
+$r\ge1$, Theorem~\ref{thm:growing} gives $2^{O(B^2)}$ key length
+and generation time with $2^{O(n/B)}$ point evaluation. The holder
+layout costs only a polynomial factor in $p$. For example
+$r=\floor{(\log\log B)/3}$ eventually qualifies since
+$\binom{2r+1}{r}\le2\cdot4^r$.
+
+
+\pa{Packed output}
+For the keys of Corollary~\ref{cor:dpf} chosen using
+Theorem~\ref{thm:packed}, a party can output its full vector
+in $O_{\A}(N/\log n)$ word operations with $2^{O_{\A}(n/\log n)}$
+temporary bits. In each tile absorb the known weight shares in
+the left factors. Apply the circuit of Lemma~\ref{lem:thin} to
+the two thin inputs, producing the dense output by transposing
+the dense transform. This costs the same order of work. The
+low address bits remain word lanes, so each dense result can
+be added to a complete output word. Finish all pairs and all
+queries held by this party before writing the tile. With only one
+maximal coalition the bound follows by writing the packed vector
+directly.
+
+\pa{Evaluation on many points}
+The earlier construction~\cite[Section~6]{Z} gives
+$2^{O_{\A,\epsilon}((\log n)^2)}$ key length and generation time
+and $O_{\A,\epsilon}(N^\epsilon)$ point evaluation for fixed
+$\epsilon>0$. The holder transformation separates its privacy argument from the
+algorithm for evaluating a query. Applying it instead to the common
+protocol of Theorem~\ref{thm:fast} gives the following complementary
+bound. The two corollaries need not use the same keys.
+
+\begin{corollary}\label{cor:dpffull}
+For each fixed $Q^2$ family and $0<\gamma,\tau\le1$, perfect
+binary XOR distributed point functions admit polylogarithmic keys
+and generation time, $O(N^\gamma)$ single-point time and $O(N)$
+word operations to output all $N$ values of one party's function.
+The latter algorithm uses $O(N^\tau)$ auxiliary bits. The same key
+also evaluates its inner product with an arbitrary binary database
+in $O(N^\gamma)$ online time given the polynomial-size linear
+preprocessing of that database. The constants may depend on the
+family, $\gamma$ and $\tau$.
+\end{corollary}
+\begin{proof}
+Choose a fixed rational $0<\delta<\min(\tau/2,\gamma)$ in the
+scan and impose the preprocessed exponent $\gamma$ as well.
+Theorem~\ref{thm:bulk} gives the single-point bound, with slack
+for the polynomial in $n$. For the inner product a holder computes
+the preprocessed reply and applies its local vector of weights.
+There are constantly many virtual servers. The privacy and
+reconstruction arguments of Corollary~\ref{cor:dpf} apply verbatim.
+
+For the full list use the batching in Theorem~\ref{thm:linear}.
+Each holder knows the weight of every answer coordinate it uses.
+Multiply this bit into the corresponding $U_\lambda(i)$. In
+Lemma~\ref{lem:thin} now supply $Y_{j\lambda}=V_\lambda(j)$ and
+$Z_{\lambda i}$ equal to the weighted $U_\lambda(i)$. Compute
+the coefficients of $X$ by transposing the $A$ transform. These
+coefficients are the desired sums at all addresses in this matrix.
+Packing and unpacking the dense side costs $O(2^f)$ per subcube
+as before. Add the constantly many contributions and emit values
+in address order, reusing the workspace. If there is a single
+maximal corruption, the direct holder described above suffices.
+\end{proof}
+
+
+\pa{A broader input}
+Let the dealer hold arbitrary binary tables $a_i$ on public alphabets
+of sizes $B_i\ge2$, with $n=\max(4,\sum_i\ceil{\log B_i})$ and
+$\max_i B_i\le n^C$ for fixed $C$. Under the same corruption
+condition we can share
+\[
+                (z_i)_i\longmapsto\beta\prod_i a_i(z_i)
+\]
+with the bounds of Corollary~\ref{cor:dpf}, allowing dependence on
+$C$. To see this, collect consecutive alphabets until their total
+bit length first reaches $\floor{\log n}$ and then start a new
+block. There are $O(n/\log n)$ blocks, each of length at most
+$(C+1)\log n+1$. Form the product table on each block and share
+that table in place of the unit vector in~\eqref{eq:block}, using
+the resulting number of blocks in the size bounds (or padding with
+constant blocks). Each block table is polynomial in $n$. At exceptional
+lengths the finite fallback uses the entire product truth table
+as the decoding vector in place of $e_\alpha$. The algebra
+uses only its selected bit. The initial shares hide arbitrary tables,
+so privacy holds even for descriptions of the identically zero
+function. In particular the construction covers conjunctions of
+private bit tests.
+
+This consequence still needs $Q^2$. In the two-party model with
+either party corrupt, the two allowed singletons cover the parties.
+The perfect XOR lower bound of~\cite[Section~6]{Z} already applies
+to point functions. The argument here does not solve computational
+two-party sharing of private tables from one-way functions.
+
+
+\section{Conclusion and Open Questions}
+
+One polylogarithmic query supports a single scan, a scan of a
+linear-size encoding and sublinear retrieval from a larger table. Ordered products
+are useful in both cases because they control which groups of
+address bits can occur together in the final answer.
+
+Can the communication exponent for a linear-time scan be brought
+close to Bogner's two-server exponent? Can the packed scan of
+Theorem~\ref{thm:packed} be brought down to $O(N/\log N)$ word
+operations without preprocessing? For preprocessing, can one
+storage exponent suffice for every positive online exponent?
+Finally, can a perfectly private XOR distributed point function
+under $Q^2$ be evaluated at one address in polynomial time in
+the address length while retaining polylogarithmic keys?
+
+
+\begingroup
+\small
+\begin{thebibliography}{99}
+\raggedright
+\bibitem{B} Kevin Bogner.
+\emph{Two-server private information retrieval with polylogarithmic communication}.
+\href{https://hexagonmath.org/pdf/2612.13370v1}{Hexagon 2612.13370v1}, 2026.
+\bibitem{Z} Guy Zyskind.
+\emph{Quasi-Polylogarithmic Multi-Server PIR at the Cost of Two}.
+\href{https://hexagonmath.org/pdf/2612.02062v1}{Hexagon 2612.02062v1}, 2026.
+\bibitem{D} Guy Zyskind.
+\emph{Doubly-Efficient Multi-Server PIR with $2^{O((\log\log n)^2)}$ Communication}.
+\href{https://hexagonmath.org/pdf/2612.02388v2}{Hexagon 2612.02388v2}, 2026.
+\bibitem{C} Don Coppersmith.
+\href{https://doi.org/10.1137/0211037}{Rapid multiplication of rectangular matrices}.
+\emph{SIAM Journal on Computing} 11(3), 467--471, 1982.
+\bibitem{Lee} Keewoo Lee.
+\href{https://arxiv.org/abs/2612.07975v2}{Optimal bilinear complexity for thin rectangular matrix multiplication}.
+arXiv:2612.07975v2, 2026.
+\bibitem{W} Ryan Williams.
+\href{https://people.csail.mit.edu/rrw/acc-lbs-journal-final.pdf}{Non-uniform ACC circuit lower bounds}.
+\emph{Journal of the ACM} 61(1), Article 2, 2014. See Lemma~4.3, Corollary~4.4 and Appendix~C of the linked version.
+\bibitem{Li} Junru Li.
+\emph{Information-Theoretic Distributed Point Functions over Finite Abelian Groups and Fast Unit Answers for Private Information Retrieval}.
+\href{https://hexagonmath.org/pdf/2612.03534v1}{Hexagon 2612.03534v1}, 2026.
+\bibitem{Liu} Yiping Liu.
+\emph{Logarithmic-Query Information-Theoretic PIR and Short-Key Full-Threshold Distributed Point Functions from PRGs}.
+\href{https://hexagonmath.org/pdf/2612.03547v2}{Hexagon 2612.03547v2}, 2026.
+\bibitem{Jo} Sunghyeon Jo.
+\emph{Doubly-Efficient PIR with Linear Storage and $n^\varepsilon$ Server Work}.
+\href{https://hexagonmath.org/pdf/2612.04410v1}{Hexagon 2612.04410v1}, 2026.
+\bibitem{YR} Andrew C. Yao and Ronald L. Rivest.
+\href{https://people.csail.mit.edu/rivest/pubs/YR78.pdf}{$k+1$ heads are better than $k$}.
+\emph{Journal of the ACM} 25(2), 337--340, 1978.
+\bibitem{BCGI} Elette Boyle, Geoffroy Couteau, Niv Gilboa and Yuval Ishai.
+\href{https://eprint.iacr.org/2019/273}{Compressing Vector OLE}.
+\emph{ACM CCS}, 2018. IACR ePrint 2019/273.
+\end{thebibliography}
+\endgroup
+
+\clearpage
+\appendix
+
+\section{First reduce a subset of the original positions}\label{sec:early}
+
+We now prove Theorem~\ref{thm:pir} separately. In these appendices
+$b=\floor{\log n}$, $B=\ceil{\log n}$ and $t=\ceil{n/b}$, unless
+specified otherwise. Insert each server immediately. Use the least
+admissible $M$ of Section~\ref{sec:masks} and apply
+Lemma~\ref{lem:absorb} after each raw bit. The first phase in this
+appendix runs while $s>t/B$. Then use Section~\ref{sec:late}
+on the indexed factors. At the start of the first phase Bob's $s$ factors are still individual bits in a
+subsequence of his initial word. Call the bits $u_1,\ldots,u_s$
+locally in this section. The old word has slots $g_1,\ldots,g_d$
+and product $G$. Use $v_{ji}=b_{ji}+u_jg_i$ from~\eqref{eq:shift}.
+We first work with formal, distinct positions. Any coincidences of
+bits or masks are imposed after the identities have been proved.
+
+Write $U_J=\prod_{j\in J}u_j$. A Boolean formula $F$ has accuracy $h$
+on $s$ positions if
+\begin{equation}\label{eq:acc}
+ F(u,b+u g^\top)=G U_{[s]}+
+          \sum_{J\subseteq[s],\ |J|\le s-h} c_J(g,b)U_J .
+\end{equation}
+We need to generate one term, reading the old slots in order. The
+following version of ordered composition allows the length $d$ to
+be much larger than $s$.
+
+\begin{lemma}\label{lem:streamatom}
+Fix a polynomial upper bound on $d$ in $n$. For sufficiently large $n$,
+$d,h\ge1$ and $h\le t$, accuracy $h$ is possible on
+\[
+             m(d,h)\le 40h+4\ceil{\log d}
+\]
+positions. At fixed incoming vector $x$, expand $F(x,v)$ as a sum of
+products in old slot order, with at most $d+10h$ factors $v_{ji}$ per
+product. A path selecting one summand can be generated with
+$O(h+\polylog n)$ bits of state, in addition to access to fixed
+public tables constructed in $2^{\polylog n}$ time.
+\end{lemma}
+\begin{proof}
+We use as an input the small-gap lemma of
+Zyskind~\cite[Lemma~3.1]{D}. For accuracy $k$ on $D'$ old slots it
+uses $32k+4\ceil{\log D'}$ positions. At fixed $x$ it gives a list
+of terms over a common binary extension field, each of the form
+\[
+        c\prod_{i=1}^{D'}\prod_{\ell=1}^{k_i}
+                   \left(\sum_j c_{i\ell j}v_{ji}\right),
+        \qquad \sum_i k_i\le D'+8k .
+\]
+Their sum is Boolean. The list and its construction have cost
+$2^{O((k+\log(2D'))^3)}$ up to polynomial factors in the field bit
+length. A field of polynomial size in the input bounds suffices.
+
+Let $H_0=\ceil{\log(n+2)}^3$. Use this lemma at $k\le H_0$. Construct
+tables for all relevant $D',k,x$ in advance of the path summation.
+There are only $2^{\polylog n}$ entries in total, including every
+choice of $x$ on these short intervals. A path keeps a list index,
+a field scalar and indices into the current linear form. It selects
+one summand per form while the corresponding old slot is available.
+A binary linear projection fixing one applied to the resulting scalar
+preserves the sum. One may project each completed leaf separately,
+since every leaf formula is Boolean on Boolean inputs.
+
+If $D'=1$ and $k>H_0$, use the multilinear strict majority polynomial
+on $2k-1$ variables. Replace a monomial on $J$ by
+$\prod_{j\in J}v_{j1}\prod_{j\notin J}u_j$. After substitution the
+coefficient missing positions $R$ is $\prod_{j\in R}b_{j1}$ times
+the coefficient on $R$ of majority at $g_1\mathbf 1+Z$. For
+$|R|<k$ the latter is zero except for the constant $g_1$, by Boolean
+inversion on vectors of weight below $k$. A path chooses the monomial
+and checks its coefficient in $O(k)$ space by summing over subsets.
+
+Otherwise split the old interval into two halves $A,B$ as equally as
+possible. Let $F_{A,0}=0$ and $m_A(0)=0$. For $0\le e<k$ reserve
+$\ell_e=\max(m_A(e),m_A(e+1))$ positions for the left child, padding
+each of its formulas on the right with the unused incoming bits.
+Use length $\max_{e<k}(\ell_e+m_B(k-e))$. On that interval take
+\begin{equation}\label{eq:split}
+    \sum_{e=0}^{k-1}
+       (F_{A,e+1}+F_{A,e})\,F_{B,k-e}\, U_{\rm tail}.
+\end{equation}
+The right child starts just after $\ell_e$. The tail fills the interval.
+This is the two-group case of ordered composition~\cite[Lemma~2.1]{D}.
+The left difference misses at least $e$ positions in every monomial,
+so errors of the right child miss at least $k$ in the product.
+Replacing the right child by its leading term makes every left
+formula start at the same point with identical final padding for
+each copy. The sum telescopes to the padded $F_{A,k}$ times the
+old product of the right child. This proves accuracy.
+
+For either the maximum length or a single generated term, follow a
+tree of choices in~\eqref{eq:split}. The sum of child budgets is at
+most the parent budget plus one. If $I$ is the number of internal
+nodes and $r=\ceil{\log d}$, the sum of budgets at depth $j$ is at
+most $h(1+1/H_0)^j$. Every internal node has budget above $H_0$.
+Thus $I\le rh(1+1/H_0)^r/H_0$. Total leaf budgets are at most $h+I$.
+The total length is bounded by $32(h+I)+4r(I+1)$, which is at most
+$40h+4r$ for sufficiently large $n$ since $r=O(\log n)$. The number
+of masked factors is at most $d+8(h+I)\le d+10h$.
+
+The length recurrence can be tabulated by increasing old length in
+polynomial time. A path visits the left and then the right child.
+It stores interval endpoints, budgets and a return address on a stack
+of depth $O(\log n)$, with $O(\log n)$ bits per frame. It can discard
+a completed leaf before entering the next one. The full incoming vector
+and the largest singleton majority choice fit the claimed space.
+\end{proof}
+
+\pa{One reduction}
+After the terminal tests of Section~\ref{sec:end}, if $s>t/B$
+put $h=\floor{s/80}$.
+For large $n$,
+$40h+4\ceil{\log d}\le s$, so pad the formula on the right.
+The term $F(u,v)$ belongs to Bob. To generate it as local words with
+choices independent of bit values, use
+\[
+       \sum_{x\in\F^s} F(x,v)
+       \prod_{j:x_j=1}u_j\prod_{j:x_j=0}(1+u_j)
+\]
+and expand. Keeping $v$ fixed in this expression is intentional.
+
+For each $J$ with $|J|\le s-h$, the correction in~\eqref{eq:acc}
+has coefficient
+\begin{equation}\label{eq:mobius}
+        c_J(g,b)=\sum_{\supp x\subseteq J}F(x,b+xg^\top).
+\end{equation}
+Indeed this is Boolean inversion and the leading term has full support.
+Choose $J,x$ and a term of the lemma. Each selected $v_{ji}$ now
+gives either $b_{ji}$ or, when $x_j=1$, $g_i$. Apply
+Lemma~\ref{lem:absorb} to each raw bit immediately. The next word
+has length at most $2(d+10h)$ and the incoming list is the subsequence
+on $J$. All terms carry the coefficient of $H$ from~\eqref{eq:term}.
+
+The reduction uses $O(s+\polylog n)$ bits if one stores the incoming
+positions in local order. For a chain of reductions we may also keep
+a $t$-bit subset of the original positions per pass, but doing so at
+every pass would give an unnecessary factor of $\log\log n$.
+Instead store $J$ as a bit vector of length $s$ relative to the
+previous list. A request for the $i$th surviving position is answered
+by following the ranks of the selected bits back through these
+vectors. Keep these vectors available until the insertion ends.
+As $h\ge s/160$ in this range, the sum of their lengths is at most
+$160t$. Only the last short list needs to be converted into full names.
+
+
+
+\section{Evaluating all terms of a record}\label{sec:time}
+
+\subsection{Bounds chosen before sampling}\label{sec:sizes}
+
+Take $D=t$ at the first insertion. In general let $D\ge t$ bound
+the initial old length in the current insertion. Define $k_0,k_1$ as the least nonnegative integers with
+\[
+       160^{k_0}\ge B\,159^{k_0},\qquad
+       4^{k_1}\ge n\,3^{k_1}.
+\]
+After $k_0$ continuing early passes the remaining count is at most $t/B$.
+In~\eqref{eq:shrink}, $\ceil{\floor{s/2}/2}\ge(s-1)/4$,
+so $s'-1\le(3/4)(s-1)$. Since $t-1<n$, at most $k_1$ continuing
+late passes suffice. We use
+\[
+ k_*=k_0+k_1+3,\qquad L=2^{k_*+4}(D+20t+1).
+\]
+These parameters use integer comparisons only. In particular
+$k_0=O(\log\log n)$ and $k_1=\log n/\log(4/3)+O(1)$.
+On continuing paths $d_{i+1}\le2d_i+20t$, so
+$d_i\le 2^i(D+20t)$. The number of mask bits used at step $i$
+is at most $d_i+10t$. Summing these bounds gives less than $L$.
+In particular $L$ is fixed without referring to $M$ or $E_*$, and
+$mL<M$ holds for all products of deferred polynomials.
+The polynomial bound on $d$ used in Lemma~\ref{lem:streamatom}
+now follows, since $k_*=O(\log n)$. In fact $d_i\le L/16$.
+
+To make the size convention uniform, put $r_*=\ceil{\log L}$
+and check at every insertion that
+\begin{equation}\label{eq:small}
+ t/B\ge \max(160,8r_*),\qquad
+ (32+4r_*)r_*(1+1/H_0)^{r_*}\le 8H_0 .
+\end{equation}
+The first inequality gives the required budget for the early
+formula and the shrinkage estimate. The second implies both tree
+bounds in Lemma~\ref{lem:streamatom}. The client tests integer
+inequalities after clearing denominators, without constructing
+the servers' tables. Both hold eventually since $r_*=O_p(\log n)$.
+For exceptional lengths use empty queries and the whole database
+as the first reply, with unit vector $e_z$ and coefficient $e_\alpha$.
+All other replies are empty. This convention also gives linear unit
+answers for the application to point functions.
+
+Count a coefficient of a locally computable power as one local bit.
+A terminal early term uses at most $s+d+10t$ bits before the deferred
+factors are expanded. A late Bob term uses at most $2(d+q)+q+1$,
+allowing an extra coefficient of $W$ per continuing slot and a final
+coefficient per pair. A terminal Alice word uses at most $d$. Expanding
+the deferred factors adds at most $2L$ bits. Thus $10L$ bounds the
+output length. All possible names of these bits belong to polynomial
+lists of coefficients of $U,W,B,C$ or the original dictionaries.
+At the next insertion use $D'=10L$ and include those lists in the
+appropriate old dictionary. Polynomial bounds compose a fixed number
+of times.
+
+\subsection{One pass as a machine reading a word}\label{sec:path}
+
+A path makes summation choices, with multiplicity. A machine
+reads bit names and does not inspect their values. Every choice and check below uses
+only public data, the fixed record and indices chosen on the path.
+If a fixed leaf has a field scalar, perform the binary projection
+on its scalar after choosing a term of each form. Discard a zero
+projection at that point. This operation is independent of the names'
+values. Only the final owner evaluates the emitted local bits.
+
+A pass reads old slot names in order, followed by a distinguished
+end marker. It has three operations. On initialization it uses its predicted
+summand type and makes the associated summation choices. It emits
+any prefix in the prescribed order. On reading a name it can emit zero
+or more names. On reading the end marker it verifies its checks, can
+emit a suffix and then ends. It retains the current input name and
+loop indices until its response to that input is complete. There
+are two destinations for emissions within one insertion.
+\begin{itemize}
+\item Ordinary old slots go to the next pass. An exit passes its
+local output directly to the next insertion or to the final server.
+\item A deferred polynomial selected in any reduction contributes
+coefficient bits directly to the output of the insertion, bypassing
+all remaining passes of \emph{that} insertion. We specify the
+coefficient check below.
+\end{itemize}
+Predict the finite description of each pass before the first input.
+It contains the old length, the incoming positions or coefficient
+indices, the input coefficient index $c_{\rm in}$ and the chosen
+summand type. Check the initial data against~\eqref{eq:block} or
+the preceding insertion, using $c_{\rm in}=0$ at the start of every
+insertion. Later passes compare each predicted description with the
+actual preceding output. Keep the promised input index intact and
+use a separate running index initialized to it. An early subset is
+represented relative to its predecessor. At the change of phase
+convert the remaining positions into actual coefficient indices.
+
+Use the priority in Section~\ref{sec:end} at every pass.
+In particular a direct exit is forced if $d=0$, even if $s=0$.
+There is exactly one direct exit on an empty product. For example,
+if $p=3$ and all blocks in~\eqref{eq:block} go to server 3, the
+first insertion has $d=s=0$. Counting two exits there would cancel
+its unit contribution over $\F$. If neither
+terminal test applies, the value of $s$ fixes the phase. The direct
+and correction summands of a reduction are genuine additive branches.
+On a correction there must be a next pass. On an exit there must be
+none. Use fixed binary encodings for choices in a prescribed range,
+reject out-of-range encodings and fix all unused bits to zero.
+A guessed length is never a free multiplicity.
+
+\pa{Local computation}
+An early pass chooses $x$ and, on a correction, $J$ before reading
+the first slot. It traverses~\eqref{eq:split} in old order. It reads
+every slot, including those used by zero forms, and keeps the current
+name while processing its forms. A Bob exit emits expanded indicator
+factors first, in increasing position order. Use the order in each
+displayed product, with increasing indices within indexed products.
+In a Bob pair output send the explicit $W$ coefficient before the
+$Y$ coefficient, then send the remaining powers at the end in group
+order followed by the tail. The active leaf retains its index and
+field arithmetic state. Its table is read-only.
+
+A late pass chooses its summand of~\eqref{eq:major} and initializes
+one state of~\eqref{eq:walk} per participating pair. At the next
+old slot it expands the current majority basis element. It routes
+that name to the selected pairs in increasing order and completes
+their outputs for that slot before reading the next one. Only the
+survivor set is needed at the next slot, in addition to the pair
+states. At the end it requires no stop for each $I$ and exactly
+one stop for each $D$. It checks degrees and the list returned
+by the groups. An exit with $d>0$ and $s\le1$ verifies its predicted Alice
+coordinate against the remaining list, including the empty-list
+convention, and forwards the old word.
+An exit with $d=0$ emits the incoming product.
+
+When a raw bit occurs, apply Lemma~\ref{lem:absorb} immediately.
+Use the current running index for the substitution, record its
+new value and emit the selected coefficient bits of $S$ as below,
+then the two ordinary slots in the displayed order, omitting
+exponent-zero constants. At the end check the final running
+index against the next pass's promised input index.
+
+\pa{Coefficient check}
+Fix the exit owner and, for a Bob exit, its coordinate $(j,v)$ in
+\eqref{eq:finish}. As each deferred polynomial is selected, choose
+one monomial occurrence in its local representation $S$ or
+$\widehat S$, emit its coefficient bits and add its degrees to two
+counters shared by the insertion. For Alice require final totals
+$(c,0)$ and for Bob require $(c-v,j)$, in the order $(Z,X)$.
+Here $c$ is the \emph{final} exit index. Reject a negative target.
+Do not test the accumulated degrees against intervening values
+of $c$. For fixed reduction choices the sum of all surviving
+monomial choices is exactly the indicated coefficient of the whole
+product. This works because each later reduction acts on $GP$ in
+\eqref{eq:term}, leaving the earlier $S$ factors multiplicative.
+The empty product contributes just when both totals are zero.
+
+\subsection{Composing the machines}
+
+\begin{lemma}\label{lem:path}
+For fixed $z,\sigma$ the expansion is generated by a binary branching
+computation with $O_p(t)$ bits of live state. Its successful paths
+emit the terms, with multiplicity, in the sum over final owners and
+client coordinates.
+\end{lemma}
+\begin{proof}
+Choose the number of passes, the predicted data above, and all exit
+owners and client coordinates subject to the stated bounds. Check that
+each new owner is the old owner for the next insertion. Connect the
+machines in order of insertion and then pass number. All edges,
+including those for deferred coefficients, go strictly forward.
+The terminal server is a sink. Use the following deterministic
+order once the summation choices have been fixed.
+
+\begin{enumerate}
+\item Initialize machines in reverse order. Immediately deliver
+each emitted name to its intended recipient. Finish processing
+that name, including all resulting deliveries, before resuming
+the sender. The recipient has already been initialized.
+\item Feed the names of the original word one by one in block order,
+using the same delivery rule. For each subsequent insertion the
+stream consists of the preceding insertion's outputs in delivery
+order. A direct emission from an earlier pass may interleave with
+the last pass's output. This fixes a single ordering for the product.
+\item Finish machines in forward order. Give every machine exactly
+one end marker, even if it expects zero slots or has already received
+its promised count. Reject an excess as soon as it arrives and a
+shortfall on the end marker. Process all emissions caused by the
+marker before closing the machine. Check the insertion's degree
+totals only after its last machine closes. All its possible senders
+have then finished.
+\end{enumerate}
+
+The end marker is essential. For example, in Lemma~\ref{lem:absorb}
+take $e=1$, $i=c=k=j=l=0$ and $r=M-1$. Both new powers have
+exponent zero, yet the constant coefficient of $S_{\rho,M-1,0}$
+can be nonzero. A promised count of zero permits no ordinary slots
+but cannot certify completion of the upstream work.
+
+For correctness, fix a term of one insertion. The summands and
+monomial choices determine every emitted name. Reordering these
+factors by the schedule preserves their product. The next insertion
+identity is valid for every word in this order, also with repetitions.
+The projected leaf scalars, lengths, coefficient totals and order
+checks are predicates on the completed choices. A failed predicate
+discards the entire path, including work already done downstream.
+Predicting the results of deterministic computations does not
+multiply the path count since exactly one encoding can pass their
+checks. Thus for each term of the first insertion we have exactly
+the expansion of its output word by the second insertion, and so
+on by induction. Conversely every accepting path specifies one such
+sequence of summands. This proves equality with multiplicity before
+summing over $\F$.
+
+For space, in each early pass the input assignment, subset and
+leaf data cost $O(s+\polylog n)$ bits by Lemma~\ref{lem:streamatom}.
+All early position vectors are retained as relative subsets.
+Looking up one of their elements by rank uses scans and counters.
+The sum of their lengths is $O(t)$, and there are $O(\log n)$
+passes. The late lists, the current majority choices and the pair
+states cost $O((s+1)\log n)$ bits per late pass. Their sum is $O(t)$
+since the first late size is at most $t/B$ and the sizes decrease
+geometrically. Reject oversized guesses before allocating storage,
+using the geometric bounds per pass.
+
+The delivery stack has strictly increasing machine indices. Each
+machine can have only one active delivery, and a suspended machine
+retains its local state, one current slot name, its output cursor
+and a return address. No queue of previously emitted slots is needed.
+This adds $O_p(\log^2 n)$ bits. The counters for each insertion
+are polynomially bounded, since there are at most $L$ deferred
+factors with polynomial degrees. There are only $p-1$ insertions
+and $\polylog n=o(t)$ for fixed exponents. This proves the bound
+including the predicted data and all suspended machines.
+\end{proof}
+
+
+\begin{lemma}\label{lem:sum}
+Each server can evaluate all its coordinates on a unit database in
+$2^{O_p(t)}$ bit operations, including construction of all public tables.
+\end{lemma}
+\begin{proof}
+Fix the final owner and coordinate and discard incompatible exits.
+On every final output bit multiply the path weight by its value
+from that owner's query. This is the only word whose values are
+needed. Products at intermediate owners have been transformed
+symbolically. The server can compute its dictionary from its own
+query in polynomial time.
+
+Each path, including every rejection prefix, has at most $2^{O_p(t)}$ elementary steps.
+Indeed the number of passes, tree nodes, input and output slots,
+and arithmetic operations on counters per selected term is polynomial
+in $n$. Enumerating subsets for a singleton majority costs at most
+$2^{O(t)}$. Public tables for basis changes have size and construction
+time $2^{O(t)}$, and the small-gap tables cost $2^{\polylog n}$.
+For the small-gap tables $k+\log(2D')=O_p(\log^3 n)$, so even
+including all $x$ and all lengths costs $2^{O_p(\log^9 n)}$.
+Construct the tables from sizes alone and use them read-only.
+Their indices fit the respective state bounds. Reject an illegal
+length or index before using it as a loop bound. Every loop uses
+a bounded counter, and every emission goes strictly downstream.
+
+For an explicit deterministic simulation, expand choices one bit
+at a time. Use a clock up to the path bound, padding completed paths
+by a unique idle transition and giving rejected paths weight zero.
+At time zero the start state has value one. For each transition
+from state $a$ to $b$ with label $\lambda$, add
+$V_{\rm old}(a)\lambda$ to $V_{\rm new}(b)$, starting each new
+layer at zero. By induction each value sums all prefix weights
+reaching that state. Even parallel edges are counted separately.
+There are at most $2^{O_p(t)}$ states per layer by
+Lemma~\ref{lem:path}. A clock, scans of public tables and even
+linear scans to locate a state multiply at most a fixed number of
+$2^{O_p(t)}$ bounds. This proves the bit cost without a unit-cost
+random access assumption. The record $z$ is fixed read-only input
+during the simulation. Repeating for the $p^t$ assignments and
+polynomially many coordinates preserves the bound.
+\end{proof}
+
+
+\section{Queries, privacy and decoding}\label{sec:assembly}
+
+\begin{proof}[Proof of Theorem~\ref{thm:pir}]
+Start with the additive shares in Section~\ref{sec:setup}. For
+insertion $j$ prepare the arrays in Section~\ref{sec:masks} for
+each potential old owner $i<j$ and incoming server $j$. The
+dictionary of $i$ can include its entire earlier local history
+and the named functions of that history. The dictionary of $j$
+used as incoming bits consists of its initial shares. Use fresh
+rows for each pair and round of this local query generation.
+All dictionary layouts and lengths are fixed from sizes alone.
+The client generates the full transcript before sending one message
+to each server.
+
+For any fixed coalition of size at most $p-1$, its original block
+shares are jointly uniform. Conditional on complete preceding
+histories, a new row with only one visible endpoint is uniform in
+the space~\eqref{eq:space} on that endpoint by translation. Here
+we consider the transmitted array, before Bob's local adjustment.
+If both endpoints are visible, the coalition already knows both
+inputs to the translation. It can simulate the pair from one
+uniform row. Thus the conditional law of the visible increment
+depends only on visible histories. Induction gives identical
+transcript distributions for all targets. This argument allows
+correlations between dictionaries.
+
+For one insertion the possible client weights on Alice's side are
+the $[T^j]W^f$ with $f\le L$. Bob's side uses $[Z^v]U^j$ with
+$j\le L$. Both have polynomial size lists. Take a final coordinate
+to specify the sequence of owners and one such weight index per
+insertion, with coefficient equal to their product. All index ranges
+are independent of the target. For fixed $p$ the number of coordinates
+is polynomial. The client computes all arrays, powers and coefficients
+by polynomial arithmetic and linear algebra on polynomial size
+objects. Uniform rows use independent random bits on a basis.
+
+The insertion identities preserve the sum for each term
+of~\eqref{eq:block}. Group by final coordinate and owner,
+summing over $\sigma$ as well as the expansion choices.
+This proves~\eqref{eq:goal} for every random tape.
+Lemma~\ref{lem:sum} gives the time for a unit answer. Server $i$
+sends $\sum_z D_z A_i(q_i,z)$ for database $D$. One scan with the
+unit computation at each record proves the asserted time bound.
+\end{proof}
+
+\subsection{An explicit two-server bound}\label{sec:cost}
+
+For two servers, smaller address blocks give a useful estimate of
+the cost of the mask arrays. Take $b=\max(1,\floor{(\log n)/16})$.
+This still gives $t=O(n/\log n)$ and all arguments above apply.
+With $a=17/16$ and $\ell=1+1/\log(4/3)$, the two initial lengths
+$m,u$ are at most $n^{a+o(1)}$. Take $D=t$. By
+Section~\ref{sec:sizes}, $L\le n^{\ell+o(1)}$, while
+$M,Q\le n^{a+\ell+o(1)}$ and $E_*\le n^{a+2\ell+o(1)}$.
+
+There are $O(uE_*^2)$ rows. Each transmitted array has
+$O(m^2M^4)$ bits, by summing $(mr+1)(m+1)$ over $0\le r<M^2$
+and including the $P_r$. The two downloads together have
+$O((u+m)L^2)$ bits by Section~\ref{sec:end}. Thus
+\[
+ \text{upload}\ \le n^{9a+8\ell+o(1)}=O(n^{37}),\qquad
+ \text{download}\ \le n^{a+2\ell+o(1)}=O(n^8).
+\]
+These are upper bounds for a direct representation. They are
+substantially larger than Bogner's $O(n^6\log^4 n)$ total bits.
+
+There is also a direct way to sample the space in~\eqref{eq:space}.
+Choose the free $P_r$ independently in increasing order, filling
+in every $P_{eM}$ from $P_e$ and fixing $P_0=0$. For each $r$,
+every coefficient of each $R_{r,k}$ enters exactly one equation
+for one degree of $P_{r+1}$. Leave one bit per equation to be set
+by parity and sample all other bits independently. Every possible
+$P$ has the same number of completions, so this samples uniformly.
+
+\section{Smaller queries and two tradeoffs}\label{sec:grid}
+
+The number of powers in the unit-step formula need not equal the
+number of powers represented in the query. We first compress the
+mask arrays, then reuse a row for many powers of $W$. The two
+savings multiply.
+
+\begin{theorem}\label{thm:grid}
+For two servers the bounds of Theorem~\ref{thm:pir} hold with
+$O(n^{29})$ bits of upload and $O(n^8)$ bits of download. A separate
+choice gives $O(n^{37})$ upload and $O(n^6)$ download.
+More generally, for each fixed $\epsilon>0$ one can obtain
+$O_\epsilon(n^{5+\epsilon})$ download with
+$n^{O(1+1/\epsilon)}$ upload.
+\end{theorem}
+
+\subsection{Packing consecutive coefficients}
+
+Adapt the blocking of~\cite[Section~2.2]{B} to the space
+\eqref{eq:space}. Set $M$ to the least power of two strictly
+above $2mL$. For each polynomial $P_r$ set
+\[
+   P_{r,k}=\sum_{i=0}^{m-1} Z^i[Z^{mk+i}]P_r,\qquad 0\le k\le r .
+\]
+Keep $P_0=0$ and the relation $P_{eM}=P_e(Z^M)$, and replace
+the middle constraint by
+\[
+          \sum_{k=0}^r Z^{mk} R_{r,k}=P_{r+1}.
+\]
+Bound $\deg R_{r,k}$ by $2m-1$ for $k<r$ and by $m$ for $k=r$.
+The last block $P_{r,r}$ is constant. Use $R_{r,k}=U P_{r,k}$
+in $V_y$. All translations remain in the required space after adding
+$V_0$. The parity sampler works since every degree through $m(r+1)$
+is covered and each unknown bit occurs in only one sum for fixed $P$.
+The array length is now $O(m M^4)$ bits.
+
+In the definitions of $S,\widehat S$ replace $[Z^k]P_r$ by $P_{r,k}$.
+The substitution $\widehat S(Z,U)=S$ still holds, and the inner sum
+in~\eqref{eq:tel} now uses shifts $mk$. Subtract $mk$ in place
+of $k$ in $c'$. The product degree is at most $2mL<M$.
+On Alice's side choose a coefficient of $R$ or one summand in the
+convolution $U P_{r,k}$. On Bob's side a choice of $X Z^i$ in
+$X P_{r,k}$ increments \emph{both} counters by $(i,1)$. Each
+choice still emits at most two bits. No other state bound changes.
+
+\subsection{A grid of exponents}
+
+Use $E_*$ as in Section~\ref{sec:masks} for now. Let $J$ be the
+least power of two at least $4E_*/L$. Start a grid at $a=0$ and
+move from $a$ to $a+\delta(a)$, where
+\[
+ \delta(a)=
+ \begin{cases}
+ 1 & a<J,\\
+ 2^i & 2^i J\le a<2^{i+1}J,\quad i\ge0.
+ \end{cases}
+\]
+Stop listing points beyond $E_*$. Every band begins at a grid
+point on the infinite grid and uses multiples of its step size.
+Thus the odd part of any positive grid point is below $2J$.
+Transmit rows only for odd exponents $f<2J$ through $E_*$ and
+degrees $0,\ldots,uf$. For a grid point $a=2^\nu f>0$ put
+\[
+       X_{\lambda,a}(T)=X_{\lambda,f}(T^{2^\nu}),\qquad
+       Y_{\lambda,a}(T)=Y_{\lambda,f}(T^{2^\nu}).
+\]
+Retain the old values at zero. Frobenius gives
+$Y_{\lambda,a}=X_{\lambda,a}+W^a g_\lambda$.
+The number of transmitted rows is $O(uJ^2)$. Bob still computes
+coefficients of all powers of $W$ through $E_*$ locally.
+
+
+For any remaining exponent $e$ write $a_e$ for the last grid point
+at most $e$. The replacement for~\eqref{eq:walk} is
+\begin{equation}\label{eq:grid}
+ W^e g_\lambda =
+ \sum_{\substack{a\ \mathrm{on\ grid}\\ a+\delta(a)\le e}}
+ \big(W^{\delta(a)}X_{\lambda,a}+X_{\lambda,a+\delta(a)}\big)
+          W^{e-a-\delta(a)}
+       + W^{e-a_e}X_{\lambda,a_e}.
+\end{equation}
+This sum telescopes. Each parenthesis is unchanged if $Y$ replaces
+$X$. A continuing step spends the entire endpoint $a+\delta(a)$
+from the current exponent. The last term stops the expansion.
+
+On a correction, write $b_i=a_i+\delta(a_i)$ for the successive
+endpoints spent before the stop. The explicit power of $W$ is
+bounded by
+\[
+   \sum_i\delta(a_i)+e-a_e
+        \le d+\frac{\sum_i b_i+a_e}{J}
+        \le d+\frac{E_*}{J}\le L/16+L/4<L .
+\]
+Indeed $\delta(a_i)\le1+b_i/J$ and $e-a_e\le a_e/J$,
+since a unit step leaves zero residual. Also $\sum_i b_i+e$
+equals the original exponent. Thus each correction contributes at
+most one low factor. For a Bob term $W^{\delta(a)}=W(T^{\delta(a)})$
+contributes a single coefficient choice. The last unspent power has
+the same role as in Section~\ref{sec:maps}. The grid scan and the
+updated sum of exponents require only $O(\log n)$ bits per group.
+
+For pairs, $J=O(uL)$, so the total upload is
+\begin{equation}\label{eq:packedcost}
+ O(mM^4 uJ^2)=O(m^5 u^3 L^6).
+\end{equation}
+With $a=17/16$ and $\ell$ as in Section~\ref{sec:cost}, the exponent
+is at most $8a+6\ell+o(1)$, with $8a+6\ell<28.957$.
+The download is unchanged. This proves the first bound.
+
+\subsection{More factors per group}\label{sec:arity}
+
+Fix $k\ge2$. For $s\ge k$, group $k$ consecutive factors at a time
+and retain the tail. For $2\le s<k$ use pairs. For a complete group
+of size $k$ fuse the indices and exponents by
+\[
+ \prod_{i=0}^{k-1}([T^{j_i}]W^{f_i})
+  =[T^{\sum_i Q^i j_i}]W^{\sum_i Q^i f_i},\qquad
+ E_*=L\sum_{i=0}^{k-1}Q^i .
+\]
+There is no carry since $0\le j_i\le uf_i<Q$ and
+$\deg W^{f_i}<Q$. Use this $E_*$ in the grid and in the local
+coefficient lists. The earlier proof of~\eqref{eq:major} uses only
+the group maps, so it applies unchanged. With $q=\floor{s/k}$ it yields
+\[
+       s'\le s-(k-1)\ceil{q/2},\qquad
+       s'-k+1\le\frac{k+1}{2k}(s-k+1).
+\]
+The second inequality uses $q\ge(s-k+1)/k$. Also $s'\le7s/8$
+because $q\ge s/(2k)$. Consequently we may take the late pass cap
+to be the least $j$ with $(2k)^j>n(k+1)^j$, plus $k$ for pair
+cleanup. The majority occurrence bound remains $d+q-1$ and the
+terminal Bob length bound before deferred factors is now
+$2(d+q)+q+k-1$ since the tail has at most $k-1$ entries.
+This still fits the $10L$ output cap after adding the deferred
+factors. The other length and state estimates apply unchanged
+for all sufficiently large $n$ at fixed $k$.
+
+Take $b=\max(1,\floor{\eta\log n})$ for fixed rational $\eta>0$
+and define
+\[
+        a=1+\eta,\qquad
+        \ell_k=1+\frac{1}{\log(2k/(k+1))}.
+\]
+With $D=t$ and the original $k_0$ we have $L\le n^{\ell_k+o(1)}$
+and $J=O_k((uL)^{k-1})$. The packed cost $O(mM^4uJ^2)$ and
+the download formula of Section~\ref{sec:cost} give
+\begin{align*}
+  \text{upload}&\le n^{(2k+4)a+(2k+2)\ell_k+o(1)},\\
+  \text{download}&\le n^{a+2\ell_k+o(1)}.
+\end{align*}
+For $k=4$ and $\eta=1/64$ the two constant exponents are below
+$36.936$ and $5.966$. More generally, with
+$\alpha=\log(1+1/k)$, the download exponent before the $o(1)$
+term is $5+\eta+2\alpha/(1-\alpha)\le5+\eta+7/k$.
+Here $\alpha\le1/(k\ln 2)$ and $1-\alpha\ge\log(4/3)$.
+Choose $\eta\le\min(1/16,\epsilon/4)$ and
+$k=\max(2,\ceil{16/\epsilon})$. This proves
+Theorem~\ref{thm:grid}.
+
+\subsection{Trading communication for server time}\label{sec:trade}
+
+The filtering of positions in the first phase also allows longer
+address blocks. This gives a uniform tradeoff even though the mask
+indices may now take more than logarithmically many bits.
+
+\begin{theorem}\label{thm:blocks}
+For every fixed $p\ge2$ and integer $b$ with
+$B\le b$ and $b^2 B\le n$, the model of Theorem~\ref{thm:pir} admits
+communication and client time $2^{O_p(b)}$ and server time
+$N\,2^{O_p(n/b)}$. The constants are uniform in $b$.
+\end{theorem}
+\begin{proof}
+Use $t=\ceil{n/b}$, ordinary pairs, and the original unit steps.
+Increase the early cap to the least $j$ with $160^j\ge n\,159^j$.
+Keep $k_1$ as before. Compute $L$ for each insertion using these
+caps. Thus $D,L$ are still $n^{O_p(1)}$, independent of dictionary
+sizes. Replace the early stopping threshold $t/B$ by
+\[
+      s_*=\max\{\ceil{t/b},160,8\ceil{\log L}\}.
+\]
+This ensures the first inequality needed for an early pass in
+\eqref{eq:small}. Keep the second test and its finite fallback.
+The early cap suffices since $t\le n$ and $s_*\ge1$.
+
+The initial dictionaries have length $t2^b$. Each subsequent one
+has size polynomial in the previous sizes and $L$. Their lengths,
+all dictionary index ranges, query generation time and number of coordinates
+are therefore $2^{O_p(b)}$. The small-gap tables still concern only
+polynomially many old slots with the same short leaf budgets. They
+do not take the names of those slots as arguments.
+
+A suspended early pass stores one current name, a constant number
+of degree or mask indices, its relative subsets and the old
+recursion data. Its state is $O_p(s+b+\polylog n)$. In particular
+the stack of the interval recursion stores positions and budgets,
+not a new copy of the current name in each frame. The initial
+block labels are read from $z,\sigma$ by position when needed.
+Summing over all early passes costs $O_p(t)$ since the lengths
+decrease geometrically, $b\log n\le t$ and $t\ge\sqrt{nB}$.
+The late passes cost $O_p(b(s_*+\log n))=O_p(t)$ in total since
+$t/b\ge B$. Handling longer names increases the cost of dictionary
+lookups and arithmetic by at most a factor $2^{O_p(b)}$.
+Scans of the public tables and singleton-majority enumeration
+retain the $2^{O_p(t)}$ bound of Lemma~\ref{lem:sum}. Since $b\le t$,
+the extra cost and the coordinate loop fit the same bound.
+\end{proof}
+
+Taking $b=\floor{\sqrt{n/B}}$ gives communication and client time
+$2^{O_p(\sqrt{n/\log n})}$ and overhead per record
+$2^{O_p(\sqrt{n\log n})}$. For each fixed $\gamma>0$, a separate
+choice $b=\ceil{A B}$ with sufficiently large fixed $A$ gives
+polynomial communication and server time
+$O_{p,\gamma}(N\,2^{\gamma n/\log n})$. The polynomial degree
+depends on $\gamma$. The scan in Section~\ref{sec:bulk} improves this overhead by
+combining many addresses. It leaves open a single polynomial
+communication protocol with point cost $2^{o(n/\log n)}$.
+
+
+\subsection{A growing number of servers}\label{sec:growing}
+
+We can keep the exponent in the server bound uniform in the number
+of servers by increasing the initial block size. Here the size of
+a dictionary, and hence the cost of naming an element, must be
+tracked through each insertion.
+
+\begin{theorem}\label{thm:growing}
+For $2\le p\le\floor{(\log n)/3}$ there is one-round binary PIR
+with perfect privacy against any $p-1$ servers, no preprocessing,
+total communication and client time $2^{O(5^p p\log n)}$, and
+$N\,2^{O(n/\log n)}$ bit operations per server. The constants
+are absolute. In particular, for $p\le\floor{(\log B)/3}$ the
+communication and client time are $2^{O(B^2)}$.
+\end{theorem}
+\begin{proof}
+Put $b=pB$, $t=\ceil{n/b}$ and $A=5^p b$. Use the packed masks and
+grid with pairs. Take the early cap of Theorem~\ref{thm:blocks},
+the usual late cap and an early stopping threshold of $\ceil{t/A}$.
+The number of passes per insertion is $O(B)$. With $D=t$ initially
+and $D'=10L$ thereafter, the recurrence in Section~\ref{sec:sizes}
+gives $\log L=O(pB)=O(b)$ throughout.
+
+The initial dictionary has size $u=t2^b$. Let $m_j\ge u$ bound
+the length of every dictionary just before insertion $j$. Choose
+a fixed layout including the history and the named local bits needed
+at each endpoint. For a pair at this insertion the mask list has
+size $O(m_j^5u^3L^6)$ by~\eqref{eq:packedcost}. The old power
+coefficients cost $O(m_j M^2)$ and the incoming power coefficients,
+including the locally computed ones, cost $O(u E_*^2)$. Both lists
+fit the same bound. With at most $p$ new lists at a server, we can use
+\[
+    m_2=u,\qquad \log m_{j+1}\le 5\log m_j+O(b).
+\]
+Thus $\log m_j=O(5^{j-2} b)$. The complete transcript has length
+$2^{O(A)}$. The logarithm of the number of final coordinates
+is at most $O(p\log p+\sum_{j=2}^p(\log m_j+b))=O(A)$.
+All lists can be generated using a fixed polynomial amount of work
+in their total length, giving the client bound.
+
+
+For the earlier interval construction the old word lengths can now
+grow as $2^{O(B^2)}$. Use $H_0=B^5$. The proof of
+Lemma~\ref{lem:streamatom} uses $r=\ceil{\log d}=O(B^2)$, so
+$r^2/H_0=o(1)$ and the tree inequalities still hold. There are
+$2^{O(B^2)}$ possible lengths. All leaf tables together cost
+$2^{O(B^{15})}$, since the imported construction is exponential
+in the cube of $H_0+\log(2d)$ and polynomial in the field bit
+length. A field of bit length $O(B^2)$ suffices. Length tables can
+be generated within the same server time. Use the new $H_0$ in~\eqref{eq:small} and replace $t/B$
+in that test by $\ceil{t/A}$. They hold
+uniformly for large $n$, since
+\[
+    A\le n^{(\log 5)/3}O(B^2),\qquad t\ge n/B^2,\qquad
+    (\log 5)/3<1.
+\]
+In particular $AB=o(t)$ and $t/A$ grows faster than any fixed
+power of $B$. A failed test uses the same finite fallback.
+
+An active name or coefficient index costs $O(A)$ bits. An early
+pass needs only a constant number of these and $O(s+\polylog n)$
+other bits. Across the insertion these sum to
+$O(t+AB+\polylog n)=O(t)$. Late lists and counters cost
+$O(A(\ceil{t/A}+B))=O(t)$ in total. Summing over insertions gives
+$O(pt)=O(n/B)$ bits. The assignment loop adds $t\log p=O(pt)$
+to the logarithm of time. Dictionary operations, counting loops on indices and short-leaf
+tables fit $2^{O(A+\polylog n)}$ time per step. Majority tables cost
+$2^{O(t/A+1)}$ and singleton subset scans at most $2^{O(t)}$.
+These costs and the coordinate loop all fit $2^{O(n/B)}$ time.
+Lemma~\ref{lem:sum} therefore gives the claimed uniform bound.
+Finally if $p\le(\log B)/3$, then
+$A\le B^{1+(\log 5)/3}\log B=O(B^2)$.
+\end{proof}
+
+
+\section{An elementary first phase for two servers}\label{app:two}
+
+For two servers we can replace Section~\ref{sec:early} and obtain
+$N\,2^{o(n)}$ server time without the small-gap lemma.
+The initial old length is at most $t$ by~\eqref{eq:block}.
+
+\pa{A group that loses one bit}
+Take a group of $h$ original incoming bits $u_\ell$ and write
+$A=\prod_\ell u_\ell$. In the field of size $2^h$ choose a binary
+basis $\eta_\ell$ and a binary linear map $\pi$ with $\pi(1)=1$.
+Let $J=2^h-1$ and $\zeta=\sum_\ell \eta_\ell(1+u_\ell)$.
+We give $I,D$ as in Section~\ref{sec:maps} on squarefree monomials.
+Set $I(1)=A$. For a nonempty monomial on the subsequence $B$ of
+length $a\le J$ take
+\begin{equation}\label{eq:one}
+ I(B)=\pi\left(\zeta^{J-a}
+          \prod_{i\in B}\sum_{\ell=1}^h\eta_\ell v_{\ell i}\right),
+ \qquad v_{\ell i}=b_{\ell i}+u_\ell g_i .
+\end{equation}
+If $a>J$ take $I(B)=0$. As usual $D=I+A\ev_g$.
+
+For $1\le a\le J$ the Boolean degree of $D(B)$ in the $h$ incoming
+positions is at most $h-1$. Indeed put
+$\rho_i=\sum_\ell\eta_\ell(b_{\ell i}+g_i)$. Each linear form in
+the product becomes $\rho_i+\zeta g_i$. The term with no $\rho$
+is $(1+A)\prod_{i\in B}g_i$ after projection because
+$\zeta^J=1+A$. The degree-$h$ term cancels. A term using $k\ge1$
+of the $\rho_i$ contains $\zeta^{J-k}$. The exponent has at most
+$h-1$ ones in binary. Each Frobenius power of $\zeta$ is affine
+in the bits, proving the assertion including $k=J$.
+
+\pa{A schedule}
+Let $R=\floor{\log\floor{\log n}}$ and stop the first phase once
+$s\le t/(R+1)$ or after $R$ passes. On pass $i$ starting at zero take
+\[
+      h_i=12+2i+2\ceil{\log(R+2)},\qquad q=\floor{s/h_i}.
+\]
+Form $q$ groups of size $h_i$ and leave the tail unchanged.
+Use~\eqref{eq:major} with the group maps of~\eqref{eq:one}.
+For a selected monomial the total occurrences are at most $d_i+q-1$.
+An empty corrected group gives zero. A corrected group of length
+between one and $2^{h_i}-1$ keeps only a proper subset of its positions
+by Boolean inversion. A longer group keeps its original factors and
+emits its selected old slots. In all cases one selected occurrence
+produces at most one old bit or raw mask before absorption.
+Consequently $d_{i+1}\le2(d_i+q)$ and $d_i\le3t\,2^i$.
+
+There are at most $4t\,2^i/2^{h_i}$ long groups. For large $n$ we
+have $q\ge s/(2h_i)$ and
+$2^{h_i}\ge32\,2^i(R+1)h_i$. Thus at most $q/4$ groups are long.
+At least $q/2$ groups must be corrected in a surviving term, so
+at least $q/4$ incoming bits disappear. Hence
+\[
+ s_{i+1}\le s_i(1-1/(8h_i)).
+\]
+The sum $\sum_{i<R}1/h_i$ diverges with $R$ by comparison with
+the integral of $1/(12+2x+2\ceil{\log(R+2)})$. In either stopping
+case the remaining count is $o(t)$.
+
+\pa{State}
+The group maps require one counter capped at $2^{h_i}$, an
+$h_i$-bit scalar and $O(h_i)$ bits for subset choices per group.
+For a short corrected group guess a proper subset and use Boolean
+inversion as in~\eqref{eq:mobius}. At each selected slot choose a
+summand of the corresponding linear form, accumulating its scalar.
+At the end the count determines the power of $\zeta$ and verifies
+the chosen case. For a Bob exit use an indicator expansion for the
+incoming vector as in Section~\ref{sec:early}, leaving $v$ as Bob's
+local bits. For a long corrected group require the counter to reach
+its cap. Words for different groups are interleaved in slot order.
+Field construction costs $2^{O(h_i)}$ by exhaustive testing.
+All early passes together use $O(Rt+\polylog n)=o(n)$ bits.
+The later passes use $o(t)\log n+\polylog n=o(n)$ bits.
+Keep $L$ since $R\le k_0+1$. Replace~\eqref{eq:small} by
+$t\ge 2(R+1)h_{R-1}$, retaining the finite fallback.
+Lemma~\ref{lem:sum} now costs $2^{o(n)}$ time per record.
+
+
+
+\clearpage
+\section{One query for point evaluation and a packed scan}\label{sec:orderedscan}
+
+We sum many unit answers by exploiting the order in which the
+point algorithm reads an address. A preliminary reduction on a
+suffix lets the server use the original packing of the database.
+
+\begin{theorem}\label{thm:packed}
+For each fixed $p\ge2$ there is a protocol with all the guarantees of
+Theorem~\ref{thm:pir} and the following additional properties.
+Write $v=n/\log n$. The database consists of consecutive bits packed
+in address order into words of $\Theta(n)$ bits.
+\begin{enumerate}
+\item Without preprocessing, a server answers up to $2^{c v}$ independent
+requests in one sequential read, using $O_p(N/\log n)$ word
+operations and $2^{O_p(v)}$ auxiliary bits, for a constant $c>0$.
+\item For every fixed $\tau>0$, a different evaluation of the same queries
+allows a batch of $N^\nu$ requests for some $\nu>0$. With $O(N^\tau)$
+temporary bits it costs $O(N)$ word operations on the raw database
+or $O(N/n)$ on an $O(N)$-bit linear encoding built in $O(N)$ word
+operations. Each scan uses one sequential read.
+\end{enumerate}
+Communication is per request. For $p=2$ total upload and download
+can be taken to be $O(n^{24.572})$ and $O(n^{6.523})$ bits, respectively.
+For the first batch size the linear encoding can instead be
+built in $O_p(N/\log n)$ word operations and scanned in $O_p(N/n)$
+with $2^{O_p(v)}$ auxiliary bits.
+The first raw scan also takes $Nn^{O_p(1)}$ bit operations.
+\end{theorem}
+
+Thus the first count is $O(N/\log\log N)$ word operations.
+Reading the packed words alone takes $\Theta(N/\log N)$.
+The polynomial-storage option of Theorem~\ref{thm:fast} concerns
+a different protocol. We prove the theorem in the next five
+subsections.
+
+\subsection{A reduction restricted to low address bits}
+
+Use $b=\Theta(\log n)$, $t=\ceil{n/b}$ and $B=\ceil{\log n}$.
+Take the $b$ of Appendix~\ref{sec:early} for general $p$ and the
+smaller constant multiple below for two servers. Align the blocks
+from the low end, padding with high zeros.
+Let a machine word contain $w=2^k=\Theta(n)$ bits, $w\ge n+1$.
+The last $k$ address bits specify the lane within this word.
+Fix integers $R,C$ in that order and set $f=Ct$. We assume
+$k<f<n$, as holds for sufficiently large $n$.
+
+Define the common region to consist of all whole address blocks
+among the last $f$ bits but outside the last $k$. Its positions
+are independent of the assignment $\sigma$ and of the path.
+At each insertion select the incoming positions in this region.
+Perform up to $R$ extra early passes of Appendix~\ref{sec:early}
+on this subsequence, stopping them once its length is at most $t/B$.
+Test the terminal conditions on the \emph{whole} product first.
+The other incoming factors multiply every term of the selected
+reduction. In a successful Bob term they go directly to Bob.
+On a correction keep them unchanged, merging in the surviving
+selected positions in original order. Resume the ordinary early
+and late passes on the full remaining list.
+
+Indeed one may multiply~\eqref{eq:acc} and~\eqref{eq:mobius}
+by the product of the omitted factors. Neither identity requires
+consecutive original positions. Use public caps increased to allow
+$R$ further passes per insertion, for instance by adding $R$ to
+$k_*$ in Appendix~\ref{sec:sizes}. This increases the length bounds
+by constant factors for fixed $p,R$. The layouts of the dictionaries
+and translations remain public, independently of the selection.
+Lemmas~\ref{lem:path} and~\ref{lem:sum} still apply. The extra
+subset descriptions use $O_{p,R}(t)$ bits.
+
+\subsection{Which address blocks are read?}\label{sec:reads}
+
+Consider a tile of consecutive addresses with the last $f$ bits free.
+We will separate two intervals of the selected whole blocks. All
+bits outside these intervals will be fixed when evaluating a term.
+
+Fix an output coordinate and server. After the extra passes of
+each insertion guess the surviving selected positions and their
+block values. Check the subset against the computed positions.
+For an earlier exit use one empty description and handle the
+direct reads as below. In subsequent passes of that insertion
+use these guessed values for all reads of the surviving selected
+positions. Multiply the result by equality indicators for their
+true values. Each indicator splits into single-bit tests.
+With $\theta=159/160$, at most $\theta^R f/b+t/B$ such blocks
+remain per insertion. Including the subset descriptions, the
+number of external labels is at most
+\begin{equation}\label{eq:extern}
+        2^{p\theta^R f+O_p(t)} .
+\end{equation}
+Here $bt/B=O(t)$. Use a label as a read-only input shared by all
+parts of a simulation. It is counted only once.
+
+All remaining reads in the selected region come from at most
+$r=1+(p-1)(R+2)$ sequences, each in nondecreasing block order.
+One sequence can be interrupted by another.
+\begin{enumerate}
+\item Use one for the first owner's original word. Predicting
+lengths, subsets and $\sigma$ needs no record values.
+\item Use one per extra early pass. The two children
+in~\eqref{eq:split} use disjoint intervals in order.
+Before a small-gap leaf, read its incoming interval into a
+buffer in order. It has $O(\log^3 n)$ blocks, so this costs
+only $\polylog n$ bits. A large singleton chooses its majority
+monomial first and visits the selected names in increasing order.
+The monomial coefficient and the summation vector $x$ of
+Appendix~\ref{sec:early} are independent of the record.
+Thus a leaf can finish without rereading an earlier interval.
+\item Reserve two more sequences per insertion. An early exit can
+emit the indicator for $x$ and the untouched factors in original
+order before its masked factors. A direct terminal exit reads
+the remaining positions in order, including the case of reading
+one index for a client weight. There is only one exit.
+\end{enumerate}
+Passing an emitted name to a later machine is a transfer of state.
+The recipient needs no second read of the producing block. The
+public tables and query dictionaries are independent of the record.
+Use all the end checks of Lemma~\ref{lem:path}, even when a
+producer emits nothing or a recipient ignores an emission.
+
+\subsection{Separating two intervals of reads}\label{sec:readcut}
+
+We use the observation about simultaneous reads attributed
+to Rosenberg by Yao and Rivest~\cite[p.~338]{YR}. In our setting
+we need a weighted sum over paths, and the pair of intervals
+may depend on the path. Put $h=4r^2+4$. Take $h$ consecutive intervals of the
+original blocks in the common region, even if an incoming subsequence
+is empty. Give each interval length $l=f/h-O_{p,R}(b+k)$ \emph{bits}, rounding
+down to whole blocks. Omit the unused remainder. Give each sequence
+a current interval label, initially zero. Immediately before a
+read in one of the intervals, update the sequence's label to this
+interval if it has changed. Other reads do not change the labels.
+
+\begin{lemma}\label{lem:readcut}
+The unit-answer vector on the tile is a sum of at most
+$2^{p\theta^R f+O_{p,R}(t)}$ terms, each assigned to a coordinate
+and to a pair of distinct intervals. Once bits outside the pair
+are fixed, the term has the form $U(i)V(j)$ in the two interval
+values. Its two factors can each be computed in $2^{O_{p,R}(t)}$
+bit operations given the label of the term and the exterior bits.
+The constants in the two $O_{p,R}(t)$ exponents can be fixed
+independently of $C$.
+\end{lemma}
+
+\begin{proof}
+Record the sequence of changes to the interval labels, including
+which sequence changes. This trace has length at most $rh$.
+The positive labels of two sequences pass through at most $2h-1$
+different pairs since each coordinate is nondecreasing. Hence
+\[
+      \binom r2(2h-1)<\binom h2
+\]
+bounds the number of distinct unordered pairs present at the
+same time. Select the lexicographically first pair never present
+together.
+
+At every change take a checkpoint just after updating the label
+and \emph{before} reading the value. Include the pending block
+index, suspended calls, predictions, partial checks and clock.
+Use a canonical initial state and a common accepting sink. Between
+consecutive checkpoints, including the first and last segments,
+a computation can read from at most one of the two selected
+intervals. Indeed a read in an unrepresented interval must first
+cause another change.
+
+Enumerate traces and complete checkpoint states. For each segment
+sum the weighted paths from its prescribed start until the first
+next change, requiring exactly the prescribed change and endpoint.
+On the last segment require acceptance with no further change.
+Reject inconsistent traces and invalid states. Use the parity
+propagation of Lemma~\ref{lem:sum}, including multiplicities of
+parallel transitions. The transition weights are the bits emitted
+to the final holder and any local projection scalars. The product
+of the segment sums is the sum over compatible paths since matching
+states allow arbitrary concatenation. Every accepting path gives
+one trace and one list of checkpoints, including when a sequence
+skips intervals or emits nothing. The external guesses have exactly
+one correct assignment. This proves equality after summing.
+
+Put factors reading the first interval on the left, those reading
+the second on the right, and constants on the left. Split the
+equality indicators in the same way. The pair depends only on the
+trace. No label range depends on either interval value.
+
+There are constantly many checkpoints, each with $O_{p,R}(t)$
+bits. The clock and state bounds of Lemma~\ref{lem:sum} suffice
+for each segment. Combine these costs with~\eqref{eq:extern} and
+the polynomial number of reply coordinates. The selected subsequences
+each have length at most $t$. For every fixed $C$, the tile length
+fits the same address counters once $Ct\le n$. Thus the caps,
+table sizes and state allocations can be fixed without $C$.
+\end{proof}
+
+\subsection{Packing database bits without a permutation}
+
+Choose $R$ so that $p\theta^R<1/(500h)$. This is possible since
+$h=O_p((R+1)^2)$. Next choose $C$ large enough that the term
+count is at most $2^{l/100}$ and the cost per factor, including
+label generation, is at most $2^{l/100}$ for all sufficiently
+large $n$. This follows from Lemma~\ref{lem:readcut} since
+$l/t$ tends to $C/h$. Allow $2^{l/200}$ requests in separate
+columns, which suffices for $2^{cv}$ for small enough $c>0$.
+As in Theorem~\ref{thm:requests}, their joint query laws are products.
+
+For each interval pair apply Lemma~\ref{lem:thin} with
+$d=\floor{l/4}$. Use its dimensions $I,J,K'$. The $2^{3l/200}$
+columns fit since $\log K'\ge l/48-O(1)$. The row and column
+indices of the dense database matrix use consecutive substrings
+of the two intervals of lengths $\log I,\log J$. Other bits index
+$P=2^f/(IJ)$ instances. As in Theorem~\ref{thm:linear}, apply the
+matrix to the right factors and contract each output column with
+its own left factor. The per-tile cost outside the dense circuit
+and its input is at most
+\[
+       P(I+J)K'\, 2^{l/100} n^{O_p(1)}+
+           2^{6d} n^{O_p(1)}=o(2^f/n).
+\]
+Indeed $\min(I,J)\ge 2^{5d/6-O(1)}$, $K'\le 2^{d/12}$ and
+$6d\le 3f/(2h)$. This pays separately for each lane's factors
+and includes generating the circuit and routing the outputs.
+
+The last $k$ bits of the address are always instance bits.
+At a fixed matrix entry and fixed remaining instance bits, all
+$w$ lanes are therefore already in a single input word. Read the
+tile once into memory. Its word index is obtained by inserting the
+two substrings into the instance index, with a constant number of
+shifts and Boolean operations. The dense input costs $O(2^f/w)$
+word operations per pair. The packed circuit costs
+\[
+               O\big((P/w)dIJ\big)
+                  =O(2^f t/n)=O(2^f/\log n)
+\]
+word operations, since $w$ divides $P$. The bit cost per tile is
+$2^f n^{O_p(1)}$. Reuse $2^{O_p(t)}$ bits of workspace. There
+are constantly many interval pairs. Summing over tiles, with
+zero padding to $2^n$, gives the first scan bound. For its
+linear encoding, store the dense transform of each pair in
+the same tile order. As in Section~\ref{sec:linearstore},
+there are $O(IJ)$ stored bits per instance and $O(IJ)$ gates
+outside the dense transform. Packing the latter gates gives
+$O(2^f/n)$ word operations per tile, including the thin work.
+
+\pa{A larger batch with the same queries}
+For the second scan take $f'=\ceil{\delta n}$ with fixed rational
+$0<\delta<\min(1,\tau/2)$. Keep all the extra passes of the
+protocol unchanged. In addition track the first $R'$ ordinary
+early passes of each insertion in the same way, with $R'$ fixed.
+At the end of these passes or on entering the late phase earlier,
+guess the remaining incoming positions and values over all blocks.
+On an earlier exit use the direct reads. There are at most
+$\theta^{R'}t+t/B$ remaining positions per insertion after the
+ordinary cutoff. We now use one sequence per extra or tracked
+ordinary pass and the same two exit sequences. Thus
+$r'=1+(p-1)(R+R'+2)$ suffices. Put $h'=4(r')^2+4$ and
+$l'=f'/h'-O_{p,R,R'}(b+k)$. Take the intervals from all whole
+address blocks in the last $f'$ bits outside the lane bits.
+The extra passes still use the original region defined by $f$.
+The proof of Lemma~\ref{lem:readcut}
+gives at most $2^{p\theta^{R'} n+O_{p,R,R'}(t)}$ terms and cost
+$2^{O_{p,R,R'}(t)}$ per factor. Choose $R'$ so that
+$p\theta^{R'}<\delta/(500h')$. Both bounds are then at most
+$2^{l'/100}$ eventually. This cutoff changes only the evaluation
+of a sum, without changing any transmitted bit.
+
+Now $N^\nu$ requests fit for $\nu=\delta/(300h')$, allowing for
+the whole-block rounding. The proof of Theorem~\ref{thm:requests}
+applies with $f',l'$ in place of $f,l$. In particular the dense
+transform depends on the interval pair and the database alone.
+It can be stored using $O(N)$ bits for all pairs. The remaining
+transforms have $O(IJ)$ gates per instance. Their packed cost
+is $O(N/n)$ and the thin work is $o(N/n)$. Temporary storage is
+bounded by $2^{f'}n^{O(1)}=O(N^\tau)$ bits.
+
+\subsection{Two-server communication}\label{sec:degree}
+
+The degree of $H$ grows as masks are used. Choosing one large
+coefficient shift from the start makes old slots proliferate
+too quickly. We increase the shift in stages, allowing larger
+slot exponents when $H$ has small degree. On the incoming side,
+we use the \emph{sum} of the exponents to bound how many factors
+must be set aside when fusing larger groups.
+
+Take $b=\max(1,\floor{(\log n)/100000})$, $a=1.00001$ and
+$L=\ceil{n^{2.761}}$. The dictionary lengths satisfy
+$m,u\le n^{a+o(1)}$. Use the early reductions including the
+extra passes on the suffix.
+
+\pa{One shift per stage}
+The following table specifies seven stages. The end time $z$
+means that $\ceil{z\log n}$ late rounds have been completed.
+The first stage also includes all early passes. All decimals
+in the schedule are exact. The last three columns will certify
+the growth bounds.
+\[
+\begin{array}{cc|c|ccc}
+ r&h& z & \lambda & g & a+x(z)\\ \hline
+ 2&5& .229 & 1.57025 & .6510 &2.1490890\\
+ 1&2& .745 & 1.61809 & .6943 &2.5073478\\
+ 3&5&1.110 & 1.81252 & .8580 &2.8205178\\
+ 2&3&1.324 & 1.83935 & .8792 &3.0086666\\
+ 3&4&1.551 & 1.92772 & .9469 &3.2236129\\
+ 4&5&1.673 & 1.96604 & .9753 &3.3425995\\
+ 1&1&2.090 & 2       & 1     &3.7595995
+\end{array}
+\]
+For a stage $(r,h)$ let $D$ be the least power of two above
+$n^{7.524/(r+h)}$. Use shift $M=D^r$ and exponent radix $P=D^h$.
+Here $P$ denotes an integer and $P_j$ a mask polynomial.
+Allow old slot exponents $1\le e<P$. Put $A=\max MP$ over stages.
+
+Use the packed construction of Appendix~\ref{sec:grid} through
+$P_A$, with $R_{j,k}$ for $j<A$. Impose $P_0=0$ and
+$P_{2j}(Z)=P_j(Z^2)$ for $1\le 2j\le A$, together with the
+packed coefficient sums. Sample the odd-indexed polynomials
+freely in their degree ranges, determine the even ones and use
+the parity sampler for $R_{j,k}$. All assignments of the $P_j$
+have equally many completions. The translating vector $V_y+V_0$
+satisfies every constraint. Thus the conditional uniform translation
+proof still applies. Each array has $O(m A^2)$ bits.
+
+For each shift, $P_{eM}(Z)=P_e(Z^M)$ since $eM\le A$.
+For summand $j$ of~\eqref{eq:tel} write
+\[
+ eM-1-j=v+Pw,\quad 0\le v<P,\quad 0\le w<M,\qquad
+ U^{v+Pw}=U^v(Z)U^w(Z^P).
+\]
+For a mask on slot $(e,i)$ choose coefficients $j_0,j_1$ of
+these powers, emitting the corresponding slots with the zero-power
+convention of Lemma~\ref{lem:absorb}. For packed block $k$ keep
+\[
+       c'=Mi+c-mk-j_0-Pj_1,\qquad 0\le c'<M .
+\]
+The factor added to $H$ still has degree below $2m$. The use of
+$M$ for the coefficient test and $P$ for the second slot is
+important.
+
+When changing stages split each surviving old slot once.
+In the \emph{new} radix write $e=v+Pw$ and expand over
+$j_0+Pj_1=i$. Both digits are below $P$ since each earlier radix
+is less than the square of the next one for sufficiently large
+$n$. This operation is in stream order and costs no masks.
+Keep $H$ and $c$ unchanged. The shifts increase, and we check
+below that the cumulative degree of $H$ is always below the
+current shift.
+
+\pa{Fusing only factors of bounded exponent}
+Use the following cumulative end times for the late rounds. Stop at the first
+terminal test of Section~\ref{sec:end}.
+\[
+\begin{array}{c|c|c}
+\text{group size }k&\text{last round}&
+                \text{exponent cutoff }F_k\\ \hline
+4&\ceil{.1905\log n}&\ceil{n^{.2539}}\\
+3&\ceil{.682\log n}&\ceil{n^{.88095}}\\
+2&\ceil{2.090\log n}& L
+\end{array}
+\]
+Group consecutive factors in the subsequence with exponent at most
+$F_k$. A successful Bob term includes all ungrouped factors.
+On a correction keep these factors unchanged, in their original
+order after the group outputs. The incoming list of indices
+determines the grouping uniquely. Check all predictions as in
+Appendix~\ref{sec:path}. If there is no complete group use the
+identity with one possible choice.
+
+For each $k$ let $Q_k$ be the least power of two strictly above
+$uF_k$. Fuse each group as in Appendix~\ref{sec:arity} with this
+radix. Use the common grid of~\eqref{eq:grid} with
+\[
+ J=4\max_k Q_k^{k-1},\qquad
+ E_*=\max_k\left(F_k\sum_{j=0}^{k-1}Q_k^j\right).
+\]
+All powers through $E_*$ are available locally to Bob. Only
+$O(uJ^2)$ rows are sent. For a group of exponents $f_0,\ldots,f_{k-1}$
+put $E=\sum_j Q_k^j f_j$. On a correction with $d_g$ selected
+old occurrences, the remaining exponent is at most
+\[
+                d_g+E/J\le d_g+\tfrac14\sum_j f_j .
+\]
+Indeed each grid step costs at most one plus its spent endpoint
+divided by $J$, and the last residual costs at most $a_e/J$.
+The spent endpoints plus $a_e$ sum to at most $E$.
+This applies the grid estimate separately to each group.
+
+\pa{Length and termination}
+Let $d_i,s_i,q_i$ denote the old length, incoming length and
+number of groups entering late round $i$, starting at $i=0$.
+Write $W_i$ for the sum of the incoming exponents before fusion.
+Initially $W_0=s_0\le t/B$. In~\eqref{eq:major} each old position
+contributes at most one selected singleton. The disagreement
+pairs contribute at most $q_i-1$ extra occurrences in total
+when $q_i>0$. Hence the number of new masks is at most $d_i+q_i$.
+For the incoming factors the preceding grid estimate and the
+unchanged factors give
+\[
+                      W_{i+1}\le W_i+d_i+q_i.
+\]
+
+An old slot has type $j$ if $D^{j-1}\le e<D^j$, $1\le j\le h$.
+On using a raw mask it yields at most one child of type at most
+$j+r$ if $j+r\le h$, or two children of types at most $h,j+r-h$
+otherwise. Indeed the power being split is below $D^{j+r}$.
+For example, in stage $(1,2)$ a small slot yields at most one
+large slot and a large slot yields at most one of each size.
+
+Give the types nondecreasing positive weights $w_j$ with $w_h=1$.
+Put $T(j)=1+((j+r-1)\bmod h)$ and $b_j=[j+r>h]$.
+Set $w_j=(w_{T(j)}+b_j)/\lambda$ for $j<h$, following $T$
+until reaching $h$. This works since $\gcd(r,h)=1$. In every
+row of the table,
+\[
+  2/5<w_1\le\cdots\le w_h=1,\qquad 1+w_r\le\lambda,\qquad
+                  \lambda\le2^g .
+\]
+These are rational checks by substitution, raising the last
+inequality to the power $10000$. Thus the total child weight
+is at most $\lambda w_j$ also at $j=h$. Retention satisfies
+this bound as well. If $D_i'$ is the total weight, each continuing
+late round within a stage gives
+\[
+                    D_{i+1}'\le\lambda D_i'+2q_i.
+\]
+There are only six stage changes, each costing at most a factor
+five in weight. The $O_R(\log\log n)$ early passes give initial
+length and cumulative masks at most $n^{1+o(1)}$ by doubling.
+Let $x(0)=1$ and let $x$ be continuous and linear with slope $g$
+in each successive stage. Since $q_i\le t$, at time $z$ the
+length, cumulative masks and $W_i$ are all at most
+$n^{x(z)+o(1)}$. This holds on every continuing prefix, before
+assuming termination. The last column gives
+\[
+                 a+x(z)<7.524r/(r+h)
+\]
+at each stage end. Thus $2m$ times the cumulative mask count
+is below $M$ throughout the stage. Also $x(2.090)<2.761$.
+A terminal Bob output needs at most $2(d_i+q_i)+q_i+s_i$
+bits in a late round before the at most $2L$ deferred bits.
+The $10L$ cap suffices for either owner.
+
+For $k=4,3$ let $H_i$ count the factors above the cutoff. Then
+\[
+ s_{i+1}\le s_i-(k-1)\ceil{q_i/2}
+ \le \rho_k s_i+H_i+k,\qquad
+ \rho_k=(k+1)/(2k),\qquad H_i\le W_i/F_k .
+\]
+The bounds on the exponents of the heavy counts lie strictly
+below those of the homogeneous parts of these recurrences,
+\begin{align*}
+ x(.1905)-.2539&<.87012<y_4=1-.1905\log(8/5),\\
+ x(.682)-.88095&<.58265<y_3=y_4-.4915\log(3/2).
+\end{align*}
+Geometric summation gives lengths at most $n^{y_k+o(1)}$
+after the corresponding phases. All remaining factors are eligible
+for pairing by $W_i\le L$. Now $s_{i+1}-1\le(3/4)(s_i-1)$ while
+$s_i\ge2$, and $y_3-1.408\log(4/3)<-.00105$. Thus the terminal
+condition holds by the end of the schedule. The sum of all late
+list sizes is $O(t/B)$, since the initial geometric sums cost
+$O(t/B)$ and the additive errors cost at most
+$n^{.871+o(1)}\log n=o(t/B)$. Each entry still uses $O(\log n)$
+bits. All radix changes can use the same stage counters.
+The modified machines retain the state and time bounds of
+Lemma~\ref{lem:readcut}.
+
+\pa{Uniform bounds}
+To apply the finite exception convention of Appendix~\ref{sec:sizes}
+require~\eqref{eq:small}, increasing shifts and the stated radix
+inequalities. Start at $d=t$, adding $d+10t$ to the cumulative
+mask bound and replacing $d$ by $2(d+10t)$ for each of $R+k_0$
+early steps. Initialize the late weight bound to this last length,
+$W=t$ and $S=\floor{t/B}$. Use $q_i\le t$ and $5/2$ times the
+entering weight bound for $d_i$ in the mask and $W$ increments.
+Update weight by the displayed recurrence and multiply its bound
+by five at each stage change. Check lengths, cumulative masks,
+$W\le L$ and the degree bound on each prefix. In phases $4,3$
+update
+\[
+      S\gets\min\{S,\ceil{\rho_k S+\floor{W/F_k}+k}\}
+\]
+with the entering bound on $W$. In the pair phase use
+$S\gets1+\floor{3(S-1)/4}$ for $S\ge2$. Require final $S\le1$.
+Use these public envelopes to reject oversized predictions before
+allocating lists. Integer comparisons and rational arithmetic
+suffice, in polynomial time. The preceding estimates prove that
+the checks pass eventually.
+
+\pa{Communication}
+Including the input shares, the total lengths are
+\[
+ O(mu A^2J^2+m+u),\qquad O((u+m)L^2).
+\]
+Indeed the masks are indexed by the odd grid rows. The client
+weights of~\eqref{eq:finish} and the one remaining incoming factor
+use only exponents through $L$. We have $A=O(n^{7.524})$ and
+\[
+ J\le n^{\max\{3(a+.2539),\,2(a+.88095),\,a+2.761\}+o(1)}
+    =n^{3.76192+o(1)} .
+\]
+The upload exponent is at most
+$2(a+7.524+3.76192)+o(1)=24.57186+o(1)$ and the download
+exponent at most $a+2(2.761)+o(1)=6.52201+o(1)$.
+This proves Theorem~\ref{thm:packed}. \hfill$\square$
+
+The fixed group sizes of Theorem~\ref{thm:grid} also work with
+the extra early passes, using the original grid and caps increased
+by constant factors. In particular $O(n^{37})$ upload still
+permits $O(n^6)$ download in both scans.
+
+\subsection{An explicit batch exponent from three address parts}\label{sec:three}
+
+We now obtain an explicit tradeoff between the number of independent
+requests and the temporary space. This construction uses larger
+dictionaries.
+
+\begin{theorem}\label{thm:wide}
+There is an exact one-round two-server PIR protocol with perfect
+one-server privacy and polynomial client work in $n$. It uses
+$O(n^{157})$ bits of upload and $O(n^{48})$ bits of download per
+request. For each fixed $0<\tau\le1$ put
+$\nu=\min(\tau/12,1/18)$. With $O(N^\tau)$ auxiliary bits
+each server has the following options for the same queries.
+\begin{enumerate}
+\item Without preprocessing it answers $q\le N^\nu$ independent
+requests in $O(N)$ word operations with random access to the
+database. For $q\le N^{\tau/18}$ it can instead use a single
+sequential read with the same time bound.
+\item A binary linear encoding of $O(N)$ bits can be prepared
+in $O(N)$ word operations with random access. From this encoding
+the server answers $q\le N^\nu$ requests in one sequential read
+and $O(N/n)$ word operations.
+\end{enumerate}
+There is also a four-party binary function sharing scheme private
+against one party for the XOR of $q\le N^\nu$ weighted point
+functions. Key length and generation time are $q\,n^{O(1)}$.
+Each party produces its full domain in $O(N)$ word operations
+with $O(N^\tau)$ temporary bits beyond its random-access output.
+\end{theorem}
+
+\begin{proof}
+Pad the address with high zeros to $3\ceil{n/3}$ bits. Distribute
+the bits cyclically from the low end among three equal parts,
+maintaining their order within each part. For each part apply
+Theorem~\ref{thm:pir} with independent coins. Write
+$\delta_i=X_{i,1}+X_{i,2}$ for the equality test on part $i$,
+where $X_{i,h}$ is the inner product of server $h$'s unit answer
+with its client weights. We have
+\[
+ \delta_1\delta_2\delta_3=
+ \sum_{i<j}\sum_{h=1}^2 X_{i,h}X_{j,h}\delta_k,
+ \qquad \{k\}=\{1,2,3\}\setminus\{i,j\}.
+\]
+Every assignment of three owners has one or three equal pairs.
+In each of the six summands use a fresh expansion~\eqref{eq:block}
+of $\delta_k$. For a pair of inner coordinates take the generated
+old words of $i,j$ in that order, followed by the raw slots of
+$k$ assigned to $h$. Insert the other owner's raw slots of $k$
+by Appendices~\ref{sec:early}--\ref{sec:assembly}. Bound the old
+length by the sum of the two public output caps and $t$. Include
+all their possible local names in the old dictionary. Use fresh
+outer masks per case. The case, two inner coordinates, final owner
+and final weight index specify the reply coordinate. Its client
+weight is the product of the two inner weights and the final one.
+Sum the raw assignments within this coordinate. All lists are
+polynomial, and the conditional translation proof of
+Appendix~\ref{sec:assembly} applies unchanged.
+
+\pa{Communication}
+Use Section~\ref{sec:degree} for the three inner queries.
+Write $L_1=\ceil{n^{2.761}}$ for a common upper bound on their
+length parameters. The local names consist of entries of the
+received dictionaries, raw slots, and coefficients of local powers.
+For the latter one can include all coefficients of $U$ through
+exponent $A=O(n^{7.524})$ and of $W$ through
+$E_*\le n^{6.52201+o(1)}$, by the bounds on $F_k,Q_k$.
+These two lists together have at most $n^{16.04801+o(1)}$ entries.
+Emit a deferred product by choosing its coefficients factor by
+factor, so it needs no dictionary of products.
+Thus at the outer insertion we may take
+$m=O(n^{24.572})$, $u\le n^{a+o(1)}$, $a=1.00001$ and
+initial length at most $20L_1+O(t)$.
+Use the packed pairs of Appendix~\ref{sec:grid}. By
+Section~\ref{sec:sizes} the outer parameter satisfies
+$L_2\le n^{\xi+o(1)}$ with $\xi=2.761+1/\log(4/3)$.
+Equation~\eqref{eq:packedcost} bounds the upload for a case by
+$O(m^5u^3L_2^6)$. Its download is
+$O(n^{2(6.523)}(m+u)L_2^2)$, including all pairs of inner
+coordinates. The dictionaries are shared across these coordinates.
+The two exponents satisfy
+\[
+ 5(24.572)+3a+6\xi<157,\qquad
+ 2(6.523)+24.572+2\xi<48.
+\]
+
+\pa{Separation at a single boundary}
+Fix the third value (part $k$) and a reply coordinate. Initialize
+the outer computation first. Drain the first producer, including
+all checks and suspended deliveries, before starting the second.
+Even an empty output requires this check. Send the outer end
+marker only after both producers and the old raw slots of $k$.
+Before the boundary no block of $j$ is needed, and afterwards no
+block of $i$ is needed. The outer counters, running checks, raw
+assignment, clock and pending actions fit $O(t)$ bits. As in
+Lemma~\ref{lem:readcut}, sum over complete boundary states. For
+each state multiply the parity of weighted arrivals by the parity
+of its accepting continuations. The result is a sum of at most
+$2^{O(t)}$ products of a function of $i$ and a function of $j$.
+Each entry costs $2^{O(t)}$ bit operations. Here $b=\Theta(\log n)$
+and $t=O(n/\log n)$, even with the extra insertion.
+
+\pa{A wider circuit}
+We include the wire count, since we need a word bound for all
+three orientations. In Lemma~\ref{lem:thin} take
+$\alpha=.802$, $m=\ceil{\alpha d}$, $w'=\floor{(d-m)/2}$,
+$I=2^m$ and $J=2^{m+\floor{\log\binom d m}-2}$.
+Keep only the first greedy map, good for at least a quarter
+of the supports. For each such $S$ consider \emph{all}
+$B_0=\binom{d-m}{w'}$ vectors of weight $w'$ outside $S$.
+Color the weight-$w'$ vectors globally with
+$K=2^{\floor{\log(B_0/(4d))}}$ colors so each of these sets sees
+all colors. Independent random colors miss any particular
+set-color pair with probability at most $\exp(-4d)$, so the
+expected number missed is below one. Fix the colors successively
+by minimizing this conditional expectation. With $j$ uncolored
+vectors left in a set, an unseen color has miss probability
+$(1-1/K)^j$. Precompute the numerators with denominator $K^{B_0}$.
+Trying every color against every set and color for each vector
+costs at most $2^{2d}K^2B_0^2\operatorname{poly}(d)$ bit operations.
+
+For $B$ use one representative per color for each retained middle
+index. For $C$ use the global color of the row vector. The two
+bijections needed for the restricted trace still hold for each
+middle index. Since $\alpha>4/5$, the row sum $W$ in the proof
+of Lemma~\ref{lem:thin} is still $O(IJ)$ by the ratio bound.
+Number just the retained nodes in each layer. Tensor this circuit's
+trilinear decomposition with its copy interchanging $I$ and $J$.
+This gives square side $D=IJ$ and inner dimension $K^2$.
+Each input transform is applied one axis at a time, with $O(D)$
+copies of a base layer at any step. Thus the product has $O(D^2)$
+multiplication gates and $O(dD^2)$ wires including the final
+transpose. Generate the base lists by the enumeration in
+Lemma~\ref{lem:thin}, using arrays of length at most $5^d$ per
+layer, then replicate their retained wires. Total generation time
+is at most $(2^{6d}+D^2)\operatorname{poly}(d)$ and storage is
+$D^2\operatorname{poly}(d)$ bits. In particular no full table
+on $25^d$ pairs of symbols is needed.
+
+Write $\mathcal H$ for binary entropy. Then
+\[
+ \log D=(2\alpha+\mathcal H(\alpha))d-O(\log d),\qquad
+ \log K^2=2(1-\alpha)d-O(\log d).
+\]
+The first leading coefficient is between $2.32$ and $2.323$.
+For a required matrix side $s$, choose the first sufficiently
+large $d$ with $D\ge s$. Increasing
+$d$ by one changes $m$ by zero or one, so the binomial ratios
+and $D/s$ are bounded. Consequently generation costs $o(s^3)$,
+and $s^{.17}\le K^2\le s^{.18}$ eventually.
+
+The two smaller transforms still cost $O(D^2)$ wires each,
+including in reverse. Indeed, repeat the layer sum in
+Section~\ref{sec:linearstore}, splitting at $v=.90d$. Up to the
+split $(d+1)/(d+1-v)\le10$. Beyond it the factor $d+1$ is
+absorbed by a geometric tail since the ratio of successive
+summands in $W$ is at most $396/401$. The base maps for $B,C$
+therefore have $O(D)$ wires in total. The two smaller maps in
+the tensor product apply these in opposite orders along the
+two axes, with $O(D)$ copies on either axis.
+
+\pa{Separate replies and space}
+Fix a rational constant $\beta$ with
+\[
+ \nu/.17<\beta<\min(\tau/2,1/3).
+\]
+Such a choice exists since $1/12<.17/2$ and $1/18<.17/3$.
+Put $l=\floor{\beta n}$ and $s=2^l$. Fixing the high bits of
+each part leaves the last $3l$ address bits free. These bits
+range over a consecutive tile of $s^3$ database positions.
+For each of the six cases fix also the low $l$ bits of the
+third part. This gives an $s$ by $s$ matrix on the two remaining
+parts. Over all tiles there are $O(N/s^2)$ matrices per case,
+including padding. The boundary factorization still holds when
+the high bits are fixed.
+
+For each matrix concatenate labels for all requests, reply
+coordinates and boundary states. The width is at most
+$q\,n^{O(1)}2^{O(t)}\le s^{\nu/\beta+o(1)}\le K^2$ eventually.
+Use the circuit to multiply the database matrix by the right
+factors. Take a separate dot product with each left factor and
+add the result to its designated reply, as in
+Section~\ref{sec:linear}. Pad with zeros to the circuit dimensions.
+The combined enumeration, padding and routing cost on the two
+thin sides is at most
+\[
+ O\big((N/s) K^2 2^{O(t)}\big)=o(N/n).
+\]
+Generate the circuit once. Since $3\beta<1$, this too costs
+$o(N/n)$ word operations.
+
+Pack $w=\Theta(n)$ consecutive third values into each word,
+taking $w$ a power of two dividing $s$ for large $n$.
+To gather a word from the raw database, first tabulate for each
+$l$-bit value its bits spread into positions $0,3,\ldots,3l-3$.
+The three shifted table entries give the offset of a database
+bit by bitwise OR. This costs constant work per bit and the table
+costs $s\,n^{O(1)}$ work and space to prepare. There are
+$O(N/(s^2w))$ groups of matrices. The circuits on these groups
+take $O((N/(s^2w))dD^2)=O(N)$ word operations. The circuit, one
+group, the tables, the query lists and the reply accumulators fit
+in $s^2 n^{O(1)}=O(N^\tau)$ bits. The batch uses independent
+coins, so the joint privacy claim follows as in
+Theorem~\ref{thm:requests}.
+
+For a single sequential read of the original database take
+$\nu_0=\tau/18$ and choose $\nu_0/.17<\beta<\tau/3$.
+Buffer each tile, process all six cases and then discard it.
+The extra $s^3$ bits fit the space budget. All the preceding
+estimates hold with $\nu_0$ in place of $\nu$. Neither choice of
+matrix size affects the queries.
+
+\pa{One read after linear encoding}
+During setup, store the transformed dense input in tile, case,
+group and row order. Its $W^2=O(D^2)$ words per group are binary
+linear in the database bits. This costs $O(N)$ bits of storage
+and at most the raw algorithm's $O(N)$ word operations. The
+layout may depend on $\beta$ and is independent of all queries.
+Online, compute the transformed right factors of a group, read
+the stored words in order and AND them with the corresponding
+transformed words. Apply the transposed smaller map to these
+products. Only $O(D^2)$ word operations per group remain, for a
+total of $O(N/n)$ including the thin work and circuit generation.
+
+\pa{Aggregate outputs}
+
+For function sharing give each server's query to a separate pair
+of holders. Split its vector of client weights times the payload
+bit between them using independent uniform XOR shares. Each holder
+sees a private query and an independent uniform vector. Take
+independent keys for the $q$ points, allowing repetitions. Each
+holder absorbs its own coefficient shares in the left factors
+and concatenates all columns. Apply the same circuit to the two
+thin inputs, now producing the dense matrix of aggregate values.
+XOR the results for all cases into the output array. The sum of
+the four arrays is the desired function by~\eqref{eq:goal}.
+This takes the raw algorithm's time and workspace. For
+$q\le N^{\tau/18}$ one can also accumulate all six contributions
+to one tile before emitting it, writing the output in order.
+This use of independent keys differs from
+routing points to buckets as in~\cite[Section~4]{BCGI}.
+\end{proof}
+
+\clearpage
+\section{Formal verification}\label{app:lean}
+
+The accompanying Lean files use Lean 4.37.1 and import only
+\texttt{Std}. The following statements have been checked.
+
+\pa{Simultaneous coefficient extraction}
+In \texttt{Batch.lean}, \texttt{Batch.batchCoeff} proves the
+coefficient equality used in Lemma~\ref{lem:batch}. A factor is a
+finite list of integer degrees, with repetitions counted modulo two.
+The input coefficient function $H$ is Boolean and supported on
+$[0,T]$. For $R,T\ge0$, every listed degree is at least $-R$ and
+is either less than $-T$, zero or at least $M$. If the number of
+factors is $s$ and $M>T+sR$, convolution at any $0\le c\le T$
+equals $H(c)$ times the product of the constant coefficients.
+Take $R=R_0$ and $T=T_0$. The derivation of this support condition
+by truncating the telescoping identity is a written proof.
+
+\pa{Restricted tensor}
+In \texttt{Tensor.lean}, \texttt{Thin.localWeight} checks the
+five-row expansion against the six trace terms for one coordinate.
+\texttt{Thin.restrictedTensor} proves equality of their binary
+coefficients on every list of monomial indices with the two weight
+equalities of Lemma~\ref{lem:thin}. The proof combines the two
+weights by doubling the middle-index weight and adding the outer
+weight. The equality is for all tensor lengths. The embeddings of
+dense inputs, gate counts, uniform circuit generation and word
+packing are outside this theorem.
+
+\pa{Factoring paths and sharing weights}
+In \texttt{Cut.lean}, \texttt{Cut.pairIdentity} proves the identity
+for three pairs of bits in Theorem~\ref{thm:wide} and
+\texttt{Cut.share} proves the one-bit cancellation for split
+weights. \texttt{Cut.handoff} expresses the parity of products of
+two finite path lists per state as a binary dot product.
+\texttt{Cut.concatenate} concatenates lists of dot products.
+\texttt{Cut.stream} allows arbitrary weighted arrivals, including
+repeated states, provided the state list has no duplicates and
+covers every arrival. Continuations must depend only on the
+boundary state for fixed suffix data.
+\texttt{Cut.checkpoints} proves the dot product formula for
+any finite list of labels. For each label it assumes a list
+of segments with arbitrary finite lists of path weights, each
+depending on only one of the two interval values. It counts
+all concatenations, including parallel paths. The proof that machine
+states have this property, the selection of checkpoints and
+the bound on their number are mathematical arguments.
+
+\pa{Earlier results}
+We rechecked three files from~\cite{D}.
+\texttt{Coalition.identicalLaw} in \texttt{Privacy.lean} assumes equal
+initial visible laws and a finite list of binary pad steps. Each
+step satisfies the visible-update rule and its shift is known if
+both endpoints are visible. It gives equal final counts for every
+nonnegative integer-valued test. For an array mask the pad steps
+are coordinates on a fixed basis of its binary linear space.
+\texttt{Slots.exactContraction} in \texttt{Contraction.lean} proves
+that weighted edges and forks give the expanded sum under the
+distributivity, associativity of addition and zero laws specified
+by \texttt{Slots.Ops}. A joint child tuple can be the edge output
+with its projections supplied to the branches of a fork.
+\texttt{Lookup.retrieve} in \texttt{Lookup.lean} assumes a
+duplicate-free list containing the target and the pointwise
+decoding identity for the weighted kernels, and proves recovery
+from the table entries.
+
+These abstract statements do not formalize the translation from
+the protocol into the respective representations. The choices of
+patterns, the forest and interval arguments, the complete privacy
+and correctness proofs and the asymptotic estimates rely on the
+mathematical arguments in the text.
+
+\end{document}

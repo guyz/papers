@@ -2,6 +2,14 @@
 
 **Guy Zyskind** · University of Miami
 
+## 2027
+
+### Polylogarithmic Multi-Server PIR with and without Preprocessing
+
+[Paper](2027/polylog-pir/main.pdf) · [LaTeX](2027/polylog-pir/main.tex) · [Proofs and checks](2027/polylog-pir/)
+
+Can a server answer private requests in a single scan while the client sends and receives only polylogarithmically many bits? For any fixed number $p\ge2$ of servers, one round suffices with perfect privacy against any $p-1$ servers. The same query supports a raw scan, a scan of a linear-size encoding and $O(N^\epsilon)$ online work after polynomial preprocessing. A separate two-server protocol answers up to $N^{1/18}$ independent requests in one sequential read of a linear-size encoding using $O(N/\log N)$ word operations per server.
+
 ## 2026
 
 ### Polynomial Degree and Broadcast Length in Index Coding

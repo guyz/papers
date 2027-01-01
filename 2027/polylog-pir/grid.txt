@@ -1,0 +1,3 @@
+Counter({'grid points': 946714, 'nonunit steps': 612040})
+Counter({'grid points': 946714, 'nonunit steps': 612040, 'nonzero residual stops': 3372, 'grid map identities': 303})
+Counter({'grid points': 946714, 'nonunit steps': 612040, 'block tokens': 503840, 'X terms with positive Z degree': 326294, 'packed owner checks': 153737, 'nonzero residual stops': 3372, 'grid map identities': 303, 'packed absorptions': 80})

@@ -1,0 +1,2 @@
+Empty product priority and zero-slot nonzero bypass passed
+Counter({'merged equal pairs': 4169971, 'rejected excess': 71609, 'end marker rejections': 55119, 'changed running index': 1024, 'Bob exits': 913, 'Alice exits': 228, 'products': 129, 'nonzero targets': 21})

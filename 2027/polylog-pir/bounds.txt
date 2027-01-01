@@ -1,0 +1,10 @@
+Verified grouped shrinkage 2517105
+k=2, packed upload exponent 28.95652504, download exponent 7.88134168
+Unpacked unit steps have upload exponent bound 36.83786672
+k=4, packed upload exponent 36.93519847, download exponent 5.96516469
+n=40, b=1, t=40, B=6, k0=286, k1=13, ceil(log2 L)=316, passes guard=False
+n=40, b=2, t=20, B=6, k0=286, k1=13, ceil(log2 L)=315, passes guard=False
+n=40, b=5, t=8, B=6, k0=286, k1=13, ceil(log2 L)=314, passes guard=False
+Matrix PIR at 2^40 database bits, bytes up and down 262144 262144
+Full database fallback in bytes 137438953472
+All parameter checks passed.

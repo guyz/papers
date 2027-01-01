@@ -1,0 +1,44 @@
+Checking check
+All finite checks passed.
+Checking independent_handoff
+2 2 2 ((1, 0),) 3 Counter({'nonzero token edges': 22584067, 'deferred check': 537355, 'Alice after absorption': 315880, 'Bob after absorption': 34726, 'Bob paths': 9474, 'records': 1560, 'ones': 246})
+Checking independent_majority
+Counter({'visited maps': 2075, 'tensor checks': 120, 'nonzero tensor checks': 54})
+Checking independent_grid
+Counter({'grid points': 946714, 'nonunit steps': 612040, 'block tokens': 503840, 'X terms with positive Z degree': 326294, 'packed owner checks': 153737, 'nonzero residual stops': 3372, 'grid map identities': 303, 'packed absorptions': 80})
+Checking stream_test
+Counter({'merged equal pairs': 4169971, 'rejected excess': 71609, 'end marker rejections': 55119, 'changed running index': 1024, 'Bob exits': 913, 'Alice exits': 228, 'products': 129, 'nonzero targets': 21})
+Checking bounds_test
+All parameter checks passed.
+Checking fast_test
+{'negative tail': 50, 'checked coefficients': 21057, 'batch': 3948, 'majority sizes': 11, 'untagged failures reproduced': 2, 'packed subsequences': 400}
+Checking forest_test
+Direct versus encoded database answers 5120
+Checking circuit_test
+Tail and width bounds passed
+Checking cuts_test
+{'mixed batches': 38410, 'repeated batch indices': 221069, 'terms': 240, 'layer sums': 289}
+Checking schedule_test
+checked tensor monomials and gate-count sums for d=6,...,450
+Checking trace_test
+((), ()): 1 lists, 1 interval pairs, 64 ones in 64 values
+Checking ordered_test
+{'vectors': 128, 'nonzero_vectors': 128, 'nonzero_decodings': 8, 'prefix_states_with_intermediate_degree_mismatch': 165588, 'nonconstant_B_coordinates': 892, 'nonconstant_A_coordinates': 188}
+Checking radix_test
+Upload and download exponents before o(1) 24.57186 6.52201
+Checking wide_test
+Passed all 36 rotated contractions of the (32,32,4) trilinear form
+Lean (version 4.37.1, arm64-apple-darwin24.6.0, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+'Batch.batchCoeff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Thin.restrictedTensor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cut.pairIdentity' does not depend on any axioms
+'Cut.share' does not depend on any axioms
+'Cut.handoff' depends on axioms: [propext]
+'Cut.concatenate' depends on axioms: [propext]
+'Cut.stream' depends on axioms: [propext, Quot.sound]
+'Cut.checkpoints' depends on axioms: [propext]
+'Slots.exactContraction' depends on axioms: [propext]
+'PadTape.tapePermutation' depends on axioms: [propext]
+'Coalition.sameView' depends on axioms: [propext]
+'Coalition.identicalLaw' depends on axioms: [propext, Quot.sound]
+'Lookup.retrieve' depends on axioms: [propext, Quot.sound]
