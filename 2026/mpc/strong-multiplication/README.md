@@ -2,7 +2,7 @@
 
 Guy Zyskind · University of Miami
 
-[Hexagon 2612.03588](https://hexagonmath.org/abs/2612.03588) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+[Hexagon 2612.03588v2](https://hexagonmath.org/abs/2612.03588v2) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 
 [Paper](Strong_Multiplication.pdf) · [LaTeX](Strong_Multiplication.tex) · [Formal verification](Verification.md) · [Lean theorem](Lean/Strong23/Growth.lean)
 
