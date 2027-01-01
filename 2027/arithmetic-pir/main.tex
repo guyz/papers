@@ -1,0 +1,1482 @@
+% Compile with Tectonic or twice with pdfLaTeX.
+\documentclass[11pt,letterpaper]{article}
+\usepackage[letterpaper,margin=1in,top=.92in,bottom=.98in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,amsthm,microtype}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Exact Arithmetic PIR and Additive Point Functions over Fixed Finite Abelian Groups},pdfauthor={Guy Zyskind}}
+\IfFileExists{lmmi5.pfb}{}{\DeclareMathSizes{10}{10}{7}{6}}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}[theorem]{Proposition}
+\newcommand{\F}{\mathbb F_2}
+\newcommand{\ceil}[1]{\lceil #1\rceil}
+\newcommand{\floor}[1]{\lfloor #1\rfloor}
+\newcommand{\pa}[1]{\par\medskip\noindent\textbf{#1.}\enspace}
+\newcommand{\ev}{\operatorname{ev}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\polylog}{\operatorname{polylog}}
+\newcommand{\M}{\mathcal M}
+\newcommand{\A}{\mathcal A}
+\setlength{\emergencystretch}{2em}
+\clubpenalty=9000
+\widowpenalty=9000
+\raggedbottom
+\numberwithin{equation}{section}
+\title{\bfseries\fontsize{17}{20}\selectfont Exact Arithmetic PIR and Additive Point Functions\\[2pt] over Fixed Finite Abelian Groups}
+\author{Guy Zyskind\\[-1pt]\normalsize University of Miami\\[-1pt]
+\normalsize\href{mailto:guyzyskind@miami.edu}{\texttt{guyzyskind@miami.edu}}}
+\date{}
+\begin{document}
+\pagenumbering{roman}
+\maketitle
+\thispagestyle{plain}
+\begingroup
+\renewenvironment{abstract}{\begin{center}\bfseries Abstract\end{center}
+  \begin{list}{}{\setlength{\leftmargin}{1.1em}\setlength{\rightmargin}{1.1em}
+                 \setlength{\listparindent}{1.1em}\setlength{\parsep}{0pt}}
+  \item\relax}{\end{list}}
+
+\begin{abstract}
+Can a perfectly private retrieval protocol use polylogarithmic
+communication when the servers and client must combine records
+by addition in a prescribed group? We give a one-round protocol for
+every fixed finite abelian group and every fixed number $k\ge2$ of
+replicas. Any $k-1$ queries jointly hide the target. Reconstruction
+is exact. Both directions of communication and expected client work
+are polynomial in $n=\max(4,\lceil\log_2 N\rceil)$ for $N$ records.
+
+One family evaluates a unit answer in $2^{O(n/\log n)}$ bit
+operations. The same queries support a sequential scan of packed
+data in $O(N/\log n)$ operations on words of $\Theta(n)$ bits.
+Another family admits polynomial preprocessing and $O(N^\epsilon)$
+online work per request for any prescribed constant $\epsilon>0$.
+We obtain perfectly private additive distributed point functions
+with polylogarithmic keys for every fixed corruption family in which
+no two allowed coalitions cover the parties.
+
+Over $\mathbb Z/p^a\mathbb Z$ two masks agree in the residue field.
+One gives an exact shift by a digit and the other permits elimination
+of that shift from a product. We correct each failed field identity
+locally. Every such correction contributes a factor of $p$, so a
+surviving term requires at most $a-1$ changes of the mask tables.
+\end{abstract}
+\endgroup
+\clearpage
+\section*{Statement on AI Use}
+\pdfbookmark[1]{Statement on AI Use}{ai}
+The author proposed combining Bogner's approach to private
+information retrieval with his earlier work on fast server
+evaluation. He asked how far these methods extend to distributed
+point functions, directed the comparison with earlier protocols
+and requested independent attempts to find errors in the proofs.
+
+OpenAI's Codex developed the coupled masks, the local corrections
+for prime powers and the ordered evaluation argument. It adapted
+the preprocessing and scan algorithms to rings, wrote the manuscript
+and prepared the finite tests. Separate Codex reviews examined
+the reductions and their cost. Codex used Lean to check the
+algebraic identities listed in the appendix.
+
+\clearpage
+\pagenumbering{arabic}
+\section{Introduction}
+A database contains $N$ elements of a finite abelian group $G$.
+A client wants $x_\alpha$ without revealing $\alpha$ to any $k-1$
+of the $k$ replicas. Suppose the servers can form integer linear
+combinations of records and the client must reconstruct by an
+integer linear combination of the replies. Can both communication
+costs be polynomial in $\log N$? This restriction matters even for
+$G=\mathbb Z/4\mathbb Z$. A client can retrieve the two bits separately
+and handle the carries privately. That procedure gives no additive
+sharing of a point function over $G$.
+
+We answer the question affirmatively for every fixed $G$. We use
+the word arithmetic for linearity of the answer in the database
+and of reconstruction in the answers. Local computations on query
+coefficients may use digits and arbitrary functions on fixed finite
+sets. Throughout, $\log$ has base two and $n=\max(4,\lceil\log N\rceil)$.
+For a primary component killed by $p^a$ put
+$R=\mathbb Z/p^a\mathbb Z$. A unit answer at index $z$ is a vector
+$A_i(q_i,z)$ over $R$. Server $i$ returns the group vector
+$\sum_z A_i(q_i,z)x_z$. The client uses coefficient vectors $c_i$.
+On every tape our schemes satisfy
+\begin{equation}\label{eq:unit}
+  \sum_{i=1}^k\langle c_i,A_i(q_i,z)\rangle=[z=\alpha]\qquad(z\in[N])
+  \quad\text{in }R .
+\end{equation}
+This identity implies exact reconstruction by distributivity.
+The primary projections on a group of fixed exponent are integer
+multiples of the identity by the Chinese remainder theorem. We run
+the component protocols independently.
+
+\begin{theorem}[Retrieval]\label{th:pir}
+Fix $G$ and $k\ge2$. There are one-round protocols satisfying
+\eqref{eq:unit} on each primary component, with perfect joint
+privacy against any $k-1$ servers. The upload and download in bits,
+client computation and number of uniform ring samples are
+$n^{O(1)}$ per request. There are two choices of queries.
+\begin{enumerate}
+\item A whole unit answer costs $2^{O(n/\log n)}$ bit operations.
+A sequential read of the packed database answers up to
+$2^{c n/\log n}$ independent requests in $O(N/\log n)$ word
+operations per server, with $2^{O(n/\log n)}$ temporary bits,
+for some $c>0$. An $O(N)$-bit linear encoding reduces the online
+cost to $O(N/n)$ word operations.
+\item For any fixed $\epsilon>0$ one can instead answer a single
+request in $O(N^\epsilon)$ online bit operations after polynomial
+preprocessing and storage. This includes computing the nonadaptive
+probe addresses for random access to polynomial storage.
+\end{enumerate}
+For either family and any fixed $\tau>0$, with parameters chosen
+accordingly, a batch of up to $N^\nu$ requests for some $\nu>0$
+costs $O(N)$ word operations in one sequential read of the data,
+or $O(N/n)$ in one read of a linear encoding of $O(N)$ bits.
+These scans use $O(N^\tau)$ temporary bits. Encodings take $O(N)$
+word operations to prepare.
+\end{theorem}
+
+A word has $\Theta(n)$ bits and supports addressing, addition,
+shifts and Boolean operations in constant time. Constants and
+polynomial degrees may depend on the fixed parameters.
+Exact sampling from unbiased random bits has polynomial expected cost
+by rejection. For the finitely many small sizes in each construction
+one may retrieve the entire database with constant queries, using
+the target only in the client weights. We pad addresses to $n$
+bits and pad partial blocks with zeros. Only the first $2^n$ cells
+need be scanned. We use a constant factor more cells when balancing
+a fixed number of address parts.
+
+\begin{theorem}[Additive point functions]\label{th:dpf}
+Fix a nonempty downward-closed family of possible corruptions
+on a fixed set of parties. Suppose no two members cover the parties.
+For every fixed finite abelian group $G$ there is a perfect sharing
+of $z\mapsto\beta[z=\alpha]$ with additive reconstruction.
+Each allowed coalition's keys jointly hide $(\alpha,\beta)$, including
+when $\beta=0$. Keys and expected generation time are polynomial in
+$n$. The same keys give $2^{O(n/\log n)}$ bit operations per point
+and $O(N/\log n)$ packed word operations for the full domain with
+$2^{O(n/\log n)}$ temporary bits per party.
+\end{theorem}
+
+\subsection{Prior bounds and scope}
+Write $Q=2^{O((\log n)^2)}$. Li~\cite{Li} gives information-theoretic
+additive point functions over finite abelian groups with $Q$-bit
+keys at fixed parameters, subpolynomial point evaluation and a
+separate dependence on the group size. We reduce the dependence
+on $N$ to a polynomial in $n$ for fixed groups. We do not obtain
+a uniform polynomial as the exponent of $G$ varies. Wang~\cite{Wang}
+gives two-server arithmetic retrieval with $Q$ field elements and
+negligible error, uniformly over all finite fields, and a zero-error
+variant with $\log Q$ enlarged by a factor of order $\log\log n$.
+That work imposes a common arithmetic circuit model across fields.
+Our queries can depend on the characteristic and precision.
+The three-query integer construction~\cite{Int} works simultaneously
+for all abelian groups and uses one group element per reply.
+Here each server can send a vector.
+
+Bogner~\cite{B} obtained polylogarithmic communication for two
+servers on bits. The binary protocols of~\cite{Binary} combine
+polynomial masks with ordered products to bound local work, extending
+the scan and preprocessing approaches of~\cite{Z,D}. We refer to
+the version of~\cite{Binary} specified in the bibliography for
+its combinatorial circuit and access lemmas. The case of exponent
+two already follows from that paper. The present result concerns
+the arithmetic of higher prime powers and other characteristics.
+It makes no claim of a smaller explicit binary communication
+exponent or of a practical crossover.
+
+\subsection{Proof idea}
+Expand the address test as a product of small sums. A term has a
+word of factors at one server and a list arriving from another.
+A pass either places the whole product at the incoming server
+up to a client coefficient, or shortens the incoming list, with
+a bounded number of exceptions. The difficulty is reusing
+polynomially many masks through logarithmically many passes.
+Two different identities use the Frobenius map. One packs two
+factors into a coefficient of a single power. The other replaces
+a raw mask by slots for the next pass and a polynomial that can
+be evaluated at either endpoint. Both identities can fail in $R$.
+
+We use Li's observation~\cite[Section~8]{Li} that a residual with
+a factor of $p$ can occur only a bounded number of times on a
+surviving path. To apply this observation to reused masks we need
+each exceptional coefficient to be computable by just one endpoint.
+We couple two lifts modulo $p$, correct a finite range of Laurent
+coefficients at the old endpoint, and correct a fused pair at the
+incoming endpoint. The latter correction must annihilate constants
+in the residual map. Each exceptional pass can then start fresh
+tables, leaving ordinary passes on a common fixed dictionary.
+
+Sections~2--5 give the algebra and its privacy proof. Section~6
+uses short packets and ordered evaluation for the first family.
+Section~7 gives a separate preprocessing proof with bounded-size
+packets. Section~8 proves the scan bounds. Section~9 gives the
+point functions, and Appendix~A gives an explicit two-server
+batch bound for a third choice of queries.
+
+
+\section{Products, masks and restarts}
+
+Divide the address from the low end into $t$ consecutive blocks
+of $b$ bits, using the lengths of Section~6 or~7. The client shares
+each block unit vector uniformly subject to its sum over $R$, with
+independent coins across blocks. For the local share entries $u_{i,r}$
+we have
+\[
+ [z=\alpha]=\prod_{r=1}^t\sum_{i=1}^k u_{i,r}(z_r)
+ =\sum_{\sigma\in[k]^t}\prod_{i=1}^k\prod_{r:\sigma(r)=i}u_{i,r}(z_r).
+\]
+Start with server 1 as owner. Visit the others in order. List the
+factors at each server in increasing block order. Expand a raw
+entry using the binary digits of its least nonnegative integer
+representative with weights $1,2,4,\ldots$ in $R$. This is exact
+also for odd $p$. The assignments and digit indices give $2^{O(t)}$
+formal choices. Only the $kt2^b$ entries and the later mask arrays
+are sent. We call a local table of named entries a dictionary.
+Both the client and the server holding it can evaluate it.
+
+As in~\cite[Section~2]{Binary}, terms contain a product at one old owner
+(Alice) and a list at an incoming owner (Bob). A word means a product of named
+entries. Names are selected using public choices and the record index only. At
+the start of a new pass sequence, expand each old entry into one bit per
+summand with its scalar weight. Put all possible bit names into the dictionary
+$y$ of length $m$, with a permanent one for padding. Bob's input dictionary
+has length $u$ and may contain arbitrary ring elements. The early passes below
+use only Boolean incoming names. Write
+
+\[
+U(Z)=\sum_{i<m} y_i Z^i,\qquad W(T)=\sum_{j<u} a_j T^j.
+\]
+
+Reserve a polynomial cap $L$ on cumulative occurrences in a pass sequence as
+specified below. Take $T_0=mL$, $R_0=T_0+m$, and powers of $p$ satisfying
+$M>T_0+LR_0$ and $Q>uL$, choosing the least in each case. Each old slot has
+the value
+
+\[
+g_{e,i}=\operatorname{rep}_p([Z^i]U^e)\in D=\{0,\ldots,p-1\}\subset R,\qquad 1\le e\le M .
+\]
+
+Here $\operatorname{rep}_p$ is the least representative after reduction modulo
+$p$. Take $0\le i\le me$, allowing zero coefficients. The initial bits occur
+at $e=1$. Bob's rows include $w_\rho=[T^j]W^f$ for every $1\le f\le(1+Q)L$,
+$0\le j\le uf$.
+
+\subsection{Two coupled masks}
+
+For each $\rho=(f,j)$ make one independent array with polynomials $P_r$
+through $M^2$ of degree at most $mr$, and $R_{r,k}$ of degree at most $m$ for
+$0\le r<M^2$ and $0\le k\le mr$. Set $P_0=0$ exactly. Impose the following
+relations for $0\le r<M^2$ and $1\le e\le M$, respectively, only modulo $p$.
+Within a row the summation index $k$ is local.
+
+\[
+\sum_k Z^k R_{r,k}\equiv P_{r+1}, \qquad
+ P_{eM}\equiv P_e(Z^M).
+\]
+
+Add an array $B_{\rho,e,i}\equiv[Z^i]P_e\bmod p$ with the same slot ranges as
+$g$. This entire tuple is sampled uniformly by solving homogeneous equations
+over the residue field and giving each free lift independent high digits. The
+resulting space is an additive subgroup. Alice receives this tuple.
+
+Let $V_y$ have $P_r=U^r,\ R_{r,k}=U\cdot([Z^k]U^r)$ and let $V_0$ be the tuple
+for zero. Bob receives the polynomial array translated by $w_\rho(V_y-V_0)$
+and the slot array $C=B+w_\rho g$. This is a subgroup translation since the
+Frobenius constraint is true in the residue field and $g$ is precisely the
+required residue. Bob restores $w_\rho V_0$ in the polynomial array, known
+from his history. Call the restored entries $P^C,R^C$. These choices enforce
+two exact identities in $R$.
+
+\[
+\begin{aligned} C_{\rho,e,i}&=B_{\rho,e,i}+w_\rho g_{e,i},\\
+ S_{\rho,r,k}&=R_{r,k}-U\cdot([Z^k]P_r)
+ =R^C_{r,k}-U\cdot([Z^k]P^C_r).\end{aligned}
+\]
+
+Write $\widehat S=R^C_{r,k}-X\cdot([Z^k]P^C_r)$. Alice can use $S$, and Bob
+can use $\widehat S$ before substitution. Independent sampling of the two
+arrays without their shared residue constraint would invalidate the next step.
+
+\subsection{Removing the raw masks together}
+
+\begin{lemma}[Simultaneous replacement]\label{lem:window}
+In a product of at most $L$ raw masks one can replace each
+mask either by two old slots and one deferred polynomial, or by an
+old local entry times $p$. One additive degree test suffices for all
+replacements in a pass, even in the presence of previously deferred
+factors. Here $L$ bounds their cumulative number.
+\end{lemma}
+\begin{proof}
+Carry a coefficient $[Z^c]H$ of a product of at most $L$ factors $S$ with
+$0\le c\le T_0$. Initially $H=1,c=0$. For one raw mask $B_{\rho,e,i}$ form the
+Laurent polynomial
+
+\[
+ F=\sum_{r=0}^{eM-1}\sum_{k=0}^{mr}
+      Z^{k-Mi}\bar U_v(Z)\bar U_b(Z^M) S_{\rho,r,k}(Z),
+\]
+
+where $eM-1-r=v+Mb$ with $0\le v,b<M$, $\bar U_v$ has coefficients $g_{v,j}$
+and $\bar U_0=1$. Modulo $p$ the inner sum of shifted $S$ is $P_{r+1}-UP_r$.
+Telescoping and Frobenius give $F\equiv Z^{-Mi} P_e(Z^M)$. Expand both $\bar
+U$ factors and discard summands with shift $\Delta=k-Mi+j+Ml<-R_0$, where
+$j,l$ are their coefficient indices. This cannot affect any coefficient from
+$-T_0$ upward. Call the retained sum $F'$.
+
+For $-T_0\le h<M$ define one extra Alice entry for this row, slot and degree,
+
+\[
+ E_h=\frac{[h=0]B_{\rho,e,i}-[Z^h]F'}p .
+\]
+
+The numerator belongs to $pR$. Take its least representative, divide as an
+integer and re-embed. No inverse of $p$ is used. The corrected polynomial
+$F^\star=F'+p\sum_h E_h Z^h$ has constant term exactly $B_{\rho,e,i}$ and
+support in $[-R_0,-T_0-1]\cup\{0\}\cup[M,\infty)$. Every entry is a
+polynomial-time function of Alice's history. A table of all entries is
+polynomial in $n$.
+
+For at most $L$ such polynomials the coefficient of $H\prod F^\star$ at $c$
+equals $([Z^c]H)\prod B$. A positive tail cannot be offset by all the negative
+shifts, and a negative shift alone cannot be offset by $H$. Thus one additive
+degree test suffices for the entire pass. An ordinary choice supplies two old
+slots, a deferred $S$ and a shift. A correction supplies a single Alice entry,
+a shift, and a factor $p$. Use ones to pad the slots and deferred factors to
+any common layout. The support argument is made after summation for each mask.
+It does not discard individual contributions near the center. It permits
+repeated names and masks.
+
+In detail choose the new target $c'=c-\sum\Delta$, using
+$\Delta=h$ for a correction. Keep $0\le c'\le T_0$, since the
+product of the old $H$ and all newly selected $S$ factors has
+degree at most $mL$. The term is the product of the selected
+slots and corrections times the coefficient at $c'$ of this
+combined polynomial. This follows directly by extracting degree
+$c$ before distributing the sum. In particular the negative tail
+times $H$ has degree strictly below zero, while a positive tail
+begins above $T_0$ even after all negative shifts.
+\end{proof}
+
+\subsection{Restart rule}
+
+When a correction marked with $p$ occurs, finish the current pass, take the
+indicated coefficient of the accumulated $H$ at the new target $c^{\prime}$,
+including all factors deferred before this pass, on Alice's side, and put its
+selected local factors with all remaining old slots in a new Alice word. Start
+the next pass sequence at the same two owners with fresh arrays, the current
+Bob list as its incoming word, and $H=1$. Re-expand old entries into bits at
+this point. A coefficient of $S$ has a representation as a sum of terms
+involving at most two local entries. Bob powers or exceptional entries
+remaining after a pass are local to Bob. Include all such names in the
+appropriate next input dictionaries.
+
+Specifically, a successful Bob term may exit directly even if marked.
+A continuing marked pass restarts before testing the new lists.
+If a small packet in Section~6 already supplied a mark, keep all
+new raw masks as Alice entries without replacing any in that pass,
+and discharge the inherited $H$ at its inherited target. Otherwise
+complete the simultaneous replacement throughout the pass, even
+if a mark occurs during replacement. The restart keeps every
+factor of $p$ in the scalar.
+At most $a-1$ marked factors can appear on a nonzero branch, across the whole
+computation. An event is marked syntactically even when its numerical value is
+zero. A restart is permitted to expand the polynomial degree of the
+dictionaries because the number of restarts is fixed. For the ordinary
+unmarked path the same mask space is reused throughout a pass sequence. It is
+essential to avoid any growth of the dictionary per ordinary pass.
+
+For an Alice exit evaluate $H$ directly. For a Bob exit, for his local product
+$I$ use the exact identity
+
+\[
+ I[Z^c]H=\sum_{j\le L,\ l\le mj} ([Z^l]U^j)\,
+ I[Z^{c-l}X^j]\widehat H .
+\]
+
+The first factor is a client coefficient. Alice may similarly finish with a
+single remaining Bob factor as a client coefficient. These coefficients use
+actual powers in the ring. The rounded powers occur only in specified slots.
+Test an empty old word first, giving Bob the entire remaining product, even if
+both words are empty. Next test an incoming length of zero or one, giving
+Alice the old product with the indicated client weight, using weight one for
+an empty list. A postponed list of several untouched incoming bits is handled
+by an Alice exit with that list set aside, without putting the list in the
+decoder.
+
+
+\section{The late reduction over a ring}
+
+\begin{lemma}[Pair reduction]\label{lem:pair}
+With $d>0$ old slots and $s\ge2$ incoming factors a pass either
+exits at Bob or leaves at most $s-\lceil\lfloor s/2\rfloor/2\rceil$
+incoming factors. Its total number of new local factors before
+discharging previous deferred factors is $O_p(d+s)$.
+\end{lemma}
+\begin{proof}
+Here the old length $d$ can be any polynomial in $n$. Pair consecutive
+incoming factors, carrying the last one unchanged if necessary. In a pair with
+values $[T^j]W^f,[T^{j'}]W^{f'}$, $f,f'\le L$, put
+
+\[
+ A=([T^j]W^f)([T^{j'}]W^{f'}),\quad
+ b=j+Qj',\quad E=f+Qf',\quad \widehat A=[T^b]W^E.
+\]
+
+The degree bound $uf<Q$ and Frobenius give $A\equiv\widehat A\bmod p$. Bob can
+tabulate $D_A=(A-\widehat A)/p$ using the representative convention in
+Section~2. Ignoring this term would already fail over $\mathbb Z/4$.
+
+\subsection{A linear functional for one pair}
+
+Use the free module of functions on $D^d$ with its monomial basis of
+individual degrees $<p$. Differences of distinct digits are units in $R$, so
+the Lagrange formula gives this basis even over the ring. Repeat a slot as
+often as its exponent in a basis monomial. For each occurrence $\lambda$ form
+polynomials $X_r$ and $Y_r$ whose coefficients are $B_{(r,j),\lambda}$ and
+$C_{(r,j),\lambda}$ for $r\ge1$. Set $X_0=-g_\lambda$ and $Y_0=0$. We have
+
+\[
+ K_r=Y_r-WY_{r-1}=X_r-WX_{r-1},\qquad
+ W^e g_\lambda=\sum_{r=1}^e K_r W^{e-r}-X_e.
+\]
+
+Here $Y_r=X_r+W^r g_\lambda$ holds also for $r=0$ by the two starting
+conventions. Summing the differences proves the second identity, including at
+$e=0$. Start with $e=E$. At a selected slot, either emit $K_r$ and spend $r$
+units of exponent, or stop with $-X_e$ and retain the subsequent slots.
+Extract degree $b$. Paths finishing without a stop include the leftover $W^e$
+and define $I_0$ via the $Y$ expression. Paths stopping once define $D_0$ via
+the $X$ expression. Thus $I_0+D_0=\widehat A\,\mathrm{ev}_g$. The following
+adjustment is necessary even on the constant monomial.
+
+\[
+ I=I_0+pD_A\,\mathrm{ev}_{0},\qquad
+ D'=D_0+pD_A(\mathrm{ev}_g-\mathrm{ev}_{0}).
+\]
+
+Now $I(1)=A$, $D'(1)=0$ and $I+D'=A\,\mathrm{ev}_g$. The first map is entirely
+on Bob's side. For $D_0$ count the explicit $W$ choices in the prefix and
+subtract all selected $X$ degrees from the degree target. This gives at most
+one new Bob coefficient, of exponent bounded by the number of occurrences. For
+the paid part of $D'$ the single Bob entry is $D_A$. It forces a restart in a
+continuing term. Thus every corrected pair, including a paid one, leaves at
+most one incoming factor. An exponent-zero constant can be dropped when its
+index is zero. Invalid degrees contribute zero.
+
+\subsection{A sparse majority polynomial for a prime alphabet}
+
+For $q$ words of $d$ digits, we need a function $\Phi$ equal to $\prod g_i$
+whenever more than half the words equal $g$. At a single coordinate of $r$
+surviving words, expand a scalar strict-majority rule (zero on failure) in the
+following triangular basis. For each exponent vector with entries
+$0,\ldots,p-1$, pair consecutive nonzero indices. Use
+
+\[
+ (z_i^b-z_j^b)z_j^c
+\]
+
+for a pair with exponents $b,c>0$, and the corresponding power at a singleton.
+Reduce powers individually on the digit grid. Each basis element has its
+designated top monomial with coefficient one, and all other monomials have
+smaller support. In particular every term with a pair vanishes if that pair
+agrees. Lagrange inversion and triangular elimination take $p^{O(r)}$ ring
+operations.
+
+There is a useful further normalization. The terms without pairs sum to a
+constant plus a sum of one-variable functions. On the diagonal this sum is the
+identity. Subtract its value at the first surviving variable, obtaining a sum
+of differences of single-variable functions. Regard each difference as a new
+pair with the first survivor. Consequently the only unpaired choice is to use
+the first surviving variable once. This is needed for the pattern count in
+Section~7.
+
+For each term discard its paired words, then recurse on the next digit. Return
+zero on no survivors and one on reaching the end with survivors. Every
+nonvanishing paired term deletes at most one copy of the strict-majority word
+per pair. The majority persists, proving the property by induction. Expand a
+pair only after fixing its deletions. Individual exponents are below $p$. The
+total occurrences are at most $(p-1)(d+q)$, as at most $q$ paired words are
+deleted and there is at most one singleton per coordinate. The exceptional
+coordinates, the deleted indices and any extra singleton at an exceptional
+coordinate specify an expanded term in $O_p(q\log(d+q+2))$ bits. A separate
+implementation in slot order needs $O_p(q+\log(d+2))$ active bits with
+read-only tables.
+
+Write $G=\prod_i g_i$ for the old product. For $q=\lfloor s/2\rfloor$ pairs
+apply the maps independently to their formal copies of the old word. Expanding
+$I=A\,\mathrm{ev}_g-D'$ gives
+
+\[
+\begin{aligned} G\prod_j A_j&=(\bigotimes_j I_j)\Phi\\
+ &\quad+
+ \sum_{2|J|\ge q}(-1)^{|J|+1}
+ \left(\bigotimes_{j\in J}D'_j\otimes
+       \bigotimes_{j\notin J} A_j\,\mathrm{ev}_g\right)\Phi .\end{aligned}
+\]
+
+For $0<2|J|<q$, fixing the other words at $g$ makes the function constant,
+killed by each $D'$. This is equality of functions on a grid with a basis, so
+the linear maps apply to the equality. The first term exits at Bob. Else leave
+the two original incoming factors for a pair outside $J$. The new incoming
+length is at most $s-\lceil\lfloor s/2\rfloor/2\rceil$. The unpaired factor
+goes along on either kind of term.
+
+Order the surviving incoming factors by group, then by original
+position. Thus groups in $J$ contribute at most one each. Other
+groups contribute two. Each occurrence uses at most two local
+coefficients in a continuing step. At a stop it uses at most one
+raw mask, and later slots are copied. The bound follows from the
+occurrence count and Lemma~\ref{lem:window}.
+\end{proof}
+
+\subsection{Size bounds}
+
+Each selected occurrence generates at most a constant number of old slots or
+masks. Each ordinary absorption generates two slots plus a deferred
+polynomial. A restart may also discharge older deferred factors. Tracking the
+sum of active length, reserved factors and $t+1$ multiplies this bound by at
+most a constant depending on $p,a$ per pass, including a restart. There are
+$O(\log n)$ late passes per insertion and a fixed number of insertions. Hence
+all lengths and their cumulative sums are polynomial before any dictionary
+size is chosen. One can use a factor $100(p+1)^2$ per late pass with initial
+budget $10(D+t+1)$ for start length $D$, and the same factor at an exit.
+Padding to this bound is unnecessary. The more economical count is used only
+to distinguish the two types of degrees in Section~7.
+
+For each pair of owners, the dictionaries of a new sequence contain all
+potential local names from the old sequences. The $E_h$ table may use
+arbitrary polynomial work per slot, and the $D_A$ table uses only Bob's
+dictionary. Their counts are polynomial in the old dictionary sizes and $L$.
+Between restarts, all ordinary passes reuse the arrays. Per insertion there
+are at most $a$ sequences, so these polynomial bounds compose only constantly
+many times. The client reserves fresh arrays per stage and ordered pair,
+including unused possibilities. Within a stage one may concatenate all
+possible old dictionary entries at an owner. For Bob it is sufficient to
+concatenate only his original incoming dictionary and possible remaining
+powers or fusion corrections from his own earlier incoming lists. This
+excludes any dependence of his input range on Alice's dictionary.
+
+\section{Queries, privacy and decoding}
+
+At a visit we may first defer a short subsequence of the incoming
+list, to be inserted after all first visits. A deferred list is
+owned by a server that did not become primary at that visit.
+It cannot become primary before the list is processed. Indeed
+the only possible new primary at a subsequent visit is that
+visit's incoming server. Process deferred lists in original visit
+order and skip empty lists. A successful visit moves ownership to
+Bob. Leaving a list aside or taking an ordinary Alice exit keeps
+ownership at Alice.
+Every index in a word, including identities of exceptional entries, is
+selected by a public expansion independent of the numerical values of the
+queries. A zero keeps its position. Branches excluded by index bounds can be
+discarded. Client coefficients at exits range over polynomial lists. There are
+only constantly many exits, with restarts contributing no client weight. Use
+one response coordinate per sequence of indices and owners, with scalar
+products of their client coefficients used at reconstruction. Polynomial table
+sizes suffice for this list. Internal paths and input positions index
+summands, never transmitted coordinates.
+
+A coordinate records the stage, ordered pair, exit side and
+client weight index at each visit, with one distinguished symbol
+for a skipped visit. It includes the dictionary stage of a weight
+and the final owner. All indices are canonical, including the one
+for weight one. For a weight on Bob's side the dictionary identifies
+the single remaining power coefficient. For a weight on Alice's
+side it identifies the actual power of $U$ in the exit formula.
+A deferral uses the identity weight and a separate flag. The
+coordinate does not record the sequence of individual passes.
+At a record $z$, sum the public signed products of the final local
+words in each coordinate. The client multiplies the recorded
+weights to obtain that coordinate of $c_i$. This gives~\eqref{eq:unit}
+since all paths in the same coordinate have the same weight.
+Condition on past histories. If a coalition sees one endpoint of a fresh
+array, that endpoint is uniform on the specified subgroup before the local
+restoration, independently of even the full histories. Its local restoration
+uses only its own past. If the coalition sees both, the translation is known
+to it. This is also true for a fresh independent pad on a single pair of
+entries. Induction from the initial block sharings proves perfect privacy
+against any $k-1$ servers. All randomness is chosen before any answer.
+Splitting, substitution and the exit identities preserve equality on every
+tape. Terms carrying $a$ factors of $p$ vanish as full ring elements,
+including paths with additional factors. This proves the asserted coefficient
+identity once the preliminary pass schedule is specified.
+
+\section{Uniform construction of the dictionaries}
+
+A stage is a first visit or a subsequent insertion of a deferred
+list. Reserve at most $2(k-1)$ stages with original visit indices
+kept even when an insertion is skipped. For each stage and possible
+ordered pair make up to $a$ collections of masks. The first one
+handles the initial input and the others handle successive restarts.
+A preliminary pass using independent pads in Section~7 has its own
+collection. There are only constantly many such passes.
+
+First bound the active and deferred lengths, cumulative occurrences
+and exponents of retained incoming factors. The early estimates of
+Section~6 or~7 and the recurrence in Section~3 give a polynomial
+common cap $L$ independent of the dictionary sizes. Add $t+1$ to
+the running total of lengths and cumulative occurrences and
+multiply it by a large fixed constant at every pass or exit.
+A late pass needs only a constant multiple of $d+s$ new positions.
+Its next retained exponent counts explicit $W$ choices and is
+bounded by the number of occurrences. A restart uses one bit
+choice per discharged local factor. The bound covers $O(\log n)$
+passes over all stages. The larger exponent $f+Qf'$ is internal
+to a single step and never enters this recurrence.
+
+Next construct dictionaries in stage and restart order. From
+input ranges $m,u$ and $L$ compute $M,Q$. The numbers of rows,
+coefficients and slots are polynomial in $m,u,L$. Include names
+for individual entries, for correction functions with allowed
+indices and for the bits used in a new sequence. A deferred
+polynomial at an Alice exit contributes a signed coefficient of
+$R_{r,k}$ or a product of a coefficient of $U$ and one of $P_r$.
+At a Bob exit it contributes a signed coefficient of $R^C_{r,k}$
+or $P^C_r$ and an $X$ degree. Include the individual names, never
+an entry for an arbitrary product. Unions over predecessor
+collections suffice. This increases a polynomial degree only a
+constant number of times. The query includes the sampled and
+translated arrays. Holders can compute the remaining local tables.
+All polynomial operations, linear systems and coefficient lists
+in query construction cost polynomial time in $n$. Public expansion
+tables used to sum answers are separate from query generation.
+
+The marked terms need not pass through any new private test. The client can
+prepare every restart even if no execution uses it. For a fixed branch the
+remaining precision need not be divided out of a path sum. One only divides
+a local difference in the absorption or fusion formula, a
+local power difference in Section~6.1, or a public scalar in a
+small table, always after proving divisibility. In particular, the two
+sides never divide a secret sharing by $p$. Taking a quotient of one component
+of an additive sharing without this property would be invalid.
+
+
+\section{Ordered evaluation of a unit answer}
+
+Take $b=\lfloor\log n\rfloor$, $t=\lceil n/b\rceil$, $B=\lceil\log n\rceil$.
+Visit the servers in order. During the first visits use only the early passes in this section. An incoming word still consists of original Boolean factors.
+Finish a visit on a Bob exit or defer the residual incoming list once its
+length is at most $t/B$. Discharge $H$ on the old side when deferring a list.
+After all visits, insert each deferred list using Section~3. The current owner
+is never a server with an unprocessed deferred list. This order prevents
+polynomially long late words from entering any early pass.
+
+\subsection{A local approximation over the ring}
+
+A packet consists of $d'$ old digits. An approximant of accuracy $k'$ on $m'$
+incoming bits has a Bob formula $F(u,v)$ in the bits and $v_{ji}=b_{ji}+u_j
+g_i$, where $b_{ji}$ is the mask $B$ on the two names. Write $G$ for the
+packet product and $U_J=\prod_{j\in J}u_j$. We require a public expansion of
+
+\[
+ R(k')=G U_{[m']}-F(u,b+ug^\top)
+\]
+
+in which every term either omits at least $k'$ distinct incoming positions or
+contains an explicit factor $p$. In either case the remaining incoming factors
+are a subsequence of the original bits. Use fresh formal variables for
+occurrences and identify repeated names after proving the identity. Take
+$F(0)=0$ when the accuracy parameter is zero. Pad a shorter approximant and
+its residual on the right by the required incoming product.
+
+There are two cases. Put $\ell=\lceil\log(2d)\rceil$ for the length $d$ of the
+whole old word and use $m'=C(k'+\ell)$, $C=80p$. Both cases have $O_p(d'+k')$
+output factors apart from incoming padding. The first is needed only with $d'$
+and $k'$ bounded by a fixed power of $\log n$.
+
+\pa{Small packets with $1\le k'\le d'$} Use the prime-field product formula of
+Li~\cite[Section~7, Polarization and Homogenization]{Li} with accuracy $k'$ on
+$40(p-1)(k'+\lceil\log(2d')\rceil)$ bits. The displayed lemma is phrased for
+Boolean $g$. Its proof works for $g\in\mathbb F_p^{d'}$ because the preceding
+digit-sum lemma explicitly treats every such center. The substitution
+$V_i=\zeta g_i+\rho_i$ uses only membership in the base field. The incoming
+positions are still Boolean. In particular the $v$-degree is at most
+$d'+8(p-1)k'$, independent of $\ell$.
+
+To see the point about the center explicitly, write $\sigma_p$
+for base-$p$ digit sum. Li's row polynomial has constant term
+$\prod_i g_i$ after translation by each such $g$, and every remaining
+multi-index $\nu$ has $\sigma_p(|\nu|)\ge k'$. Homogenizing with
+$Q'=p^{m_\star}-1$ with $m_\star=O(k'+\log(2d'))$ as in that proof leaves powers $\zeta^{Q'-|\nu|}$
+of digit sum $(p-1)m_\star-\sigma_p(|\nu|)$. Frobenius makes each
+digit position a linear form plus a constant on the input bits.
+The same degree loss follows at every digit center. This is the
+only extension of Li's prime-field formula we use.
+
+   Following the divisibility argument of~\cite[Section~8]{Li}, lift the
+expanded base-field polynomial coefficientwise to $R$ and substitute
+$v=b+ug^\top$ over $R$ in the residual. Take the multilinear representative in
+$u$. A coefficient indexed by a subset missing fewer than $k'$ positions is
+zero as a function of all $g,b$ modulo $p$, by the lemma and Boolean
+inversion. To expose that divisibility before summing paths, reduce each
+positive power of an old symbol $x$ (a digit or a raw mask) to $x^{r}$ with
+$1\le r\le p-1$ and $r\equiv e\bmod(p-1)$. Use the exact equation
+$x^e=x^r+p\,((x^e-x^r)/p)$. A term using the quotient has an explicit mark and
+names only one local function of the old symbol. In the remaining part,
+collect like monomials. The reduced polynomial on the grid over $\mathbb F_p$
+is identically zero, so each remaining coefficient is divisible by $p$. Mark
+it and divide its public scalar. Terms already missing enough positions need
+no reduction. This is a table computation on formal variables in
+$2^{\mathrm{polylog}(n)}$ time and space, independently of the client.
+
+   For a correction containing a marked quotient or a marked scalar, one may
+restart immediately at the end of the pass without absorbing any newly created
+masks in that pass. They are Alice's local entries. The previous deferred
+product is still discharged. Otherwise ordinary masks go through Section~2. In
+every case the old length charge is $O_p(d'+k')$.
+
+\pa{Large accuracies $k'>d'$} For a single digit and accuracy $j$, use $2j-1$
+bundles of $p-1$ positions. On the basis $1,x,\ldots,x^{p-1}$ of functions on
+the digit grid, one bundle evaluates $x^b$ as the product of $v$ on its first
+$b$ positions and of $u$ on the others. This is $U_{\rm
+bundle}\,\mathrm{ev}_{g}$ plus a functional killing constants whose expanded
+terms omit at least one position. Apply the tensor product of the bundle maps
+to the scalar strict-majority function. If between one and $j-1$ of the
+residual maps are used, a strict majority is fixed to $g$ and the term
+vanishes. Thus the exact residual misses at least $j$ positions. There are
+$p^{O(j)}$ terms. All choices can be processed with $O_p(j)$ bits and the
+positions read once in order.
+
+   Combine the $d'$ singleton formulas by the ordered composition below,
+assigning $(p-1)(2e+1)$ positions to a singleton difference of orders $e+1,e$.
+The total fits $(p-1)(d'+2k'-2)$. The number of lists of nonnegative budgets
+with sum below $k'$ is at most $2^{d'+k'}$. Each formula can be expanded with
+$O_p(d'+k')$ bits of state. One current old digit is enough while processing
+its bundles.
+
+The majority table for $2j-1$ bundles is public and indexed by
+an exponent vector. One can sum the Lagrange coefficients over
+all assignments yielding the desired majority value using
+$O_p(j)$ bits. To expand the residual, on a bundle use either
+$U_{\rm bundle}\mathrm{ev}_g$ or the sum of all substituted terms
+that choose at least one pad. Retain sets of at least $j$ such
+residual bundles and negate for the true value minus the formula.
+The exponent vector and choices determine each emitted factor in
+order. This computation can take $p^{O(j)}$ server time. It requires
+no table of that size at the client.
+
+\subsection{Ordered composition and the number of passes}
+
+Take $s>t/B$, $h=\lfloor s/(8C)\rfloor$ and $r=\min(d,\lfloor h/\ell\rfloor)$.
+Handle an empty old list directly. Divide the old list in order into $r$
+nearly equal packets. For accuracy $h$ on a sequence of packets let the Bob
+formula be the sum for $0\le e<h$ of the first difference $F_1(e+1)-F_1(e)$
+times the suffix Bob formula at accuracy $h-e$. The first packet has length
+$C(e+1+\ell)$ and the suffix starts immediately after it. The empty suffix
+uses the product of all spare positions. The length is at most
+$C(h+r(1+\ell))\le s$ for large $n$.
+
+For the residual use $R_1(h)$ times the remaining true old product with its
+right padding, plus the sum over $e$ of
+
+\[
+    (R_1(e)-R_1(e+1))\,R_{\rm suffix}(h-e).
+\]
+
+The empty sequence has zero residual. At order zero the approximant is zero
+and the residual is the true padded product. For $e=0$ this uses the same
+interval as the order-one term. Indeed, the same first difference equals
+$R_1(e)-R_1(e+1)$ after common padding. Replacing the suffix by its true
+product gives a telescoping sum. This proves the formula, including its signs.
+Every unmarked summand misses at least $h$ distinct positions, because the two
+intervals are disjoint. In a marked summand the incoming length never
+increases. An unmarked move thus shrinks by a factor at most
+$\theta=1-1/(16C)$, and there are at most $a-1$ nonshrinking moves. A
+successful Bob formula finishes this visit. The whole argument works unchanged
+on a selected subsequence, multiplying each summand by untouched factors and
+merging any remaining subsequences in the original order.
+
+There are $O_{p,a,k}(\log\log n)$ early passes across all visits, including
+any fixed number of extra passes used for the scan. The sum of the input
+lengths $s$ over these passes is $O(t)$ by geometric decrease between marks.
+One pass multiplies the bound on the old length, reserved factors and $t$ by a
+fixed constant, because the packet costs sum to $O_p(d+s)$ and the absorption
+and exit costs are linear in that count. Consequently $d\le t(\log n)^{O(1)}$.
+This bound follows before setting the array sizes. It implies $r\ge1$ and
+packet length $d'\le 1+O(d\ell/s)=\mathrm{polylog}(n)$ when $r<d$. When $r=d$
+the packet length is one. This justifies all the small tables. Constants can
+be fixed using this recurrence and the finite fallback. Tables of
+$2^{\mathrm{polylog}(n)}$ entries are server work only.
+
+\subsection{Summing paths}
+
+As in \cite[Appendix~B]{Binary}, use a weighted computation on names. At an
+early pass keep the surviving incoming subset as bits relative to its parent
+list. Store the chosen ordered budgets in unary, or just advance one packet at
+a time. The packet boundaries in the old list depend on the predicted length,
+checked when the list ends. At a small packet, buffer its old names, the short
+incoming interval and one table index in $\mathrm{polylog}(n)$ bits. At a
+large-budget packet use the singleton construction. Its lists, digit choices
+and residual positions take $O_p(d'+k')$ bits with $d'<k'\le s$. For the
+previously unmatched suffix in a residual, copy its old slots one by one. Each
+use of the raw incoming list in a pass can be made in increasing order. For a
+terminal product of a suffix or untouched factors use an extra ordered read.
+Bit choices for the original expansions are stored per block. No pass needs a
+table of all old names along its word.
+
+The number and order of surviving incoming positions, the exit type, the
+existence of a mark and whether a restart occurs can be predicted and verified
+as the pass is streamed. Predict all deferred coefficient targets. Send the
+chosen factors of $H$ forward as they are created, using the representation
+dictated by the eventual exit. If the exit is Alice's, a restart, or a
+deferral, use the local expansion of $S$. If it is Bob's use $\widehat S$,
+accumulating the powers of $Z$ and $X$. These factors bypass subsequent
+reductions of the same sequence. Their order relative to other output slots is
+fixed by the delivery order. A new sequence treats them as ordinary names.
+Atomically finish the remaining incoming checks even if a successor has
+received no outputs. Require the end markers and all target and length checks
+on every path. Reject a guessed event that did not occur. A reset schedule can
+be fixed by the first marked pass, without splitting into cases according to
+query values.
+
+Initialize the machines in reverse order, deliver each emission
+immediately, and resume the sender only after the recipient returns.
+Send the first old word in order and close the machines in forward
+order. Each receives a unique end marker even if it expected no names.
+Count every delivery and check excess and shortfall.
+Send coefficients of deferred factors directly to the first
+machine of the next sequence or stage. Keep separate counters for
+the tests $c'=c-\sum\Delta$ in individual passes. Test the total
+$(Z,X)$ degrees only at the terminal target $(c_{\rm end},0)$
+or $(c_{\rm end}-l,j)$ of the sequence, where $(j,l)$ is the
+Bob exit index. A restart always uses the first target, including
+all previous pending factors, then starts with $H=1,c=0$. The
+new digit choices can be made on delivery. These rules impose
+one order on products of local factors. Each accepting path has
+one encoding of its verified predictions. Conversely every formal
+summand with its chosen monomial occurrences has one such path.
+A failure invalidates all downstream work even if some outputs
+have already been delivered.
+
+At late passes the incoming lists have length at most $t/B$. Use one exponent,
+degree and flag tuple of $O(\log n)$ bits per pair. The geometric shrink
+implies a total $O((t/B)\log n)$ bits, including the lists of names. Count the
+terms of a stopped walk in old-slot order. The extra options
+$D_A\mathrm{ev}_0$ and $D_A(\mathrm{ev}_g-\mathrm{ev}_0)$ require only the
+selected occurrences and a flag for an empty monomial. The coefficient test of
+Section~2 uses one extra signed counter per pass. Each pass has only
+polynomially many output positions per path. For the $O(\log n)$ suspended
+passes retain a pending emission and return address at each level. These use
+$\mathrm{polylog}(n)$ bits. The old length and the length and degree of every
+counter have public bounds. Counters for the clock and any public table index
+also fit $O(t)$.
+
+Thus a state needs $O(t)$ bits. Each transition, its enumeration, and each
+path have time at most $2^{O(t)}$ including public coefficient calculations
+and their lists. At transitions with a large table the path selects one entry
+and advances. A path never loops through an exponential family of products of
+tables. Input slot names are consumed once per pass, and all selected lists
+and scalar checks have finite bounds. Sum weights in $R$ at equal state and
+time, retaining multiplicities, then sum over the polynomial list of
+coordinates. This gives $2^{O(t)}$ work and space for the entire unit answer.
+Only the last owner's values are evaluated. Earlier machines pass names,
+public scalars and indices, not private values.
+
+Expand the public transition computation into a bounded clocked
+machine with a single read or delivery per elementary step. Reject
+predictions exceeding the public length bounds before allocating
+them. Sum the states separately at each time, with a terminal
+state that holds its weight until the clock expires. This proves
+the unit-answer part of Theorem~\ref{th:pir}.
+
+
+\section{A second query with polynomial preprocessing}
+
+For preprocessing write each unit answer as a sum of at most
+$N^\gamma$ products, for arbitrarily small fixed $\gamma>0$.
+A product has $O(n)$ factors on bounded sets of original blocks.
+One can tabulate every tuple of such factors. Bounding the number
+of summands requires separating the indices of incoming factors
+from those of a potentially much larger old dictionary.
+
+This proof uses the mask and late reduction in Sections~2--3. It does not need
+the small-packet lemma or early state bound in Section~6. It follows the
+factorization in \cite[Section~5]{Binary} with the changes below. Here the
+parameters $\eta$ and $b_0$ are fixed in that order and $t=\lceil
+n/b_0\rceil$.
+
+\pa{Preparation}
+In the first visits use only independent one-time pads per pair of names.
+While a list has $s>\eta t$ bits, group the old word consecutively into
+packets of $\lceil 8/\eta\rceil$ entries, allowing a shorter last packet. Express each packet product
+as a sum of binary digits of the product times powers of two, choosing one
+digit per term. Each digit is a single local table entry. There are at most
+$s/2$ packets for large $n$. For a digit $g\in\{0,1\}$ take the multilinear
+Boolean majority polynomial with integer coefficients on $2j-1$ variables.
+Substitute the homogeneous version with factors $v=b+ug$ on selected positions
+and $u$ elsewhere. It has accuracy $j$ exactly in $R$. Indeed the expansion
+about $g\mathbf 1$ is constant on Boolean perturbations of weight below $j$
+(use perturbations of $-1$ at the all-ones center). The coefficients of all
+positive degrees below $j$ vanish by inversion with signs. Ordered composition
+with accuracy $\lfloor s/4\rfloor$ fits in $s$ positions since the packet
+count plus twice the accuracy minus two is at most $s$.
+
+A successful expansion leaves at most one local factor per position. For the
+residual, expand the substituted formula and retain only monomials missing the
+required number of positions. Each retained position contributes at most one
+raw pad or old digit to Alice. Repeat on the surviving incoming subsequence.
+Discarding high support here uses exact cancellation, without any division.
+After $O(\log(1/\eta))$ rounds per insertion the remaining incoming list has
+length at most $\eta t$. All preliminary terms together number
+$2^{O_{k,p,a,\eta}(t)}$. The old word has at most $t$ slots. Each name depends
+on at most $K=O_{k,p,a,\eta}(1)$ blocks. The order of packets assigned to the
+incoming positions is nondecreasing. For a pass that ends the visit keep this
+order too. These statements follow directly by counting packet products and
+the disjoint ordered intervals. Fresh pad dictionaries grow polynomially
+because the number of rounds and the packet lengths are fixed.
+
+\pa{Restriction}
+Fix all blocks that supply a deferred name, paying at most $2^{k\eta b_0t}$
+assignments. In windows of $\lceil\log n\rceil$ blocks pack a deferred list
+into products of $\lfloor\lceil\log n\rceil/b_0\rfloor$ bits, allowing a shorter last product in each window.
+Initially the incoming dictionary includes the block labels, the subset in the
+window, the share indices and one of a fixed number $c$ of digit labels per
+selected position. Its size is bounded by
+
+\[
+ \lceil t/\lceil\log n\rceil\rceil\,2^{\lceil\log n\rceil}
+ (c\,2^{b_0})^{\lfloor\lceil\log n\rceil/b_0\rfloor}
+ = n^{O_{p,a}(1)} .
+\]
+
+The initial number of incoming factors per deferred visit is
+$s_0=O(1+(1/b_0+\eta)n/\log n)$, with an absolute implied constant. Now use
+only the late algorithm. Its length caps and the incoming dictionary
+exponents, even after restarts, depend only on $k,p,a$. This follows by
+induction from Section~3. A restart that follows a fusion correction puts its
+Bob entry into an incoming list derived only from the previous Bob dictionary.
+A restart for an absorption error creates extra Alice names but no additional
+Bob names. New old dictionary exponents may depend on $\eta,b_0$.
+
+\pa{Patterns and interpolation}
+For clarity the following accounting specifies what is allowed to depend on
+the old names. Use the public pattern and parent-to-children tables of
+\cite[Sections~5.4--5.5]{Binary}. Include the majority exceptions from
+Section~3, the group subset and the type of each walk. For an ordinary
+success, guess the residual exponent and residual target and require sums of
+the selected steps and degrees to match the initial totals. For a stop also
+guess its position, remaining exponent, the explicit $W$ count and the
+outgoing coefficient degree. Enforce the same prefix tests through the stop,
+with its $X$ degree included. Positive step sizes guarantee no overspending on
+a prefix. The signs of $X_0$, continuing terms and stops are local scalars. A
+paid functional fixes either the zero evaluation, which tests an empty
+monomial, or the ordinary digit evaluation, and a single Bob correction.
+Guesses for these choices require $O(1)$ extra bits per group.
+
+For a copy outside $J$ keep its original incoming factors.
+The incoming list after a stopped walk depends only on the
+guessed prefix count and outgoing degree, never on old names.
+For $D_0$ with no stop position there is no option. For the
+marked part of $D'$ on an empty monomial the two evaluations
+cancel. A positive power from a prefix has the form
+$[T^{b^\prime}]W^r$ with $r$ the number of explicit $W$ choices.
+
+At a pass specify whether to use an error from Section~2 and list its
+occurrence positions. There are at most $a-1$ paid positions on a contributing
+branch. Record whether the sequence restarts. All other occurrences enter the
+same additive shift test of Section~2, with zero shift for copies. A paid
+occurrence selects its degree and correction entry locally, contributing that
+degree to the sum. At every exit or restart impose the degree checks for $H$
+or $\widehat H$. When a slot is an ordinary copy, an exponent-zero padding
+slot or part of a product of variable arity, use fixed positions with ones
+where necessary. The padding slots are real inputs on later passes. A real one
+is an entry of the initial dictionary. A new digit chosen after a restart is a
+unary function of a single local name. The bit index can be selected locally
+with the appropriate scalar. Empty structural options contribute zero. One may
+allocate a bounded number of children per occurrence for the active slots and
+for reserved factors. For a position with no selected occurrences the product
+is one. No option takes two different old occurrences as arguments. In
+particular $E_h$ uses a single slot name and fixed row and degree indices,
+even though its evaluation uses an entire local dictionary.
+
+Every additive check has a target independent of the record bits still free.
+Convert the signed shifts to nonnegative exponents by adding a fixed offset
+per occurrence. Mark choices by monomials, take the coefficient of the target
+and implement it by tensor products of univariate interpolation grids. Bounds
+on degrees cover all choices including those failing another check. The number
+of variables per group is constant, each of degree at most $n^{O_{k,p,a}(1)}$.
+The checks with larger degrees involving $m,M$ occur a constant number of
+times per pass, never per group. Thus the logarithm of the total pattern and
+grid count is at most
+
+\[
+ O_{k,p,a}(s_0\log n)+O_{k,p,a,\eta,b_0}(\log^2 n).
+\]
+
+Here we used the geometric sum of the incoming lengths, the sparse majority
+normalization, and $O(\log n)$ passes. The public tables costing $p^{O(s_0)}$
+fit this estimate.
+
+For the interpolation ring take $S=R[x]/(f)$, lifting a monic irreducible over
+$\mathbb F_p$ of degree $O_{k,p,a,\eta,b_0}(\log n)$ large enough for the
+largest grid. Distinct residue-field representatives have unit differences.
+Indeed a lift of an inverse modulo $p$ can be corrected by a finite geometric
+series since $p^a=0$. The usual Lagrange polynomials therefore give exact
+interpolation. A deterministic search for the defining polynomial by
+enumeration and trial division costs $\mathrm{poly}(n)$ for fixed parameters.
+
+For totals with required values $w_j$ mark an option contributing
+$d_j$ by $\prod_j X_j^{d_j}$. For grid sets $E_j$ larger than
+the degree bounds the test on the sum $F$ of marked products is
+\[
+ [X^w]F=\sum_{\xi\in\prod_j E_j} F(\xi)
+ \prod_j [X_j^{w_j}]\prod_{\substack{e\in E_j\\e\ne \xi_j}}
+                \frac{X_j-e}{\xi_j-e}.
+\]
+At a grid point the tests become local multiplicative weights,
+with one additional scalar for the grid.
+
+At a grid point sum all options for a single occurrence, multiplying the child
+tables within an option. Multiply those sums across the occurrences of the
+parent. Tabulate backwards for all polynomially many possible names, with
+reserved children bypassing the intervening passes. The only numerical leaves
+are the final owner's entries. The induction in \cite[Section~5.5]{Binary} now
+gives a scalar times at most $t$ root functions, one per old name after the
+preliminary stage. All of these functions can be evaluated in
+$\mathrm{poly}(n)$ time per input. This remains true on a paid branch, where
+the table for the previous sequence ends at the individual names used in the
+new sequence.
+More explicitly, for slot name $\lambda$ at node $x$ tabulate
+\[
+ f_x(\lambda)=\prod_{\text{occurrences }i\text{ of }x}
+   \sum_{\theta\in\Theta_i(\lambda)} w_{i,\theta}
+         \prod_{y\text{ child of }i}
+        f_y(\lambda_y(\lambda,\theta)).
+\]
+An empty product is one. Use a final leaf's numerical value as
+its table. The set $\Theta_i(\lambda)$ lists the local choices
+for occurrence $i$ with signs and marks. The children include the
+reserved factors of $S$ or $\widehat S$. Each child has a unique
+parent occurrence even when names repeat. The product of sums
+expands into exactly the marked products with multiplicity. Apply
+this argument in reverse creation order, absorbing trees independent
+of the remaining record bits into the scalar. Thus only preliminary
+roots can still depend on the free blocks.
+
+\pa{Reduction to bounded tables}
+Project onto the constant basis coefficient of $S$ to recover a value in $R$.
+A product of $r$ extension elements of degree $D$ can be interpolated using
+$1+r(D-1)$ points in a fresh extension with sufficiently many distinct
+residues. Use the degree-below-$D$ representative for each factor and apply
+the desired linear functional, after reduction modulo the original defining
+polynomial, to each power of the indeterminate. This is an identity over $R$
+obtained by interpolation over the new extension followed by a projection
+fixing $R$. It needs no embedding between extensions.
+
+Pad the number of roots to a power of two $r\in[t,2t]$. First use this change
+of extension to reach degree $C'\log(2r)$ for an absolute large constant $C'$.
+For fixed parameters $1+r\,O_{k,p,a,\eta,b_0}(\log n)$ fits that grid for
+large $n$. At a node of height $j$ with two product halves $x,y$, expand the
+functional as $\psi(xy)=\sum_l\chi_l(x)\psi(e_l y)$ in a free-module basis.
+Change the extensions of the two halves to degree $C'j$ by interpolation. The
+number of choices at this node has logarithm $O_{p,a}(j+1)$. Summing over the
+tree costs $O_{p,a}(t)$ bits. Apply the leaf functionals directly. This is the
+ring version of \cite[Section~5.6]{Binary}. It gives products of
+bounded-alphabet truth tables on the original supports, including overlapping
+ones.
+
+For every label and possible tuple of these tables store the linear form on
+the database obtained by multiplying the table values at each allowed index
+and summing the weighted records on the restriction. The table arguments take
+$O(t\,2^{b_0 K}\log |R|)$ bits, hence $O(n)$ at fixed parameters. The layout,
+basis choices, label loops and support sets are public. Preprocessing and
+storage are polynomial in $N$. Enumerate the labels at query time, compute
+their truth tables and read one stored value each. This includes the address
+cost. Contributions go to their fixed coordinates by addition. The logarithm
+of online work is at most
+
+\[
+ k\eta b_0t+O_{k,p,a,\eta}(t)+
+ O_{k,p,a}(s_0\log n)+O_{k,p,a,\eta,b_0}(\log^2 n).
+\]
+
+Choose $\eta$ small and then $b_0$ large, before fixing the query. The
+coefficient of $n$ can be made smaller than any prescribed $\epsilon>0$. The
+same argument applied at a unit input includes no database setup. It gives an
+arbitrarily small fixed exponent for this family.
+
+
+\section{A scan over a fixed ring}
+
+The circuit of~\cite[Section~7]{Binary} uses the weight
+restrictions of Lee~\cite{Lee}. We use Sch\"onhage's signed
+identity at $x=1$ in the form of~\cite[equation~(2) and
+Lemma~5.1]{Lee}. We justify the extension to $R$.
+The equality of tensor coefficients over the integers is needed
+both for the forward scan and for its transpose. With $A$ of
+size $2\times3$, $B$ of size $3\times2$, and $C$ of size
+$2\times2$, all indexed from zero, take the five terms
+
+\[
+\begin{aligned}
+ &(a_{00}+a_{01})(b_{10}+b_{00})c_{00}\\
++{}&(a_{00}+a_{02})b_{20}(c_{00}-c_{10})\\
++{}&(a_{00}+a_{11})(b_{10}-b_{01})c_{01}\\
++{}&(a_{00}+a_{12})(b_{20}+b_{01})(c_{01}+c_{10})\\
+-{}&a_{00}(b_{10}+b_{20})(c_{00}+c_{01}).
+\end{aligned}
+\]
+
+The expansion consists of the six trace terms
+$\sum_{i,j,l}a_{ij}b_{jl}c_{li}$ on the support
+$a_{00},a_{01},a_{02},a_{11},a_{12}$,
+$b_{00},b_{01},b_{10},b_{20}$ and $c_{00},c_{01},c_{10}$, and
+
+\[
+ a_{01}b_{00}c_{00}-a_{11}b_{01}c_{01}
+ +a_{12}b_{01}(c_{01}+c_{10})+(a_{12}-a_{02})b_{20}c_{10}.
+\]
+
+The first four extras strictly increase the nonzero indicator of the $A$
+column relative to the $B$ row. None decreases it. After equating those
+weights the final two extras strictly increase the $C$ row relative to the $B$
+column. Equal weights eliminate them as well. This proves the two restrictions
+over $R$. The embeddings in~\cite[Section~7]{Binary} use permutations,
+copies and zero padding. The two restricted maps are bijections
+on their selected supports. The third input can be copied to
+several positions. Transposition sums these copies and preserves
+the asymptotic wire count. The signs
+do not change any support, layer count, generation cost or transpose count.
+For constant $R$, pack each digit plane of $\Theta(n)$ instances in a word. A
+fixed addition, subtraction or multiplication table has a constant Boolean
+circuit, so all lanes can execute that operation in $O_R(1)$ word operations.
+Use the same bit-plane layout to store consecutive records. If the input uses
+consecutive fixed-width cells one can instead keep a constant number of
+fixed-offset bits per cell, applying masks and shifts within each cell. All
+materialized linear transforms are over $R$.
+
+\subsection{Separating two intervals of reads}
+
+We apply the ordered cut of~\cite[Appendix~F]{Binary} to the
+machines of Section~6. A cut concerns when the algorithm reads
+the record index. A later use of a stored name needs no read.
+
+On a tile of $f=C_1 t$ free low bits, leave the $O(\log n)$ lowest address
+bits for the word lanes. For every initial visit perform at most $J$ extra
+early passes on the whole blocks in this free suffix outside the lane bits.
+Stop these passes at length $t/B$. On a continuation merge positions in their
+original order. Rejoin the unselected factors on a Bob exit. Then perform the
+ordinary Section~6 schedule. This adds constantly many passes per visit.
+Predict the surviving selected positions and their values, check the positions
+against the actual survivors, and test the values by single-bit equality
+factors. At most $a-1$ failures of contraction can occur. For $J\ge a$ the
+external guesses cost at most
+
+\[
+ 2^{k\theta^{J-a+1}f+O_{k,p,a,J}(t)}.
+\]
+
+After the guessed positions all further reads of them use the guesses. A visit
+ending before the cutoff uses no survivor guesses. Passes with a large
+singleton budget read the bundles in order. Other packets have only
+$\mathrm{polylog}(n)$ names and can be buffered. Masks and quotient names are
+transfers of indices. Even a table of local corrections is addressed by those
+indices, with no new record reads. Empty packets, untouched factors at an
+early exit, the initial list, and the final direct reads need at most a
+constant number of additional ordered sequences per visit. There are
+$r=O_k(J+1)$ nondecreasing sequences over the selected region. An incoming
+position read earlier on one pass can occur again on a later pass, which has
+its own sequence. Emitted slots do not add a read sequence.
+
+Use $h=4r^2+4$ intervals of whole blocks, each with $\ell'=f/h-O_{k,J}(\log
+n)$ bits. For a path record the changes of the current interval at each
+sequence, including the sequence identity. The trace length is at most $rh$. A
+pair of sequences sees at most $2h-1$ pairs of positive current labels. Thus
+some unordered pair of intervals is never concurrently present. Select the
+first such pair from the trace. Checkpoint the entire state just after
+changing a label and before reading the symbol. Include pending deliveries,
+predictions, end tests and clock. Sum all paths from each checkpoint to the
+specified next change, with matching states. The last segment must accept. A
+segment reads at most one of the two chosen intervals. Multiplying the segment
+sums over $R$ is valid by concatenation, and each accepting path has one trace
+and one set of matching states. These statements are unchanged when parallel
+transitions have opposite signs. They use no nonzero-value test on a private
+entry. Include the external equality factors on their respective sides.
+
+For fixed outside bits the resulting terms are $U(i)V(j)$, with their output
+coordinates recorded. Adding the checkpoint costs changes only the
+$O_{k,p,a,J}(t)$ term in the external exponent. Each factor costs
+$2^{O_{k,p,a,J}(t)}$ to compute. These constants need not depend on $C_1$
+since the original public length bounds cover the whole address. Choose $J$
+first with $k\theta^{J-a+1}<1/(500h)$, possible as $h$ is quadratic in $J$.
+Next choose $C_1$ large enough to bound both the term count and factor costs
+by $2^{\ell'/100}$, with slack for the polynomial reply list.
+
+Take the narrow circuit of~\cite[Section~7]{Binary} with
+$d=\lfloor\ell'/4\rfloor$, $m'=\lceil5d/6\rceil$, $I=2^{m'}$,
+$J'=2^{m'+\lfloor\log\binom{d}{m'}\rfloor-4}$ and
+$K=2^{\lfloor(d-m')/2\rfloor}$. Its width allows an additional $2^{\ell'/200}$
+independent requests in separate columns. The dense side uses $O(dIJ')$ wires
+and the two thin transforms use $O(IJ')$ each, by the same support counts as
+\cite[Sections~7.1--7.3]{Binary}. Matrix indices occupy substrings of the two
+intervals. For $P=2^f/(IJ')$ remaining assignments, outside work is bounded by
+\[
+P(I+J')K2^{\ell'/100} n^{O(1)}+2^{6d}n^{O(1)}=o(2^f/n).
+\]
+There are constantly many pairs. The low bits are all instance bits and
+therefore already packed. Work per tile is $O((P/n)dIJ')=O(2^f/\log n)$ words.
+Store a tile, the tables and circuits in $2^{O(t)}$ bits. Precomputing the
+dense transform instead takes $O(N)$ bits and leaves $O(N/n)$ online word
+operations. A single read suffices in either layout.
+
+For the larger-batch option take $f'=\lceil\delta n\rceil$ with
+$0<\delta<\min(1,\tau/2)$. Track an additional fixed $J_\star$ ordinary early
+passes per visit on all blocks, then guess the full remaining list, including
+any list already deferred. Its exponent cost is at most
+$k\theta^{J_\star-a+1}n+O_{k,p,a,J,J_\star}(t)$. Enlarge $J_\star$ until this fits the new
+interval budget, as above. With $\ell'=\Theta(n)$ a positive power of $N$
+requests now fits, and the same count gives $O(N)$ raw or $O(N/n)$ encoded
+words. These are evaluations of the same queries. Independent client coins
+give product privacy even on repeated indices.
+
+\subsection{Scanning the second query}
+
+For the family of Section~7 use the cut of \cite[Section~6]{Binary} before the
+table lookup. Its hypotheses are the nondecreasing packet order within each
+pass and bounded support of each preliminary slot. Choosing a bit of a packet
+product changes neither. A pass or original list contributes one source, so
+there are $O_k(1+\log(1/\eta))$ sources. Partition the free bits into
+$h=O_k(1+\log^2(1/\eta))$ intervals as in~\cite[Section~6]{Binary}, marking blocks crossing a
+boundary and the bounded number of packets crossing a source boundary. This
+fixes only constantly many bits for the chosen parameters. No surviving slot
+then reads both members of an absent interval pair. The later unary tables
+cannot enlarge its support. Keeping the restriction indicators as one-bit
+factors gives the required separated products. The logarithm of the label
+count divided by $n$ is bounded in the limit by
+$C_{k,p,a}\eta+C_{k,p,a,\eta}/b_0$. Because $\eta h\to0$, choose $\eta$ then
+$b_0$ to fit the preceding narrow circuit and the online target at the same
+time. Use the signed version above. This gives the two larger-batch bounds of
+Section~1.
+
+This completes Theorem~\ref{th:pir}. The cost statements use
+constant-size ring cells. For a general fixed group use a fixed
+product of cyclic components. For a cyclic component of order $p^e$ with
+$e\le a$, perform all integer linear transforms directly modulo
+$p^e$, including the dense transform before storage. Equivalently
+one may lift representatives temporarily if one reduces every
+stored value and every output to the component precision. Reduction
+$R\to\mathbb Z/p^e\mathbb Z$ commutes with addition and scalar
+multiplication. A choice of representatives need not be additive.
+The stored encoding is thus a homomorphism on the actual database
+group, independently of the temporary lifts.
+
+\section{Additive point functions and private tables}
+\begin{proof}[Proof of Theorem~\ref{th:dpf}]
+Let $\mathcal A$ be a fixed family of allowed corruptions, closed under
+subsets, in which no two allowed sets cover the parties. Use one virtual PIR
+server per maximal set $S$, placing its query at all parties outside $S$.
+Share each coordinate of $c_S\beta$ independently and uniformly by addition
+among those same holders. Here $\beta$ is an arbitrary group payload, and ring
+scalars act on the primary component. Each party returns the sum of its inner
+products with the virtual unit answers. For any maximal coalition $T$ the
+query for $T$ is absent and every weight sharing has at least one unobserved
+summand. Even conditional on the queries, the seen pieces carry no information
+about the weights. Together with PIR privacy this hides the address and the
+value perfectly, including zero. The sole-maximal-set case can use a trusted
+holder outside it. This is the replicated holder argument of
+\cite[Section~6]{Z}.
+
+The keys and expected generation cost are polynomial in $n$. Use Section~6 for
+$2^{O(n/\log n)}$ single-point time. For the full table multiply each column's
+left vector by its holder weight, supply the two thin inputs and take the
+transpose of the dense map. The same input-independent wire count and lane
+order apply. Accumulate the constant number of contributions into each tile
+before writing in order. Thus the same keys give $O(N/\log n)$ packed word
+operations and $2^{O(n/\log n)}$ scratch. The identical calculation works for
+the sum of up to $2^{c n/\log n}$ independently shared weighted points in one
+scan, with the request count multiplying the key length. If a single party is
+trusted, it writes the vector directly in packed order. For a subpolynomial
+batch it can initialize and update a packed tile using a list of the points.
+\end{proof}
+
+Suppose the sum of the logarithms of all block domain sizes
+is $O(n)$, as for a partition of the address. In place of a block unit vector one can share any fixed-ring table on that
+block and multiply across blocks. Group consecutive small tables until the
+logarithm of their joint size reaches $\lfloor\log n\rfloor$. For tables of at
+most polynomial size in $n$ this keeps the grouped entries polynomial and the
+number of groups $O(n/\log n)$. This gives private conjunctions and products
+of unary tests. For nonuniform block widths the point and elementary
+full-enumeration bounds follow immediately. The aligned packed scan above was
+proved for the regular layout.
+
+\section{Conclusion and Open Questions}
+Fixed finite abelian groups admit exact linear retrieval with
+polylogarithmic communication and additive point functions with
+polylogarithmic keys under the two-set condition. Separating
+a local correction from an ordinary mask step lets us retain
+bounded server work at prime powers.
+
+Can the polynomial degree be made independent of the group
+exponent? Can a single query support both subpolynomial point
+evaluation and an arbitrarily small polynomial online exponent
+with polynomial storage? The scan bounds also leave open how
+small one can make the polynomial communication degrees.
+
+\begingroup
+\small
+\begin{thebibliography}{99}
+\raggedright
+\bibitem{Binary} Guy Zyskind.
+\emph{Polylogarithmic Multi-Server PIR with and without Preprocessing}.
+\href{https://github.com/guyz/papers/blob/ad63fc9c7d5016e9f689a59d12cb8a586ac93de3/2027/polylog-pir/main.pdf}{January 1, 2027, initial version}.
+\bibitem{Wang} Runsen Wang.
+\emph{Two-Server Arithmetic PIR with Quasi-Polylogarithmic Communication}.
+\href{https://hexagonmath.org/abs/2612.01306v1}{Hexagon 2612.01306v1}, 2026.
+\bibitem{Int} Guy Zyskind.
+\emph{Perfectly Smooth Three-Query Decoding over the Integers}.
+\href{https://hexagonmath.org/abs/2612.11611v1}{Hexagon 2612.11611v1}, 2026.
+\bibitem{B} Kevin Bogner.
+\emph{Two-server private information retrieval with polylogarithmic communication}.
+\href{https://hexagonmath.org/pdf/2612.13370v1}{Hexagon 2612.13370v1}, 2026.
+\bibitem{Z} Guy Zyskind.
+\emph{Quasi-Polylogarithmic Multi-Server PIR at the Cost of Two}.
+\href{https://hexagonmath.org/pdf/2612.02062v1}{Hexagon 2612.02062v1}, 2026.
+\bibitem{D} Guy Zyskind.
+\emph{Doubly-Efficient Multi-Server PIR with $2^{O((\log\log n)^2)}$ Communication}.
+\href{https://hexagonmath.org/pdf/2612.02388v2}{Hexagon 2612.02388v2}, 2026.
+\bibitem{Lee} Keewoo Lee.
+\href{https://arxiv.org/abs/2612.07975v2}{Optimal bilinear complexity for thin rectangular matrix multiplication}.
+arXiv:2612.07975v2, 2026.
+\bibitem{Li} Junru Li.
+\emph{Information-Theoretic Distributed Point Functions over Finite Abelian
+Groups and Fast Unit Answers for Private Information Retrieval}.
+\href{https://hexagonmath.org/pdf/2612.03534v1}{Hexagon 2612.03534v1}, 2026.
+\end{thebibliography}
+\endgroup
+
+\appendix
+\section{An explicit two-server batch exponent}
+\begin{theorem}
+For fixed $G$ and $0<\tau\le1$ a two-server protocol with the
+privacy, correctness and client bounds of Theorem~\ref{th:pir}
+answers up to $N^{\min(\tau/12,1/18)}$ requests with $O(N^\tau)$
+temporary bits per server. It uses $O(N)$ word operations on
+random-access raw data or $O(N/n)$ on a sequential linear encoding
+of $O(N)$ bits. The raw scan can be sequential for $N^{\tau/18}$
+requests.
+\end{theorem}
+\begin{proof}
+
+The three-block identity in \cite[Theorem~F.3]{Binary} counts an all-equal
+owner assignment three times. Over the integers the exact formula, with $l$
+the index outside $\{i,j\}$ and $\delta_i=X_{i,1}+X_{i,2}$, is
+\[
+ \prod_{i=1}^3(X_{i,1}+X_{i,2})=
+ \sum_{i<j}\sum_{h=1}^2 X_{i,h}X_{j,h}\delta_l
+ -2\sum_{h=1}^2 X_{1,h}X_{2,h}X_{3,h},
+\]
+
+The additional two products correct exactly the assignments with three equal
+owners. Their coefficient is zero in characteristic two. To preserve the order
+needed by the scan, use a partial expansion for each $X_{i,h}$.
+
+\pa{Postpone late passes}
+Split the padded address cyclically into three equal parts as in
+\cite[Theorem~F.3]{Binary}. On each part use independent block sharings and
+the first visits of Section~6, stopping before the late algorithm. The partial
+sum $X_{i,h}$ consists of the terms whose current owner is $h$. A term
+includes a scalar, a client weight if applicable, an ordered word of length
+$t(\log n)^{O(1)}$ at $h$ and at most $t/B$ original factors at the other
+server. The label $h$ records only the current owner. It makes no assertion
+that the entire partial sum is computable there. The equality
+$\delta_i=X_{i,1}+X_{i,2}$ is exact since both partial lists are retained.
+There are only polynomially many client indices. These partial expansions use
+no scan-specific extra passes.
+
+For a pair product in the displayed identity concatenate its two old words at
+$h$. For the remaining part use an independent raw expansion, appending the
+factors at $h$ and keeping the other factors of that part as the new incoming
+list. Apply Section~6 to this list. All the small postponed lists from the
+pair travel untouched during this step. If ownership changes to the other
+server, append the postponed lists to its local output instead. Otherwise
+concatenate them with the new residual list. In an all-equal product
+concatenate the three old words at $h$ and retain the three small lists. Now,
+and only now, use Section~3 on a list of length at most $3t/B$. Use fresh mask
+families for these outer steps and include all possible local names. The
+length on entry to any early step was $t(\log n)^{O(1)}$, the only requirement
+on $d$ in Section~6. Only constantly many dictionaries and client indices have
+been combined. Conditional translation thus gives the same perfect privacy.
+Polynomial degrees may be much larger than the published binary degrees.
+
+\pa{A cut despite the postponed lists}
+Fix the third value, the case, all client indices and the final reply
+coordinate. Predict the complete small postponed lists including their names.
+This costs $O(t)$ bits since each of the $O(t/B)$ entries has a polynomial
+alphabet. Verify them during the production of their respective words, even if
+the word is empty. Produce the first word completely before the second. The
+third word in an all-equal case comes last. The outer machine reads the
+concatenated old slots in order. A packet spanning the boundary is just a
+partly filled buffer in its state. Its other inputs depend only on the fixed
+third value and the predictions. This includes any earlier access to the
+postponed lists in a later insertion. The state of the whole restricted
+computation at the boundary takes $O(t)$ bits. Its past involves no value from
+the second part, and its future no value from the first other than this state.
+If a slot is emitted during an exit before the last producer check, the
+producer must still drain and verify its checks. Use a unique boundary
+immediately after the first end check and before any second-part read.
+Multiplying sums at equal boundary states and summing states gives at most
+$2^{O(t)}$ separated terms, with factor cost $2^{O(t)}$. Assign the all-equal
+cases to a fixed pair orientation. This establishes the single boundary needed
+for the wide circuit.
+
+\pa{Batch cost}
+Use the global coloring and transposed tensor product of
+\cite[Theorem~F.3]{Binary}. The signed five-term tensor has exactly the same
+retained supports and coloring constraints. Hence for side $s=2^{\lfloor\beta
+n\rfloor}$ there is width at least $s^{.17}$ and at most $s^{.18}$ after
+padding. The two thin transforms use $O(s^2)$ wires and the dense one
+$O(s^2\log s)$, with uniform generation cost $o(s^3)$. For $0<\tau\le1$ take
+$\nu=\min(\tau/12,1/18)$ and choose $\nu/.17<\beta<\min(\tau/2,1/3)$. All
+labels for $N^\nu$ requests fit since $N^\nu 2^{O(t)}\le s^{.17}$ eventually.
+Form the matrices on the two varying parts at each third value, with their
+high bits fixed. The $O(N/s^2)$ matrices per orientation require
+$O((N/s)s^{.18}2^{O(t)})=o(N/n)$ thin preparation. Group $\Theta(n)$ third
+values per word. Raw gathering is constant work per cell by the three
+spreading tables of~\cite[Theorem~F.3]{Binary}. The remaining circuit costs
+$O(N)$ word operations, and $s^2 n^{O(1)}$ temporary bits suffice. The
+corresponding transformed dense matrices occupy $O(N)$ bits, take $O(N)$ word
+operations to build and need $O(N/n)$ word operations in a sequential online
+scan. Buffering the original tiles instead yields a raw sequential scan for
+$N^{\tau/18}$ requests by choosing $\tau/(18\cdot .17)<\beta<\tau/3$.
+
+At $\tau=2/3$ this gives $N^{1/18}$ independent requests in $O(N)$
+random-access raw or $O(N/\log N)$ sequential encoded word operations per
+server. Communication per request is polylogarithmic without a small explicit
+polynomial degree. For four holders tolerating one corrupt holder, give each
+of the two virtual queries to a separate pair and split its client
+coefficients times the payload within that pair. Transpose as above to get the
+full domain of the sum of $N^{1/18}$ weighted points in $O(N)$ word operations
+per holder, allowing random access to the output.
+\end{proof}
+
+\section{Formal verification}\label{app:lean}
+The companion file \texttt{Arithmetic.lean} uses Lean 4.36.0
+and Mathlib. In namespace \texttt{ArithmeticPIR} the identities
+are universal over a commutative ring. They use Mathlib's ring
+normalization, finite sums and elementary arithmetic. The file
+imports no theorem asserting a PIR or point function construction.
+
+\begin{itemize}
+\item \texttt{shifted}, \texttt{commonMask} and \texttt{commonStep}
+verify the local cancellations in the translated coefficients.
+\texttt{slotWalk} proves the telescope for arbitrary $e\ge0$,
+$W,g$ and a sequence $X$ with $X_0=-g$.
+\item \texttt{correction} assumes $a=b+tc$ and proves its
+multiplicative expansion. \texttt{packet}, \texttt{twoDigits}
+and \texttt{paired} check the two-factor splitting, the expansion
+with two multiples of a fixed element and a difference identity.
+\texttt{valuationCut} assumes $p^k=0$ and $k\le d$ and concludes
+$p^d a=0$ for every $a$.
+\item \texttt{signedTensor} checks all twelve terms of the signed expansion. \texttt{threeBlocks} checks the
+corrected three-part identity of Appendix~A.
+\end{itemize}
+The proofs of the residue constraints, divisibility, majority
+construction, interpolation, privacy, resource bounds and
+composition are on paper. The Lean statements do not formalize
+the complete algorithms. The finite tests in the companion
+repository exercise particular instances of the identities.
+\end{document}

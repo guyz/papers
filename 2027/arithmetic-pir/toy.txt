@@ -1,0 +1,9 @@
+all 16 targets passed modulo 4
+all 16 targets passed modulo 8
+all 16 targets passed modulo 9
+all 16 targets passed modulo 27
+all 16 targets passed modulo 25
+database answers 1280
+four-holder point evaluations 1280
+nonzero pair corrections 3012
+unit identities 1280

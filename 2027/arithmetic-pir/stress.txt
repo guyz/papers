@@ -1,0 +1,9 @@
+coupled subgroup translations 1515
+early missing coefficients 685
+local Laurent windows 2016
+ordered compositions 6528
+power reductions 1387
+signed late identities 600
+simultaneous coefficient tests 2240
+three-block identities 1250
+unsigned triple failures 840

@@ -1,0 +1,6 @@
+coefficient identities: 6048
+nonzero targets: 1287
+failures replacing H by 1: 1219
+signed recoveries: 672
+failures omitting success correction: 363
+vanishing small subsets: 2712

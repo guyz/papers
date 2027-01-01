@@ -1,0 +1,5 @@
+absorption restarts 288
+fresh two-digit walks 6840
+fusion restarts 144
+nonzero marked sums 57
+recombined coefficients 144

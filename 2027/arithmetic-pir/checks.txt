@@ -1,0 +1,8 @@
+absorption coefficients 1330
+fusion coefficients 1452
+nonzero absorption corrections 785
+nonzero fusion corrections 673
+scalar majorities 312
+signed tensor nonzeros 12
+walks 500
+word majorities 2475
