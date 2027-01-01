@@ -29,42 +29,42 @@
 \maketitle
 \thispagestyle{plain}
 \begin{abstract}
-Can every linear secret-sharing scheme for a $Q_3$ access structure
-be made strongly multiplicative with a polynomial increase in size?
-We give a negative answer to this question of Cramer. We construct
-explicit access structures on $n$ players with linear-size monotone
-formulas for which the minimum total share length for strong
-multiplication is $2^{\Theta(n)}$ over every finite field.
+How much does it cost to multiply shared secrets after any allowed
+set of players drops out? In 2002 Cramer asked whether the cost of
+strong multiplication is always polynomial in the size of an
+ordinary linear secret-sharing scheme. We give a negative answer.
 
-The lower bound holds per secret element even when the dealer is
-nonlinear and shares arbitrarily many secrets together. We require
-only perfect privacy and exact recovery of the inner product of two
-secret vectors by a linear combination of the surviving players'
+We construct an explicit family of access structures on $n$ players
+in which no three forbidden sets cover the players. Over every finite
+field the same structures admit ordinary linear sharing with $O(n)$
+field elements in total, while strong multiplication requires
+$2^{\Theta(n)}$ field elements per secret element. The lower bound
+holds even for a nonlinear dealer sharing arbitrarily many secrets
+together. It requires only perfect privacy and exact recovery of an
+inner product by a linear combination of the surviving players'
 local share products after each allowed erasure.
 
-We use privacy for two erasures and multiplication after a third
-to obtain a matrix identity. We weight the identity by a function
-of the three erasures and sum over the third. A system of inconsistent
-equations on a colored graph gives weights for which the resulting
-matrix has large rank, while each player's contribution has rank
-bounded by its share length times a common factor. The ratio of the
-full rank to this factor is exponential.
+Privacy for two erasures and multiplication after a third give a
+matrix identity. We use inconsistent equations on a colored graph
+to choose weights for summing this identity over the third erasure.
+The resulting matrix has exponentially larger rank than any player
+can contribute per share coordinate.
 \end{abstract}
 \clearpage
 \section*{Statement on AI Use}
 \pdfbookmark[1]{Statement on AI Use}{ai-use}
 The author directed a study of open problems in secure computation
 with OpenAI's Codex. He asked for an independent assessment of the
-proposed answer to Cramer's question and a formal proof covering both
-the construction and the lower bound.
+answer to Cramer's question and formal verification of the construction
+and the lower bound.
 
 OpenAI's GPT-6.3 Astra proposed the colored graph construction and a
 scalar lower bound using slice rank. Codex developed the matrix
 argument for packed secrets, used equality tests on the edges and
-extended the proof to nonlinear dealers. Codex wrote the manuscript
-and formalized the separation in Lean. Separate Codex sessions checked
-the proof and tested finite cases. Anthropic's Claude Fable~5.2
-independently reviewed the mathematical argument.
+extended the proof to nonlinear dealers. Codex wrote the paper and
+formalized the separation in Lean. Separate Codex sessions and
+Anthropic's Claude Fable~5.2 reviewed the mathematics. Claude
+Opus~5.6 suggested revisions to the abstract and related work.
 
 \clearpage
 \pagenumbering{arabic}
@@ -145,8 +145,8 @@ and Weinreb~\cite{BIW} give general constructions for higher
 multiplicity. Eriguchi, Kunihiro and Nuida~\cite{EKN} obtain
 polynomial size when players form a constant number of
 interchangeable classes. The six labels in our construction index
-families of corrupt sets. Players within a family can have different
-incidences. Damg{\aa}rd, K{\"o}lker and Miltersen~\cite[Theorem 4]{DKM}
+families of corrupt sets. The number of interchangeable classes
+grows linearly with $n$, as shown in Section~\ref{sec:policy}. Damg{\aa}rd, K{\"o}lker and Miltersen~\cite[Theorem 4]{DKM}
 show how to compose strongly multiplicative gates. Our small formula
 uses AND gates, whose access structures already fail $Q_2$ at fan-in
 two. The $Q_3$ property holds for the whole formula.
@@ -156,8 +156,11 @@ of unity to study them in a different characteristic is related to
 degree lower bounds for polynomial calculus~\cite{BGIP}. Rank
 comparisons on rectangles occur in the work of Razborov~\cite{Raz}
 and G\'al~\cite{Gal}. Our edge tests are related to lifting arguments
-for span-program lower bounds~\cite{PR,Simple}. Here the span program
-itself is small. Multiplication supplies a third family of sets.
+for span-program lower bounds~\cite{PR,Simple}. Khazaei~\cite{Khazaei} showed that the rank lower bound for
+monotone span programs persists per secret coordinate under
+multilinear sharing. In those examples even ordinary linear sharing
+is expensive. Here a linear-size monotone formula gives a small span
+program. Multiplication supplies a third family of sets.
 We sum over this family with two lists of inputs tied together,
 producing a large identity matrix after projection.
 Each input appears on just two edge colors, which form short cycles.
@@ -185,7 +188,8 @@ The matrices may depend on $A$ and use all ordered pairs of local
 coordinates. They are fixed before the secrets and the dealer's
 coins are chosen. For a linear dealer and $\ell=1$ this is the usual
 strong multiplication requirement~\cite[Definition 1]{Zhang}.
-Interactive multiplication lies outside this model.
+The separation concerns exact linear recombination of local products.
+It leaves open the cost of protocols that allow interaction or error.
 
 For comparison, use replicated sharing~\cite{Maurer}. Split the secret additively into $|\calH|$ pieces,
 uniformly subject to their sum, and give piece $H$ to all players
@@ -195,8 +199,9 @@ pieces $H,H'$ has a common surviving holder in $H\cap H'\cap H''$.
 Sum the inner products over all ordered pairs, using one such
 holder per pair. This gives
 $s\le \ell n|\calH|$. Thus $\log_2(s/\ell)=O(n)$ is attainable.
-The constant in the linear lower bound of Theorem~\ref{thm:main}
-is much smaller than the one in this upper bound.
+For $\log_2(s/\ell)$, the coefficient of $n$ in the lower bound
+of Theorem~\ref{thm:main} is much smaller than in the replication
+upper bound.
 
 \subsection{Three families of complements}
 
@@ -323,6 +328,16 @@ vertex per copy. Thus
                   4h\le n\le 4hD^6+39 .
 \end{equation}
 
+In fact, for any two distinct displayed sets $H,H'$ the difference
+$H\setminus H'$ contains at least two players. For different labels
+take the singleton player for the first label and a pair containing
+that label but omitting the second. For equal labels the argument
+above works at both endpoints of a differing edge. Therefore a
+transposition preserving the access structure must fix every $H$,
+since a transposition removes at most one player from a set.
+If the players fall into $k$ interchangeable classes, each $H$ is
+a union of classes. Thus $2^k\ge 6D^{2h}$, giving $k=\Omega(n)$.
+
 The separation is asymptotic. Even the smallest instance has
 more than $2^{1920}$ players. At the charged vertex of each copy
 there are $(B^2-q)^6$ assignments for which all six digit tests
@@ -360,7 +375,12 @@ piece, and every proper subset of pieces has a distribution
 independent of their sum. This proves perfect privacy by induction,
 including when a player labels several leaves. The construction is
 linear, with one coordinate per leaf, and hence gives a monotone span
-program~\cite{KW} of the same size.
+program~\cite{KW} of the same size. Every player labels at least
+one leaf. To have at most as many columns as rows, keep a basis
+of the randomness columns. Uniform coins on this basis produce
+the same uniform distribution on their span. Reconstruction by
+all players implies that the secret column is outside that span,
+so the remaining columns are independent.
 
 \section{A witness for the rank bound}\label{sec:witness}
 
@@ -377,7 +397,7 @@ use only assignments
                       (z_{XZ},z_{YZ})=(z,z),\qquad z\in\Gamma^h .
 \]
 Fix any bijection from the $XZ$ edges to the $YZ$ edges and use
-corresponding orders for the two lists. These are legal erasures.
+corresponding orders for the two lists. These are legal survivor sets.
 A player of the other copy belongs to none of these sets. Every
 additional player misses at least one of the three chosen labels
 by construction. Thus $R_u$ is empty for all these players.
@@ -645,6 +665,8 @@ a comparable separation with a substantially larger explicit
 constant in the exponent?
 
 \begin{thebibliography}{99}
+\footnotesize\raggedright
+\setlength{\itemsep}{2pt}\setlength{\parsep}{0pt}
 \bibitem{BIW}
 O. Barkol, Y. Ishai and E. Weinreb.
 \href{https://doi.org/10.1007/s00145-010-9056-z}{On $d$-multiplicative secret sharing}.
@@ -718,6 +740,12 @@ M. Hirt and U. Maurer.
 {Player simulation and general adversary structures in perfect multiparty computation}.
 \emph{Journal of Cryptology} 13, 31--60, 2000.
 
+\bibitem{Khazaei}
+S. Khazaei.
+\href{https://eprint.iacr.org/2026/1769}
+{Rank measures and exponential lower bounds for multilinear secret sharing}.
+Cryptology ePrint Archive, Report 2026/1769, 2026.
+
 \bibitem{KW}
 M. Karchmer and A. Wigderson.
 \href{https://doi.org/10.1109/SCT.1993.336536}{On span programs}.
@@ -787,8 +815,9 @@ and \texttt{ZMod.valMinAbs\_spec}. \texttt{Expand.cuts} uses one
 representative black vertex per block. \texttt{Expand.partitions}
 certifies closed blocks of at most 16 black vertices for each pair
 of colors. This suffices for the formula without computing exact
-cycle lengths. \texttt{Matching.q3}, \texttt{Family.maximalCount}
-and \texttt{Family.playerCount} check the policy and exact counts.
+cycle lengths. \texttt{Matching.q3} proves the $Q_3$ property.
+\texttt{Family.maximalCount} counts the maximal corrupt sets exactly,
+and \texttt{Family.playerCount} bounds the number of players.
 The edges of each color are indexed by their black endpoint.
 This fixes the pairing in Section~\ref{sec:witness}.
 \texttt{Matching.Partitions.correct} and \texttt{Matching.Partitions.sizeBound} check the four-level formula, counting player occurrences. \texttt{Formula.ordinary}
@@ -826,7 +855,8 @@ The axiom reports for \texttt{Family.finiteLower},
 \texttt{averageAndMaximum}, \texttt{exponentialSeparation} and
 \texttt{noPolynomialConversion} list only \texttt{propext},
 \texttt{Classical.choice} and \texttt{Quot.sound}.
-The minimum instance size observation, the remarks on other
+The minimum instance size, the count of interchangeable classes,
+the column reduction for a span program, the remarks on other
 bilinear forms and the literature comparisons are outside the
 formalization.
 \end{document}

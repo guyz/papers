@@ -2,11 +2,13 @@
 
 **Guy Zyskind** · University of Miami
 
-Published on December 28, 2026, as [Hexagon 2612.10641v1](https://hexagonmath.org/abs/2612.10641v1). The manuscript is licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+First published on December 28, 2026, on [Hexagon](https://hexagonmath.org/abs/2612.10641). The manuscript is licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 [Paper](main.pdf) · [LaTeX](main.tex) · [Checks](checks/) · [AI disclosure policy](../../AGENTS.md#statement-on-ai-use)
 
 Theorems 1.1 and 1.2 give block decoding and deterministic extraction at a fixed positive rate gap for fixed finite-dimensional systems. Both bounds are in terms of the whole block. Sections 7 and 8 give quantum transmission results. Section 8 uses a fixed auxiliary code supplied by the direct theorem. The collective decoder and the choice of amplitudes have no efficiency guarantee.
+
+The January 1, 2027 revision makes the fixed rate gap, fixed weight parameter, independent source copies and linearity assumptions explicit. It also compares the results with prior decoding and privacy amplification bounds.
 
 ## Reproduction
 

@@ -47,42 +47,45 @@
                  \setlength{\listparindent}{1.3em}\setlength{\parsep}{0pt}}
   \item\relax}{\end{list}}
 \begin{abstract}
-Do Reed--Muller codes attain capacity with vanishing block error on
-binary-input symmetric classical--quantum channels? We prove this for
-every fixed finite-dimensional memoryless channel, including mixed
-noncommuting outputs. At any fixed positive gap below capacity, the
-maximum error of the pretty-good measurement at length $N=2^m$ is at
-most $\exp(-2^{\Omega(\sqrt m)})$. Mandal and Pfister established a
-bit-error guarantee. We control the low-degree part of a positive
-estimation error operator, then resolve a short-radius list using
-outputs set aside before the first measurement.
+Can a fixed binary matrix extract private bits at the conditional
+entropy rate in the presence of quantum side information?
+For any fixed binary source with a finite-dimensional quantum
+register $E$, take $N=2^m$ independent copies. At every fixed rate
+below $H(X|E)$, a Reed--Muller matrix extracts bits whose joint
+state with $E^N$ is within $\exp(-2^{\Omega(\sqrt m)})$ in trace norm
+of uniform bits independent of $E^N$. The matrix depends only on
+the length and output size. It uses no random seed and takes
+$O(N\log N)$ binary additions.
 
-The same bound holds in trace norm for extracting uniform bits from
-any independent and identically distributed binary source with quantum
-side information, at all rates below the conditional entropy. The
-extractor is a fixed Reed--Muller matrix. We give an exact Gram matrix
-identification and amplify the initial error estimate on parallel
-slices. Nested codes with shaped amplitudes attain the coherent
-information of any prescribed qubit input without entanglement assistance.
-For general finite input alphabets we give a multilevel construction
-with a separate initialization step.
+The same family attains capacity on every fixed finite-dimensional
+binary-input symmetric memoryless classical--quantum channel,
+including channels with noncommuting mixed outputs. Mandal and
+Pfister proved recovery for small sets of bits. We prove the above
+error bound for the entire codeword at any fixed positive gap
+below capacity. The decoder uses a collective measurement.
+
+We control the low-degree terms of a positive estimation error
+operator and resolve a list of candidates using outputs reserved
+before the first measurement. A Gram matrix identity relates
+decoding to extraction. We amplify the error estimate on parallel
+affine slices and apply both results to quantum transmission.
 \end{abstract}
 \endgroup
 \clearpage
 \section*{Statement on AI Use}
 \pdfbookmark[1]{Statement on AI Use}{ai-use}
-The author directed the search for open questions that could be
-addressed using the earlier Reed--Muller hashing work. He asked for
-a solution at the level of the original channel problem, for extensions
-of the argument to its natural scope, and for adversarial checks of
-the proofs.
+The author directed the search for open questions related to the
+earlier Reed--Muller hashing work. He asked for a solution to the
+original channel problem, extensions of the argument to its natural
+scope and independent checks of the proofs.
 
 OpenAI's Codex (GPT-6) developed the weighted fourth-moment estimate
 and the decoding argument. It derived the matrix form of the dual
 source, extended the slice proof and developed the quantum coding
-applications. It wrote the paper, finite checks and Lean lemmas.
-Separate model passes reviewed the mathematical arguments. The scope
-of machine checking is specified in Appendix~\ref{sec:check}.
+applications. Codex wrote the paper, finite checks and Lean lemmas.
+Separate Codex sessions reviewed the proofs. Anthropic's Claude
+Opus~5.6 suggested comparisons with polar codes and seeded hashing.
+Appendix~\ref{sec:check} describes the formal verification.
 
 \clearpage
 \pagenumbering{arabic}
@@ -91,11 +94,16 @@ Can one recover an entire Reed--Muller word from quantum outputs when
 the rate is below capacity? A small error on any one specified bit
 leaves two obstacles. The best measurements for different bits
 may be incompatible, and even the sum of their errors may diverge.
-Mandal and Pfister~\cite[Theorem 22 and Section IX]{MP} obtained bit
-error $\exp(-\Omega(\sqrt{\log N}))$ and posed the block problem.
+Mandal and Pfister~\cite[Theorem~22, Lemma~23 and Section~IX]{MP}
+obtained bit error $\exp(-\Omega(\sqrt{\log N}))$ and sequential
+recovery of any prescribed set of $2^{o(\sqrt{\log N})}$ coordinates
+with vanishing error. They left the whole-word problem open.
 The classical result of Abbe and Sandon~\cite{AS} and the pure-state
 consequence of Bernoulli extraction~\cite[Corollary 5.2]{Z} do not
-cover two general mixed states.
+cover two general mixed states. In a subsequent proof for classical
+channels, Pfister~\cite[p.~27]{Pfister} asks whether an overlap bound
+could yield a whole-word guarantee for quantum outputs. We obtain
+that guarantee by combining a joint measurement with a list estimate.
 
 Write $C_{m,r}=\RM(r,m)$ for evaluations of multilinear polynomials
 of degree at most $r$ on $\F_2^m$. Its length is $N=2^m$ and its
@@ -142,6 +150,22 @@ The map uses $O(N\log N)$ binary additions by applying the two-point
 subset sum transform along each coordinate and retaining the desired
 rows. A change of basis on the rows leaves the guarantees unchanged.
 
+\pa{Comparison with other constructions}
+Wilde and Guha~\cite[Theorem~6]{WG} proved that polar codes attain
+the symmetric capacity of binary-input classical--quantum channels,
+with a faster asymptotic error bound. Their construction selects
+indices using the channel. Here the monomials of degree at most $r$
+give the same code for every channel with capacity above the limiting
+rate. Theorem~\ref{t:source} has the corresponding independence
+from the source law. Two-universal hashing with a random seed handles
+more general sources under a conditional min-entropy
+bound~\cite{TSSR}. Our fixed matrix uses the product structure of
+the source. Renes~\cite{RenesPA,Renes} developed the underlying
+duality between compression, extraction and channel coding.
+Tsurumaru~\cite[Theorem~1]{Tsu} gives a related equivalence for
+fixed linear maps. Lemma~\ref{l:gram} compares the trace norm
+directly to the error of the pretty-good measurement.
+
 \pa{Proof outline}
 We follow the mean-square approach of~\cite{RP,MP}. On the all-zero
 word the error of a covariant estimator is a positive operator $R$.
@@ -161,9 +185,11 @@ Sections~\ref{s:quantum} and~\ref{s:chain} use the two theorems for
 information reconciliation and privacy amplification, following the
 coding principles in~\cite{RR,Dev}. At the maximally mixed qubit input
 the code is a nested Reed--Muller CSS code with chosen signs. For
-general input spectra we shape the amplitudes. The hashing rate for
-Pauli channels was already attained using Reed--Muller codes
-in~\cite{AASU}. Our qubit result allows an arbitrary output channel.
+general input spectra we shape the amplitudes.
+Reed--Muller constructions already attain capacity on the quantum
+erasure channel~\cite{KCP} and the hashing bound on Pauli
+channels~\cite{AASU}. Our qubit result allows arbitrary
+finite-dimensional outputs.
 The further multilevel extension gives a structure theorem at
 regularized rates. It uses a fixed auxiliary inner code when the
 binary levels have conflicting requirements. None of these arguments
@@ -206,7 +232,7 @@ $tM$ gives $\Tr\tau M=\Tr\tau M^2$. Thus
 \end{equation}
 
 \begin{lemma}\label{l:gap}
-If the rate in dimension $d$ is at most $C(V)-\delta$, then
+Let $\delta>0$. If the rate in dimension $d$ is at most $C(V)-\delta$, then
 $a_d\le1-(2^\delta-1)^2$.
 \end{lemma}
 \begin{proof}
@@ -322,7 +348,7 @@ as claimed.
 \section{A first block estimate}
 
 \begin{lemma}[Small weights {\cite[Lemma 3.1]{Z}}]\label{l:weights}
-For $r\le m/2+O(\sqrt m)$, fixed $\lambda>0$ and $0\le z<1$,
+For $r\le m/2+O(\sqrt m)$ and fixed constants $\lambda>0$ and $0\le z<1$,
 \[
  \sum_{\substack{c\in C_{m,r}\\0<\wt(c)\le2^{m-\lambda B_m}}}
  z^{\wt(c)}\le\exp(-2^{\Omega(m)}).
@@ -537,8 +563,8 @@ block theorem.
 \section{From a syndrome to a quantum code}\label{s:quantum}
 
 \begin{corollary}[Reconciliation]\label{c:reconcile}
-For any binary source with quantum side information $B$, the
-syndrome $FX^N$ of a Reed--Muller row code of limiting lower rate
+Consider $N$ independent copies of a fixed binary source with
+finite-dimensional quantum side information $B$. The syndrome $FX^N$ of a Reed--Muller row code of limiting lower rate
 greater than $H(X|B)$ permits recovery of $X^N$ from the syndrome
 and $B^N$ with average error $\mathcal E_m$. The identity matrix
 always gives exact recovery.
@@ -649,10 +675,13 @@ theorem enters the construction.
 Let $\xi$ be an input state for a finite-dimensional memoryless
 channel with $I_c>0$. For every $0<R<I_c$ there are unassisted
 codes of rate at least $R$ for large $m$ with entanglement infidelity
-$\mathcal E_m$. Their label constraints consist of binary
-Reed--Muller transforms on a fixed number of length $2^m$ blocks,
-row selections and pairwise additions of check bits across successive
-blocks. Amplitudes are given by~\eqref{e:enc}. Initialization may
+$\mathcal E_m$. The maps giving the decoder information and the
+logical labels use binary Reed--Muller transforms on a fixed number
+of length $2^m$ blocks, row selections and pairwise additions of
+check bits across successive blocks. After fixing the decoder
+information we may retain a subset of the positive-probability
+labels as in Lemma~\ref{l:coherent}. Amplitudes are given
+by~\eqref{e:enc}. Initialization may
 use a fixed pair of orthogonal inputs to a fixed tensor power of
 the channel, on an arbitrarily small fraction of the channel uses.
 \end{theorem}
@@ -660,7 +689,8 @@ the channel, on an arbitrarily small fraction of the channel uses.
 Represent the eigenvector index by $h$ bits $X_1,\dots,X_h$ and
 consider a block of $N$ independent indices. At level $i$ choose
 two initial row segments $F_i,D_i$ of the same Reed--Muller
-transform. The respective rates approach
+transform, taking complete degree layers. Their relative sizes are
+$O(m^{-1/2})$, so the respective rates can approach
 \[
  \min\{1,H(X_i|BX_{<i})+\delta\},\qquad
  \max\{0,H(X_i|EX_{<i})-\delta\}.
@@ -758,14 +788,22 @@ Reed--Muller codes for quantum Pauli and multiple access channels.
 near-optimal quantum and classical fidelity. \ax{quant-ph/0004088}.
 \bibitem{Dev} I. Devetak. The private classical capacity and quantum
 capacity of a quantum channel. \ax{quant-ph/0304127}.
+\bibitem{KCP} S. Kumar, A. R. Calderbank and H. D. Pfister.
+\href{https://doi.org/10.1109/ISIT.2016.7541599}{Reed--Muller codes
+achieve capacity on the quantum erasure channel}. ISIT, 2016.
 \bibitem{KLP} T. Kaufman, S. Lovett and E. Porat.
 \href{https://doi.org/10.1109/TIT.2012.2184841}{Weight distribution and
 list-decoding size of Reed--Muller codes}. IEEE Trans. Inf. Theory, 2012.
 \bibitem{MP} A. Mandal and H. D. Pfister. Reed--Muller codes on CQ channels
 via a new correlation bound for quantum observables. \ax{2502.03785v3}.
+\bibitem{Pfister} H. D. Pfister. Yet another proof that
+Reed--Muller codes achieve capacity. \ax{2612.50946}.
 \bibitem{RP} G. Reeves and H. D. Pfister. Reed--Muller codes on BMS
 channels achieve vanishing bit-error probability for all rates below
 capacity. \ax{2110.14631}.
+\bibitem{RenesPA} J. M. Renes. Duality of privacy amplification
+against quantum adversaries and data compression with quantum side
+information. \ax{1003.0703}.
 \bibitem{Renes} J. M. Renes. Duality of channels and codes. \ax{1701.05583}.
 \bibitem{RR} J. M. Renes and R. Renner. Noisy channel coding via privacy
 amplification and information reconciliation. \ax{1012.4814}.
@@ -773,10 +811,18 @@ amplification and information reconciliation. \ax{1012.4814}.
 duality between the classical BSC and the quantum PSC. \ax{2103.09225}.
 \bibitem{SS} O. Sberlo and A. Shpilka. On the performance of Reed--Muller
 codes with respect to random errors and erasures. \ax{1811.12447}.
+\bibitem{TSSR} M. Tomamichel, C. Schaffner, A. Smith and R. Renner.
+Leftover hashing against quantum side information. \ax{1002.2436}.
+\bibitem{Tsu} T. Tsurumaru. Equivalence of three classical algorithms
+with quantum side information: Privacy amplification, error correction,
+and data compression. \ax{2009.08823}.
+\bibitem{WG} M. M. Wilde and S. Guha. Polar codes for
+classical--quantum channels. \ax{1109.2591}.
 \bibitem{Z} G. Zyskind. Reed--Muller hashing achieves the Shannon
 rate for Bernoulli sources. \href{https://hexagonmath.org/2612.09654v1}{Hexagon 2612.09654v1}, 2026.
 \end{thebibliography}
 
+\clearpage
 \appendix
 \section{Scope of formal verification}\label{sec:check}
 The file \code{checks/Block.lean} uses Lean 4.36.0 with Mathlib's
